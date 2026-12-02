@@ -22,7 +22,7 @@ jobs:
       - run: npm run build
       - name: Check browser module syntax
         run: |
-          for f in dist/*.mjs dist/core/*.js; do node --check "$f"; done
+          for f in dist/*.mjs dist/core/*.js dist/react/*.js; do node --check "$f"; done
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

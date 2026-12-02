@@ -1,0 +1,12 @@
+import type {Workspace} from '../src/demo-model.ts';
+import {seedWorkspace} from '../src/demo-model.ts';
+import {seedTravel,type Travel} from '../src/travel.ts';
+import type {Proposal} from '../src/documents.ts';
+export type AppWorkspace=Workspace & {travel?:Travel;proposals?:Proposal[]};
+export function initialWorkspace():AppWorkspace{return {...seedWorkspace(),travel:seedTravel()};}
+export function normalizeWorkspace(raw:unknown):AppWorkspace{
+ if(raw===null||raw===undefined)return initialWorkspace();
+ if(typeof raw!=='object'||!('version' in raw)||raw.version!==1||!('suppliers' in raw)||!Array.isArray(raw.suppliers))throw Error('Unsupported local workspace. Use the existing demo to reset or contact support.');
+ return raw as AppWorkspace;
+}
+export function travelOf(state:AppWorkspace){return state.travel??seedTravel();}
