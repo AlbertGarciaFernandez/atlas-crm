@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {seedWorkspace,filterSuppliers,addSupplier,updateRegistration,exampleQuote,auditWorkflow,importResearch} from '../src/demo-model.ts';
+test('public seed has no registration or verified commercial values',()=>{const s=seedWorkspace();assert.equal(s.suppliers.length,8);assert.ok(s.suppliers.every(r=>r.registration==='pending_verification'&&r.eligibility===null&&r.score===null));});
+test('search and registration filters work; duplicate name blocked',()=>{const s=seedWorkspace();assert.equal(filterSuppliers(s.suppliers,'virgin','all','all').length,1);assert.throws(()=>addSupplier(s,'  CIVITATIS  ','Tours','x'),/already exists/);const next=updateRegistration(s,'public-0','registered');assert.equal(filterSuppliers(next.suppliers,'','registered','all').length,1);assert.equal(s.suppliers[0].registration,'pending_verification');});
+test('quote preserves unknown and computes commission on base, not total',()=>{assert.equal(exampleQuote('3000','2500','17','80').netCents,34000n);assert.equal(exampleQuote('2900','2400','','80').netCents,null);assert.throws(()=>exampleQuote('10','11','17','80'),/exceeds/);assert.throws(()=>exampleQuote('10','10','101','80'),/Rates/);});
+test('workflow audit runs deterministic checks',async()=>{const r=await auditWorkflow(seedWorkspace());assert.equal(r.status,'completed');assert.equal(r.modelCalls,0);assert.deepEqual(r.state.findings.map(x=>x.count),[8,8,0]);});
+test('invalid catalog is rejected before creating workspace',()=>assert.throws(()=>importResearch({format_version:'wrong'},'2026-12-02'),/Unsupported catalog/));

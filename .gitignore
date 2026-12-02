@@ -7,3 +7,4 @@ legacy-review/
 coverage/
 .next/
 *.local.json
+dist/

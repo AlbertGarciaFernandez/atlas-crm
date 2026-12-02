@@ -3,12 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "audit:catalog": "node --experimental-strip-types scripts/audit-catalog.mjs",
-    "inventory:atlas": "node scripts/inventory-atlas.mjs"
+    "inventory:atlas": "node scripts/inventory-atlas.mjs",
+    "build": "node scripts/build-demo.mjs"
   },
-  "devDependencies": { "typescript": "5.9.3" }
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
 }
