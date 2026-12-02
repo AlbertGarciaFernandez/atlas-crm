@@ -1,0 +1,3 @@
+# Supplier research profiles
+
+New imports preserve brand names, source identifiers (not source URLs), pending field names, EU eligibility, recommendation priority and commission completeness counts. Existing IndexedDB records without details continue working; reimport the authorized catalog to populate details. Rates, contract documents and contact details are not persisted or bundled. A record's score and registration are research context, not verification of commercial terms. The commercial workflow requires manual example quotes; it never converts research percentages into binding prices or agreements.

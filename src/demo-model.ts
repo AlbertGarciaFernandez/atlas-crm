@@ -2,7 +2,8 @@ import { validateCatalog, auditCatalog, type Registration } from './catalog.ts';
 import { calculateCommission } from './pricing.ts';
 import { runWorkflow } from './workflow.ts';
 
-export type Supplier = { id:string; name:string; category:string; registration:Registration; eligibility:boolean|null; score:number|null; kind:'supplier'|'resource'; origin:'public-name'|'local-research'|'example' };
+export type SupplierDetails = { brands:string[]; sourceIds:string[]; pendingFields:string[]; euEligibility:boolean|null; priority:string|null; commissionRows:number; unknownCommissionRows:number };
+export type Supplier = { details?:SupplierDetails; id:string; name:string; category:string; registration:Registration; eligibility:boolean|null; score:number|null; kind:'supplier'|'resource'; origin:'public-name'|'local-research'|'example' };
 export type Workspace = { version:1; suppliers:Supplier[]; importedAt:string|null; coverage:boolean|null };
 export function seedWorkspace():Workspace {
   const names=[['Civitatis','Activities'],['Expedia TAAP','Accommodation'],['Virgin Voyages','Cruises'],['Viator','Activities'],['Mundo Mar Cruceros','Cruises'],['Un Mundo de Cruceros','Cruises'],['IC International Cruises','Cruises'],['Royal Vacations','Travel']];
@@ -11,7 +12,8 @@ export function seedWorkspace():Workspace {
 export function importResearch(input:unknown,now:string):{workspace:Workspace; report:ReturnType<typeof auditCatalog>} {
   const c=validateCatalog(input);
   const categories=new Map(c.categories.map(x=>[x.category_id,x.name]));
-  return {report:auditCatalog(c),workspace:{version:1,importedAt:now,coverage:c.coverage.full_catalog_verified,suppliers:c.catalog.map(r=>({id:r.research_id,name:r.research.official_name,category:r.research.category_ids.map(id=>categories.get(id)!).join(', '),registration:r.registration.status,eligibility:r.research.spain_eligible,score:r.recommendation.score,kind:r.disposition==='research_only'?'resource':'supplier',origin:'local-research'}))}};
+  const brands=new Map(c.brands.map(x=>[x.brand_id,x.name]));
+  return {report:auditCatalog(c),workspace:{version:1,importedAt:now,coverage:c.coverage.full_catalog_verified,suppliers:c.catalog.map(r=>({id:r.research_id,name:r.research.official_name,category:r.research.category_ids.map(id=>categories.get(id)!).join(', '),registration:r.registration.status,eligibility:r.research.spain_eligible,score:r.recommendation.score,kind:r.disposition==='research_only'?'resource':'supplier',origin:'local-research',details:{brands:r.research.brand_ids.map(id=>brands.get(id)!),sourceIds:[...new Set(r.research.source_ids)],pendingFields:r.research.pending_fields,euEligibility:r.research.eu_eligible,priority:r.recommendation.priority,commissionRows:r.commissions.length,unknownCommissionRows:r.commissions.filter(x=>x.gross_pct===null&&x.min_pct===null&&x.max_pct===null).length}}))}};
 }
 export function filterSuppliers(rows:Supplier[],query:string,status:string,kind:string) {
   const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
