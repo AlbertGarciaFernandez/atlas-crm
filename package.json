@@ -11,9 +11,11 @@
     "typecheck": "tsc --noEmit",
     "audit:catalog": "node --experimental-strip-types scripts/audit-catalog.mjs",
     "inventory:atlas": "node scripts/inventory-atlas.mjs",
-    "build": "node scripts/build-demo.mjs"
+    "build": "node scripts/build-demo.mjs",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@playwright/test": "1.56.1"
   }
 }

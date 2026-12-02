@@ -8,3 +8,5 @@ coverage/
 .next/
 *.local.json
 dist/
+playwright-report/
+test-results/

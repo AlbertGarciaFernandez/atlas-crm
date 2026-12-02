@@ -1,0 +1,46 @@
+import {test,expect} from '@playwright/test';
+test('local workspace persists and resets',async({page})=>{
+ await page.goto('/');
+ await expect(page.getByRole('heading',{name:'Travel operations'})).toBeVisible();
+ await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await page.locator('#customer input[name=name]').fill('Example QA Family');
+ await page.getByRole('button',{name:'Add customer'}).click();
+ await expect(page.getByRole('cell',{name:'Example QA Family'})).toBeVisible();
+ await page.reload();
+ await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await expect(page.getByRole('cell',{name:'Example QA Family'})).toBeVisible();
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Reset demo'}).click();
+ await expect(page.getByText('Demo reset.',{exact:true})).toBeVisible();
+ await expect(page.getByRole('cell',{name:'Example QA Family'})).toHaveCount(0);
+});
+test('commercial review creates a draft and itinerary item, without approval bypass',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('button',{name:'Commercial workflow',exact:true}).click();
+ const form=page.locator('#commercial');
+ await form.locator('[name=trip]').selectOption('t1');
+ await form.locator('[name=supplier1]').selectOption('public-0');
+ await form.locator('[name=supplier2]').selectOption('public-3');
+ await page.getByRole('button',{name:'Run workflow'}).click();
+ await expect(page.getByRole('heading',{name:'Review required'})).toBeVisible();
+ await page.getByRole('button',{name:'Create draft and planned activity'}).click();
+ await expect(page.getByText('Review approval required.',{exact:true})).toBeVisible();
+ await page.locator('#confirmReview').check();
+ await page.getByRole('button',{name:'Create draft and planned activity'}).click();
+ await expect(page.getByText('Draft and planned activity saved. Nothing booked or sent.',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Proposals',exact:true}).click();
+ await expect(page.getByRole('cell',{name:'Example park visit',exact:true})).toBeVisible();
+ await expect(page.getByRole('cell',{name:'draft',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Traveler portal',exact:true}).click();
+ await expect(page.getByRole('cell',{name:'Example park visit',exact:true})).toBeVisible();
+});
+test('saved reminder rule runs and records history',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('button',{name:'Automation builder',exact:true}).click();
+ await page.getByRole('button',{name:'Save rule'}).click();
+ await expect(page.getByRole('cell',{name:'Upcoming payment check',exact:true})).toBeVisible();
+ await page.locator('#runRule select').selectOption({label:'Upcoming payment check'});
+ await page.getByRole('button',{name:'Run simulation'}).click();
+ await expect(page.getByText('1 candidate(s). No messages sent.',{exact:true})).toBeVisible();
+ await expect(page.getByRole('cell',{name:'completed',exact:true})).toBeVisible();
+});
