@@ -1,3 +1,4 @@
+import {renderDocuments} from './documents.mjs';
 import {seedTravel} from './core/travel.js';
 import {renderTravel} from './travel.mjs';
 import {seedWorkspace,importResearch,filterSuppliers,addSupplier,updateRegistration,exampleQuote,auditWorkflow} from './core/demo-model.js';
@@ -13,6 +14,7 @@ function say(message,error=false){notice.textContent=message;notice.className=er
 async function change(fn){if(busy)return false;busy=true;try{state=await changeWorkspace(db,current=>fn(current??{...seedWorkspace(),travel:seedTravel()}));return true;}catch(e){say(e instanceof Error?e.message:'Could not save workspace.',true);return false;}finally{busy=false;}}
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.dataset.page===page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(['documents','proposals'].includes(page)){renderDocuments(view,page,state,change,render,say);return;}
   if(['customers','trips','bookings','portal','reminders'].includes(page)){renderTravel(view,page,state,change,render,say);return;}
   if(page==='overview'){
     const rows=state.suppliers;
