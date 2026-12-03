@@ -1,3 +1,5 @@
+import {linkQuote,QuoteLeadChoiceRequired} from './core/application/quotes.js';
+const legacyOnly=fn=>{try{return fn();}catch(e){if(e instanceof QuoteLeadChoiceRequired)throw new Error('Several open inquiries match this trip. Use the commercial workflow in the main interface to choose one. Nothing was saved.');throw e;}};
 import {seedShowcaseTravel as seedTravel} from './core/travel.js';
 import {euroCents} from './core/documents.js';
 import {commercialWorkflow,applyCommercial,validateRule,runReminderRule} from './core/commercial.js';
@@ -22,7 +24,7 @@ export function renderCommercial(view,page,state,change,refresh,say){
    if(result.status!=='completed'||!review){out.textContent='Review blocked. Check trip dates, document labels, two distinct suppliers and quote amounts.';return;}
    out.innerHTML='<h2>Review required</h2><p>'+esc(review.title)+' · '+esc(review.date)+' (source lines '+review.evidence.titleLine+', '+review.evidence.dateLine+')</p>'+table(['Supplier','Customer price','Gross','Net'],review.options.map(o=>[o.name,money(o.priceCents),money(o.grossCents),money(o.netCents)]))+'<p>Selected: '+esc(review.selected.name)+'</p><ul>'+review.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul><p>Execution: '+esc(result.status)+' · Model calls: '+result.modelCalls+'</p>'+table(['Step','Status'],result.trace.map(t=>[t.step,t.status]))+'<label><input id="confirmReview" type="checkbox"> I reviewed the document, quote and supplier warnings.</label><p><button id="saveReview">Create draft and planned activity</button></p>';
    const id=crypto.randomUUID();
-   q('saveReview').onclick=async()=>{if(token!==generation)return;if(!q('confirmReview').checked){say('Review approval required.',true);return;}if(await change(s=>{const next=applyCommercial(s,s.travel??seedTravel(),s.proposals??[],brief,review,true,id);return {...s,travel:next.travel,proposals:next.proposals,commercialLinks:[...(s.commercialLinks??[]),...next.commercialLinks]};})){refresh();say('Draft and planned activity saved. Nothing booked or sent.');}};
+   q('saveReview').onclick=async()=>{if(token!==generation)return;if(!q('confirmReview').checked){say('Review approval required.',true);return;}if(await change(s=>{const next=applyCommercial(s,s.travel??seedTravel(),s.proposals??[],brief,review,true,id);const linked=legacyOnly(()=>linkQuote({...s,proposals:next.proposals},next.travel,review.tripId,id));return {...linked,travel:next.travel,commercialLinks:[...(s.commercialLinks??[]),...next.commercialLinks]};})){refresh();say('Draft and planned activity saved. Nothing booked or sent.');}};
   }catch(err){say(err.message,true);}};
  }else{
   const rules=state.rules??[],history=state.ruleHistory??[];
