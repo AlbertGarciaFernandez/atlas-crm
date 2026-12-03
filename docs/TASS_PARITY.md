@@ -50,3 +50,5 @@ Supplier profile now separates overview, products/markets, agreements and eviden
 
 ## Agency operations
 Independent inquiry inbox with stage, product, source and text filters; manual multiproduct intake (Disney, Universal, cruise, hotel, flight and ancillary products), received timestamp on new records and retained context. Operational calendar derives day/week/month agenda from departures, returns, recorded payment deadlines, services and tasks. No public form endpoint, external synchronization or automatic contact matching.
+
+Agency automation previews new inquiry and payment/service deadline tasks, revalidates the selected candidates at commit time, and uses stable source IDs to prevent duplicate tasks. Global communication history shares existing customer records. Campaign drafts restrict the selected audience to active customers with recorded newsletter opt-in and email; recheck current eligibility when saving and display subsequent changes. No actual marketing send, scheduled workers, sync, or legal consent proof.
