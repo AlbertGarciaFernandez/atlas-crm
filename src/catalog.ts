@@ -9,7 +9,7 @@ export type CatalogRecord = {
   };
   registration: { supplier_id: string; status: Registration; source_id: string };
   recommendation: { supplier_id: string; score: number | null; priority: string | null; source_ids: string[] };
-  commissions: { commission_id: string; supplier_id: string; brand_id: string | null; gross_pct: number | null; min_pct: number | null; max_pct: number | null; net_estimate_pct: number | null; conditional_net_at_80_pct: number | null; status: string; source_ids: string[] }[];
+  commissions: { commission_id: string; supplier_id: string; brand_id: string | null; product_name?:string; market_context?:string|null; commission_base?:string|null; payment_terms?:string|null; verified_at?:string|null; archer_split_applies?:boolean|null; gross_pct: number | null; min_pct: number | null; max_pct: number | null; net_estimate_pct: number | null; conditional_net_at_80_pct: number | null; status: string; source_ids: string[] }[];
   brand_links: { supplier_id: string; brand_id: string }[];
 };
 export type Catalog = { format_version: string; coverage: { full_catalog_verified: boolean }; counts: Record<string, number>; catalog: CatalogRecord[]; categories: { category_id: string; name: string }[]; brands: { brand_id: string; name: string }[]; sources: { source_id: string }[] };

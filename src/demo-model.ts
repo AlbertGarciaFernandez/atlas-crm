@@ -3,7 +3,8 @@ import { validateCatalog, auditCatalog, type Registration } from './catalog.ts';
 import { calculateCommission } from './pricing.ts';
 import { runWorkflow } from './workflow.ts';
 
-export type SupplierDetails = { brands:string[]; sourceIds:string[]; pendingFields:string[]; euEligibility:boolean|null; priority:string|null; commissionRows:number; unknownCommissionRows:number };
+export type SupplierRate = {id:string;brand:string|null;product:string;gross:number|null;min:number|null;max:number|null;status:string;sources:string[];context:string;base:string;paymentTerms:string;checkedAt:string;splitApplies:boolean|null};
+export type SupplierDetails = { rates?:SupplierRate[]; brands:string[]; sourceIds:string[]; pendingFields:string[]; euEligibility:boolean|null; priority:string|null; commissionRows:number; unknownCommissionRows:number };
 export type Supplier = { details?:SupplierDetails; id:string; name:string; category:string; registration:Registration; eligibility:boolean|null; score:number|null; kind:'supplier'|'resource'; origin:'public-name'|'local-research'|'example' };
 export type Workspace = { version:1; suppliers:Supplier[]; importedAt:string|null; coverage:boolean|null };
 export function seedWorkspace():Workspace {
@@ -13,7 +14,8 @@ export function importResearch(input:unknown,now:string):{workspace:Workspace; r
   const c=validateCatalog(input);
   const categories=new Map(c.categories.map(x=>[x.category_id,x.name]));
   const brands=new Map(c.brands.map(x=>[x.brand_id,x.name]));
-  return {report:auditCatalog(c),workspace:{version:1,importedAt:now,coverage:c.coverage.full_catalog_verified,suppliers:c.catalog.map(r=>({id:r.research_id,name:r.research.official_name,category:r.research.category_ids.map(id=>categories.get(id)!).join(', '),registration:r.registration.status,eligibility:r.research.spain_eligible,score:r.recommendation.score,kind:r.disposition==='research_only'?'resource':'supplier',origin:'local-research',details:{brands:r.research.brand_ids.map(id=>brands.get(id)!),sourceIds:[...new Set(r.research.source_ids)],pendingFields:r.research.pending_fields,euEligibility:r.research.eu_eligible,priority:r.recommendation.priority,commissionRows:r.commissions.length,unknownCommissionRows:r.commissions.filter(x=>x.gross_pct===null&&x.min_pct===null&&x.max_pct===null).length}}))}};
+  const safe=(v:unknown)=>typeof v==='string'?v.slice(0,2000):'';
+  return {report:auditCatalog(c),workspace:{version:1,importedAt:now,coverage:c.coverage.full_catalog_verified,suppliers:c.catalog.map(r=>({id:r.research_id,name:r.research.official_name,category:r.research.category_ids.map(id=>categories.get(id)!).join(', '),registration:r.registration.status,eligibility:r.research.spain_eligible,score:r.recommendation.score,kind:r.disposition==='research_only'?'resource':'supplier',origin:'local-research',details:{brands:r.research.brand_ids.map(id=>brands.get(id)!),sourceIds:[...new Set(r.research.source_ids)],pendingFields:r.research.pending_fields,euEligibility:r.research.eu_eligible,priority:r.recommendation.priority,rates:r.commissions.map(cm=>({id:cm.commission_id,brand:cm.brand_id?brands.get(cm.brand_id)??null:null,product:safe(cm.product_name),gross:cm.gross_pct,min:cm.min_pct,max:cm.max_pct,status:safe(cm.status),sources:cm.source_ids,context:safe(cm.market_context),base:safe(cm.commission_base),paymentTerms:safe(cm.payment_terms),checkedAt:safe(cm.verified_at),splitApplies:typeof cm.archer_split_applies==='boolean'?cm.archer_split_applies:null})),commissionRows:r.commissions.length,unknownCommissionRows:r.commissions.filter(x=>x.gross_pct===null&&x.min_pct===null&&x.max_pct===null).length}}))}};
 }
 export function filterSuppliers(rows:Supplier[],query:string,status:string,kind:string) {
   const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
