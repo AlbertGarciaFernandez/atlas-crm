@@ -75,3 +75,34 @@ export function findCandidates(suppliers:Supplier[],category:string,query:string
  return terms.every(q=>hay.includes(q));
  });
 }
+
+/** CAT-02: why a supplier is a candidate, from what evidence and how current it is. Never claims availability. */
+export type SpainStatus='eligible'|'admitted-market'|'target-only'|'unknown'|'not-eligible';
+export type RateStatus='current'|'expired'|'unscoped'|'none';
+export type CandidateContext={id:string;name:string;matches:{field:string;value:string}[];spain:SpainStatus;spainNote:string;rate:RateStatus;rateNote:string;source:string;checkedAt:string|null};
+const spainTerms=['es','spain','españa','espana'];
+const isSpain=(v:string)=>spainTerms.includes(norm(v));
+export function candidateContext(s:Supplier,query:string,today:string):CandidateContext{
+ const terms=norm(query).split(/\s+/).filter(Boolean),d=s.details,r=d?.research;
+ const fields:[string,string[]][]=[['Name',[s.name]],['Brand',d?.brands??[]],['Product',[...(r?.products??[]),...(d?.rates??[]).filter(x=>x.status!=='archived').map(x=>x.product)]],['Destination',r?.destinations??[]],['Specialty',r?.specialties??[]]];
+ const matches=terms.length?fields.flatMap(([field,values])=>values.filter(v=>terms.some(t=>norm(v).includes(t))).slice(0,3).map(value=>({field,value}))):[];
+ let spain:SpainStatus,spainNote:string;
+ if(s.eligibility===false){spain='not-eligible';spainNote='Explicitly recorded as not eligible for Spain.';}
+ else if(s.eligibility===true){spain='eligible';spainNote='Spain eligibility recorded in research.';}
+ else if((r?.markets??[]).some(isSpain)){spain='admitted-market';spainNote='Spain listed as an admitted market; agency eligibility not confirmed.';}
+ else if((r?.directoryMarkets??[]).some(isSpain)){spain='target-only';spainNote='Spain appears as a target or directory market only. That is not a confirmation.';}
+ else {spain='unknown';spainNote='Spain eligibility unknown: kept as a candidate, not treated as confirmed.';}
+ const live=(d?.rates??[]).filter(x=>x.status==='confirmed'&&x.gross!==null);
+ const scoped=live.filter(x=>x.scope),current=scoped.filter(x=>x.scope!.bookUntil>=today);
+ let rate:RateStatus,rateNote:string;
+ if(current.length){rate='current';rateNote=`${current.length} confirmed rule(s) valid for booking until ${current.map(x=>x.scope!.bookUntil).sort().at(-1)}.`;}
+ else if(scoped.length){rate='expired';rateNote=`Confirmed rule(s) expired on ${scoped.map(x=>x.scope!.bookUntil).sort().at(-1)}. Renew before relying on them.`;}
+ else if(live.length){rate='unscoped';rateNote='Confirmed rate without market, product or date scope: check terms manually.';}
+ else {rate='none';rateNote='No confirmed commission rate on record.';}
+ const sources=r?.sources??[];
+ return {id:s.id,name:s.name,matches,spain,spainNote,rate,rateNote,source:sources.length?sources.map(x=>x.title).slice(0,2).join(' · '):s.origin==='public-name'?'Public supplier name only':s.origin==='example'?'Fictional example':'Local research',checkedAt:r?.checkedAt||null};
+}
+/** Suppliers hidden only because research explicitly says they are not eligible. Unknown is never hidden. */
+export function excludedCandidates(suppliers:Supplier[],category:string,query:string){
+ return findCandidates(suppliers.map(s=>s.eligibility===false?{...s,eligibility:null}:s),category,query).filter(s=>suppliers.find(x=>x.id===s.id)?.eligibility===false);
+}

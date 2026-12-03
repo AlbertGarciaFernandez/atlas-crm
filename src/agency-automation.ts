@@ -42,3 +42,36 @@ export function createCampaignDraft(rows:CampaignDraft[],travel:Travel,input:Cam
  if(input.recipientIds.some(id=>!allowed.has(id)))throw Error('Recipient is no longer eligible. Review consent and audience.');
  return [...rows,{...input,recipientIds:[...input.recipientIds]}];
 }
+
+/** AUTO-02: one local history per action/source key. Nothing here schedules, sends or contacts anyone. */
+export type AutomationState='simulated'|'reviewed'|'applied'|'rejected';
+export type AutomationEntry={key:string;title:string;reason:string;due:string;state:AutomationState;simulatedAt:string;reviewedAt?:string;appliedAt?:string;rejectedAt?:string;note?:string;noLongerApplies?:string};
+const finalStates:AutomationState[]=['applied','rejected'];
+const at=(v:string)=>{if(!Number.isFinite(Date.parse(v)))throw Error('Invalid automation time.');return v;};
+/** Record a simulation. Open entries that the new simulation no longer produces are marked, not deleted or rejected. */
+export function recordSimulation(history:AutomationEntry[],candidates:Candidate[],when:string):AutomationEntry[]{
+ at(when);const keys=new Set(candidates.map(c=>c.id));
+ const next=history.map(h=>finalStates.includes(h.state)?h:keys.has(h.key)?(({noLongerApplies:_,...rest})=>rest)(h):h.noLongerApplies?h:{...h,noLongerApplies:when});
+ for(const c of candidates){
+  const i=next.findIndex(h=>h.key===c.id);
+  if(i<0)next.push({key:c.id,title:c.title,reason:c.reason,due:c.due,state:'simulated',simulatedAt:when});
+  else if(!finalStates.includes(next[i].state))next[i]={...next[i],title:c.title,reason:c.reason,due:c.due,simulatedAt:when};
+ }
+ return next;
+}
+function transition(history:AutomationEntry[],keys:string[],to:'reviewed'|'rejected',when:string,note=''):AutomationEntry[]{
+ at(when);if(!keys.length||new Set(keys).size!==keys.length)throw Error('Select distinct actions.');
+ const clean=note.trim().slice(0,500);if(to==='rejected'&&!clean)throw Error('Give a reason for rejecting.');
+ for(const k of keys){const h=history.find(x=>x.key===k);if(!h)throw Error('Simulate before reviewing.');if(finalStates.includes(h.state))throw Error(`"${h.title}" is already ${h.state}. Nothing was changed.`);}
+ return history.map(h=>keys.includes(h.key)?{...h,state:to,...(to==='reviewed'?{reviewedAt:when}:{rejectedAt:when,note:clean})}:h);
+}
+export const reviewAutomation=(history:AutomationEntry[],keys:string[],when:string)=>transition(history,keys,'reviewed',when);
+export const rejectAutomation=(history:AutomationEntry[],keys:string[],when:string,note:string)=>transition(history,keys,'rejected',when,note);
+/** Revalidate against the current sources, record the tasks and mark them applied. Repeating it never records twice. */
+export function applyAutomation(travel:Travel,leads:Lead[],services:Service[],tasks:Task[],history:AutomationEntry[],today:string,days:number,selected:Candidate[],when:string):{tasks:Task[];history:AutomationEntry[]}{
+ at(when);
+ for(const c of selected){const h=history.find(x=>x.key===c.id);if(!h)throw Error('Simulate before applying.');if(finalStates.includes(h.state))throw Error(`"${h.title}" is already ${h.state}. Nothing was changed.`);}
+ const nextTasks=applyCandidates(travel,leads,services,tasks,today,days,selected);
+ const keys=selected.map(c=>c.id);
+ return {tasks:nextTasks,history:history.map(h=>keys.includes(h.key)?{...h,state:'applied',reviewedAt:h.reviewedAt??when,appliedAt:when}:h)};
+}

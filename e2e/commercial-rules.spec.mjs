@@ -31,3 +31,17 @@ test('confirmed scoped agreement can be selected in trip sourcing',async({page})
  await first.getByLabel('Total price EUR',{exact:true}).fill('1000');
  await expect(first.getByLabel('Commissionable amount EUR',{exact:true})).toHaveValue('1000');
 });
+
+test('CAT-02 sourcing explains each candidate: matched field, Spain status, rate and source, with no availability claim',async({page})=>{
+ await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.getByRole('tab',{name:'Suppliers',exact:true}).click();
+ const panel=page.locator('section.panel').filter({has:page.getByRole('heading',{name:'Supplier sourcing & commissions'})});
+ await panel.getByLabel('Sourcing search').fill('Civitatis');
+ await panel.getByText(/^Why these candidates \(/).click();
+ const ctx=panel.locator('.candidate-context li').filter({has:page.getByText('Civitatis',{exact:true})});
+ await expect(ctx).toContainText('Matched name “Civitatis”');
+ await expect(ctx).toContainText(/Spain: /);
+ await expect(ctx).toContainText('Rate: No confirmed commission rate on record.');
+ await expect(ctx).toContainText(/Source: /);
+ await expect(ctx).not.toContainText(/available/i);
+});

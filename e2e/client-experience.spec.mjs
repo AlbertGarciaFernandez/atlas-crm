@@ -1,4 +1,4 @@
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
 import {test,expect} from '@playwright/test';
 test('guide and reviewed snapshot persist and revoke locally',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
@@ -54,4 +54,38 @@ test('PACK-01 the preview is what gets published and a change after review needs
  await expect(page.getByText('Local snapshot revoked. Create a new reviewed version to show it again.')).toBeVisible();
  await page.reload();await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();await page.getByRole('tab',{name:'Client pack',exact:true}).click();
  await expect(page.getByText('Local snapshot revoked. Create a new reviewed version to show it again.')).toBeVisible();
+});
+
+test('PACK-02 a copied template is marked unverified and editing it later never changes the reviewed pack',async({page})=>{
+ await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.getByRole('tab',{name:'Destination guide',exact:true}).click();
+ await page.getByText(/^Guide templates \(/).click();
+ const tpl=page.getByLabel('Template Airport transfer');
+ await tpl.getByRole('button',{name:'Copy into this trip'}).click();
+ await expect(tpl.getByRole('button',{name:'Already copied'})).toBeDisabled();
+ const copy=page.locator('.guide-grid article').filter({hasText:'Copied from template “Airport transfer”'});
+ await expect(copy).toContainText('Not verified for this trip');
+ await page.getByRole('tab',{name:'Client pack',exact:true}).click();
+ await page.getByRole('button',{name:'Show publication preview'}).click();
+ await page.getByLabel('I reviewed the selected content and attachments for customer-facing use').check();
+ await page.getByRole('button',{name:'Publish local snapshot'}).click();
+ const published=page.getByLabel('Published snapshot');
+ await expect(published.getByRole('heading',{name:'Getting from the airport',exact:true})).toBeVisible();
+ await expect(published.getByText('General advice, not verified for this trip. Confirm locally before travel.')).toBeVisible();
+ const html=page.waitForEvent('download');await published.getByRole('button',{name:/Download branded travel pack/}).click();
+ expect(await readFile(await(await html).path(),'utf8')).toContain('not verified for this trip');
+ // Edit the copy after publication: the reviewed snapshot keeps what was approved.
+ await page.getByRole('tab',{name:'Destination guide',exact:true}).click();
+ await copy.getByRole('button',{name:'Edit guide entry'}).click();
+ const form=page.locator('form').filter({has:page.getByRole('button',{name:'Save guide edit'})});
+ await form.locator('textarea[name=description]').fill('Edited after the pack was reviewed');
+ await form.locator('input[name=verified]').check();
+ await page.getByRole('button',{name:'Save guide edit'}).click();
+ await expect(page.locator('.guide-grid article').filter({hasText:'Copied from template “Airport transfer”'})).toContainText('Verified for this trip');
+ await page.reload();await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();await page.getByRole('tab',{name:'Client pack',exact:true}).click();
+ await expect(published.getByText('Edited after the pack was reviewed')).toHaveCount(0);
+ await expect(published.getByText('General advice, not verified for this trip. Confirm locally before travel.')).toBeVisible();
+ await page.setViewportSize({width:375,height:812});
+ await expect(published.getByRole('heading',{name:'Getting from the airport',exact:true})).toBeVisible();
+ const box=await published.boundingBox();expect(box.width).toBeLessThanOrEqual(375);
 });

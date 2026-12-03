@@ -21,3 +21,17 @@ test('PACK-01 once an option is booked, the options not chosen cannot be publish
  assert.throws(()=>previewClientPacket({...input,travel,proposals:[a,b],proposalIds:['ob']}),/only the booked option/);
  assert.equal(previewClientPacket({...input,travel,proposals:[a,b],proposalIds:['oa']}).proposal.length,1);
 });
+import {copyGuideTemplate,guideTemplates} from '../src/client-experience.ts';
+test('PACK-02 template copies are independent, marked unverified and never change a reviewed pack',()=>{
+ const tpl=guideTemplates[0];
+ const rows=copyGuideTemplate([],travel,{templateId:tpl.id,tripId:'t1',id:'c1',copiedOn:'2026-12-03'});
+ assert.equal(rows[0].verified,false);assert.equal(rows[0].template.id,tpl.id);assert.equal(rows[0].kind,tpl.kind);assert.equal(rows[0].checkedOn,tpl.checkedOn);
+ assert.throws(()=>copyGuideTemplate(rows,travel,{templateId:tpl.id,tripId:'t1',id:'c2',copiedOn:'2026-12-03'}),/already copied/);
+ assert.throws(()=>copyGuideTemplate([],travel,{templateId:'missing',tripId:'t1',id:'c3',copiedOn:'2026-12-03'}));
+ const packet=createClientPacket({...input,guide:rows});
+ assert.equal(packet.guide[0].unverified,true);assert.match(packetHtml(packet),/not verified for this trip/);
+ const before=JSON.stringify(packet.guide);
+ const edited=saveGuide(rows,travel,{...rows[0],description:'Edited after review',verified:true});
+ assert.equal(JSON.stringify(packet.guide),before);assert.equal(tpl.description,guideTemplates[0].description);assert.notEqual(edited[0].description,tpl.description);
+ assert.equal(previewClientPacket({...input,guide:edited}).guide[0].unverified,undefined);
+});

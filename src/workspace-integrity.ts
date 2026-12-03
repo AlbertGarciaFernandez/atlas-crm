@@ -3,7 +3,7 @@ import {serviceKinds} from './services.ts';
 export class InvalidWorkspaceError extends Error{
  constructor(){super('Unreadable or unsupported local workspace. No data was changed. Keep this browser profile and seek recovery assistance; do not clear site data.');}
 }
-const collections=['travelers','companions','tasks','campaignDrafts','guideEntries','clientPackets','commissionLedger','services','alertReceipts','tripDocuments','leads','communications','sourcingEvidence','proposals','commercialLinks','rules','ruleHistory','acceptances'] as const;
+const collections=['travelers','companions','tasks','campaignDrafts','guideEntries','clientPackets','commissionLedger','services','alertReceipts','tripDocuments','leads','communications','sourcingEvidence','proposals','commercialLinks','rules','ruleHistory','acceptances','automationHistory'] as const;
 function record(value:unknown):value is Record<string,unknown>{return typeof value==='object'&&value!==null&&Object.getPrototypeOf(value)===Object.prototype;}
 function records(value:unknown):value is Record<string,unknown>[]{return Array.isArray(value)&&value.every(record);}
 function strings(row:Record<string,unknown>,...keys:string[]){return keys.every(key=>typeof row[key]==='string'&&row[key]!=='');}
