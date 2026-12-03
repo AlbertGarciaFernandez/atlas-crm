@@ -1,0 +1,49 @@
+import type {Travel} from './travel.ts';
+import type {Proposal} from './documents.ts';
+import type {TripDocument} from './trip-documents.ts';
+export const guideKinds=['visit','restaurant','transport','practical','hotel','other'] as const;
+export type GuideEntry={id:string;tripId:string;kind:typeof guideKinds[number];title:string;location:string;description:string;sourceUrl:string;checkedOn:string};
+export type ClientPacket={tripId:string;destination:string;start:string;end:string;revision:number;publishedAt:string;revoked:boolean;proposal:{title:string;total:number;revision:number;validUntil:string;inclusions:string;exclusions:string;lines:{description:string;quantity:number;unitCents:number}[]}[];itinerary:{date:string;title:string}[];guide:Omit<GuideEntry,'id'|'tripId'>[];payments:{title:string;total:number;paid:number}[];documents:{title:string;fileName:string;file:Blob}[]};
+const clean=(s:string,max:number,required=false)=>{const v=s.trim();if(v.length>max||required&&!v)throw Error('Missing or invalid guide field.');return v;};
+const date=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+export function saveGuide(rows:GuideEntry[],travel:Travel,input:GuideEntry){
+ if(!input.id||!travel.trips.some(t=>t.id===input.tripId)||!guideKinds.includes(input.kind)||input.checkedOn&&!date(input.checkedOn)||rows.some(r=>r.id===input.id&&r.tripId!==input.tripId))throw Error('Invalid guide entry.');
+ let sourceUrl='';
+ if(input.sourceUrl.trim()){let url:URL;try{url=new URL(input.sourceUrl);}catch{throw Error('Use an HTTPS source URL.');}if(url.protocol!=='https:'||url.username||url.password)throw Error('Use an HTTPS source URL.');sourceUrl=url.href;}
+ const r={...input,title:clean(input.title,180,true),location:clean(input.location,250),description:clean(input.description,2000,true),sourceUrl};
+ return [...rows.filter(x=>x.id!==input.id),r];
+}
+export function removeGuide(rows:GuideEntry[],tripId:string,id:string){if(!rows.some(r=>r.tripId===tripId&&r.id===id))throw Error('Guide entry not found.');return rows.filter(r=>r.id!==id);}
+export function createClientPacket(input:{travel:Travel;proposals:Proposal[];guide:GuideEntry[];documents:TripDocument[];existing:ClientPacket[];tripId:string;proposalIds:string[];documentIds:string[];includeItinerary:boolean;includeGuide:boolean;includePayments:boolean;approved:boolean;at:string}):ClientPacket{
+ const t=input.travel.trips.find(t=>t.id===input.tripId);
+ if(!t||!input.approved||!Number.isFinite(Date.parse(input.at)))throw Error('Explicit publication review is required.');
+ const ids=new Set(input.proposalIds),docs=new Set(input.documentIds);
+ const proposals=input.proposals.filter(p=>ids.has(p.id)&&p.tripId===t.id&&!p.supersededBy&&p.status==='approved');
+ if(proposals.length!==ids.size||proposals.some(p=>p.validUntil&&p.validUntil<input.at.slice(0,10)))throw Error('Only current approved, unexpired quotes can be included.');
+ if(proposals.length>1&&(!proposals[0].offerGroupId||proposals.some(p=>p.offerGroupId!==proposals[0].offerGroupId)))throw Error('Select one quote or alternatives from one offer.');
+ const documents=input.documents.filter(d=>docs.has(d.id)&&d.tripId===t.id);
+ if(documents.length!==docs.size)throw Error('Selected document belongs to another travel file.');
+ // Explicit allowlist. No contacts, internal notes, supplier contracts, references or commission fields.
+ return {tripId:t.id,destination:t.destination,start:t.start,end:t.end,revision:Math.max(0,...input.existing.filter(p=>p.tripId===t.id).map(p=>p.revision))+1,publishedAt:input.at,revoked:false,
+ proposal:proposals.map(p=>({title:p.title,total:p.amountCents,revision:p.revision??1,validUntil:p.validUntil??'',inclusions:p.inclusions??'',exclusions:p.exclusions??'',lines:(p.lines??[]).map(l=>({description:l.description,quantity:l.quantity,unitCents:l.unitCents}))})),
+ itinerary:input.includeItinerary?input.travel.items.filter(i=>i.tripId===t.id).sort((a,b)=>a.date.localeCompare(b.date)).map(i=>({date:i.date,title:i.title})):[],
+ guide:input.includeGuide?input.guide.filter(g=>g.tripId===t.id).map(({kind,title,location,description,sourceUrl,checkedOn})=>({kind,title,location,description,sourceUrl,checkedOn})):[],
+ payments:input.includePayments?input.travel.bookings.filter(b=>b.tripId===t.id).map(b=>({title:b.title,total:b.total,paid:b.paid})):[],
+ documents:documents.map(d=>({title:d.title,fileName:d.fileName,file:d.file}))};
+}
+export function replacePacket(rows:ClientPacket[],packet:ClientPacket){return [...rows.filter(r=>r.tripId!==packet.tripId),packet];}
+export function revokePacket(rows:ClientPacket[],tripId:string){return rows.map(r=>r.tripId===tripId?{...r,revoked:true}:r);}
+const esc=(v:unknown)=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+const eur=(n:number)=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(n/100);
+export function packetHtml(p:ClientPacket){
+ if(p.revoked)throw Error('Publication revoked.');
+ const lines=(r:ClientPacket['proposal'][number])=>r.lines.map(l=>'<tr><td>'+esc(l.description)+'</td><td>'+esc(l.quantity)+'</td><td>'+esc(eur(l.quantity*l.unitCents))+'</td></tr>').join('');
+ const block=(heading:string,body:string)=>'<section><h2>'+esc(heading)+'</h2>'+body+'</section>';
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\';base-uri \'none\';form-action \'none\'"><title>Atlas · '+esc(p.destination)+'</title><style>body{margin:0;color:#17364b;background:#f2f6f7;font:15px/1.6 system-ui,sans-serif}main{max-width:820px;margin:auto;background:white;padding:36px 48px}header{background:#123a52;color:white;padding:36px;border-radius:12px}header small{color:#b4eee4;letter-spacing:2px}h1{font-size:38px;line-height:1.15;margin:16px 0}h2{font-size:24px;color:#0b686e;border-bottom:1px solid #dfe9eb;padding-bottom:8px}article{border:1px solid #dfe9eb;padding:18px;border-radius:9px;margin:12px 0;break-inside:avoid}h3{margin:0 0 8px}table{width:100%;border-collapse:collapse}td,th{padding:9px;text-align:left;border-bottom:1px solid #dfe9eb}td:last-child,th:last-child{text-align:right}p{white-space:pre-wrap;overflow-wrap:anywhere}.total{font-size:24px;font-weight:bold}footer{margin-top:32px;border-top:1px solid #dfe9eb;color:#516471;padding-top:16px;font-size:12px}@media(max-width:600px){main{padding:16px}header{padding:20px}h1{font-size:28px}}@media print{body{background:white}main{padding:0}header{print-color-adjust:exact;-webkit-print-color-adjust:exact}section{break-inside:auto}article{break-inside:avoid}@page{margin:16mm;size:A4}}</style></head><body><main><header><small>ATLAS BY ALBERT · TRAVEL COLLECTION</small><h1>'+esc(p.destination)+'</h1><p>'+esc(p.start)+' – '+esc(p.end)+'</p><p>Personalized travel pack · Revision '+esc(p.revision)+'</p></header>'+
+ (p.proposal.length?block(p.proposal.length>1?'Your travel alternatives — choose one':'Your travel proposal',p.proposal.map(q=>'<article><h3>'+esc(q.title)+'</h3><p>Version '+esc(q.revision)+(q.validUntil?' · Valid through '+esc(q.validUntil):'')+'</p>'+(q.lines.length?'<table><thead><tr><th>Service</th><th>Qty</th><th>Amount</th></tr></thead><tbody>'+lines(q)+'</tbody></table>':'')+'<p class="total">'+esc(eur(q.total))+'</p><p>Includes: '+esc(q.inclusions||'Not specified')+'</p><p>Excludes: '+esc(q.exclusions||'Not specified')+'</p></article>').join('')):'')+
+ (p.itinerary.length?block('Your itinerary',p.itinerary.map(i=>'<article><strong>'+esc(i.date)+'</strong><p>'+esc(i.title)+' · planned</p></article>').join('')):'')+
+ (p.guide.length?block('Your destination guide',p.guide.map(g=>'<article><small>'+esc(g.kind)+'</small><h3>'+esc(g.title)+'</h3><p>'+esc(g.location)+'</p><p>'+esc(g.description)+'</p><p>Source: '+esc(g.sourceUrl||'Not documented')+' · Checked: '+esc(g.checkedOn||'Not recorded')+'</p></article>').join('')):'')+
+ (p.payments.length?block('Booking balances',p.payments.map(b=>'<article><h3>'+esc(b.title)+'</h3><p>Total '+esc(eur(b.total))+' · Paid '+esc(eur(b.paid))+' · Outstanding '+esc(eur(b.total-b.paid))+'</p></article>').join('')):'')+
+ (p.documents.length?block('Selected documents',p.documents.map(d=>'<p>'+esc(d.title)+' · '+esc(d.fileName)+' (separate attachment)</p>').join('')):'')+
+ '<footer>Illustrative Atlas CRM demo. Prices subject to availability and terms. Not a confirmed booking, payment receipt or signed acceptance. Snapshot created '+esc(p.publishedAt)+'. This saved copy cannot be revoked remotely.</footer></main></body></html>';
+}
