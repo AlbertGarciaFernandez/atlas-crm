@@ -15,3 +15,6 @@ Itemized EUR quotes, immutable superseded versions, internal approval, explicit 
 
 ## Follow-up and communication templates
 Customer/trip-scoped tasks, due dates, priorities, completion and reopening, and a global task center. The template composer prepares localized (Spanish/English) trip follow-up, approved proposal or outstanding-balance messages from selected customer data, with editable text and encoded mailto/WhatsApp links. No sending, synchronization, delivery tracking or scheduled jobs. No automatic history creation; log actual communications manually. Use fictional contacts only.
+
+## Local agreements and catalog reconciliation
+Agents can record an explicitly sourced local commission rate with brand, product, base, applicability, payment terms and date; old local rates can be archived rather than deleted. Imported source records remain unchanged. React import merges by exact ID or unique normalized name, preserving existing identities, manual registrations (except previously unknown public seed), local agreements and unmatched records to avoid orphaning historical references. Candidate search uses documented catalog tags and excludes explicitly negative eligibility; absence of destination data is not proof of availability. All quotes still require manual comparability review. No rates are bundled publicly.

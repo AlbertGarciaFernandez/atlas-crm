@@ -10,7 +10,7 @@ export function compareSourcing(w:Workspace,options:SourcingOption[],budget:stri
  const rows:SourcingRow[]=options.map(o=>{
   const s=w.suppliers.find(x=>x.id===o.supplierId&&x.kind==='supplier');if(!s)throw Error('Select an operational supplier.');
   const r=o.rateId?s.details?.rates?.find(x=>x.id===o.rateId):undefined;
-  if(o.rateId&&!r)throw Error('Selected commission record is no longer available.');
+  if(o.rateId&&(!r||r.status==='archived'))throw Error('Selected commission record is no longer available.');
   if(r&&o.manualGross.trim())throw Error('Choose a research rate or a manual estimate, not both.');
   const gross=r?rateValue(r):null;
   const rate=r?(gross===null?'':pct(gross)):o.manualGross;
