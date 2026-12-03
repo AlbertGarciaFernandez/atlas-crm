@@ -15,7 +15,7 @@ test('React commercial flow requires review and creates linked draft and itinera
  await expect(page.getByRole('cell',{name:'Example park visit',exact:true})).toBeVisible();
  await expect(page.getByRole('cell',{name:'draft',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Traveler portal',exact:true}).click();
- await expect(page.getByRole('cell',{name:'Example park visit',exact:true})).toBeVisible();
+ await expect(page.getByText('Example park visit',{exact:true})).toBeVisible();
 });
 test('React document evidence rejects conflicting dates and accepts reviewed activity',async({page})=>{
  await page.goto('/react/');

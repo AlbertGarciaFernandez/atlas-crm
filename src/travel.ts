@@ -40,3 +40,23 @@ export function seedShowcaseTravel():Travel {
  t=addItem(t,'i8','t4','2027-02-17','Second park day (planned)');
  return t;
 }
+
+/** Edit only an item belonging to the selected trip. All dates remain validated. */
+export function editItem(t:Travel,tripId:string,itemId:string,day:string,title:string):Travel{
+ const trip=findTrip(t,tripId);
+ if(!t.items.some(i=>i.id===itemId&&i.tripId===tripId))throw Error('Activity not found in selected trip.');
+ date(day);if(day<trip.start||day>trip.end)throw Error('Activity falls outside the trip.');
+ return {...t,items:t.items.map(i=>i.id===itemId?{...i,date:day,title:required(title)}:i)};
+}
+export function removeItem(t:Travel,tripId:string,itemId:string):Travel{
+ findTrip(t,tripId);if(!t.items.some(i=>i.id===itemId&&i.tripId===tripId))throw Error('Activity not found in selected trip.');
+ return {...t,items:t.items.filter(i=>i.id!==itemId)};
+}
+export function itineraryDays(t:Travel,tripId:string){
+ const trip=findTrip(t,tripId);
+ const groups=new Map<string,Item[]>();
+ for(const item of t.items.filter(i=>i.tripId===tripId).sort((a,b)=>a.date.localeCompare(b.date))){
+  const rows=groups.get(item.date)??[];rows.push(item);groups.set(item.date,rows);
+ }
+ return [...groups].map(([day,items])=>({date:day,dayNumber:Math.floor((Date.parse(day)-Date.parse(trip.start))/86400000)+1,items}));
+}
