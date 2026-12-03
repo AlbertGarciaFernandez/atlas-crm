@@ -1,0 +1,3 @@
+# Sales pipeline and business intelligence
+
+Synthetic inquiries, five explicitly validated stages, customer-scoped proposal attachment, and local persistence. Won requires an internally approved proposal and an existing example booking; no booking or customer acceptance is generated. Analytics separates booking totals/collections/outstanding, open lead budgets, proposal values and linked quote commission estimates. No revenue recognition or accounting claim. Existing workspaces use the demo lead seed until first mutation. No dragging required: accessible select controls move cards.
