@@ -3,6 +3,8 @@ export type Field = { value: string | null; evidence: Evidence[]; issue: 'missin
 const rules = {
   title: /^(?:activity|actividad|service|servicio|title|título)\s*:\s*(.+)$/i,
   date: /^(?:date|fecha|activity date|fecha de actividad)\s*:\s*(.+)$/i,
+  reference: /^(?:booking reference|confirmation reference|reference|localizador|referencia de reserva|referencia)\s*:\s*(.+)$/i,
+  supplier: /^(?:supplier|proveedor)\s*:\s*(.+)$/i,
   amount: /^(?:total eur|total \(eur\)|importe eur)\s*:\s*(.+)$/i,
 };
 function isDate(s:string){return /^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;}
@@ -22,7 +24,7 @@ function field(lines:string[],rule:RegExp,valid:(s:string)=>boolean):Field{
 export function inspectDocument(text:string){
   if(typeof text!=='string'||!text.trim()||text.length>20000)throw Error('Provide 1–20,000 characters of text.');
   const lines=text.replace(/\r\n?/g,'\n').split('\n');
-  return {title:field(lines,rules.title,s=>s.length>0&&s.length<=180),date:field(lines,rules.date,isDate),amount:field(lines,rules.amount,validAmount)};
+  return {title:field(lines,rules.title,s=>s.length>0&&s.length<=180),date:field(lines,rules.date,isDate),amount:field(lines,rules.amount,validAmount),reference:field(lines,rules.reference,s=>s.length>0&&s.length<=100),supplier:field(lines,rules.supplier,s=>s.length>0&&s.length<=180)};
 }
 export function reviewedActivity(text:string,review:{title:string;date:string;approved:boolean}){
   if(review.approved!==true)throw Error('Human approval required.');

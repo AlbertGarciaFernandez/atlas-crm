@@ -2,7 +2,7 @@ import type {Travel} from './travel.ts';
 export const serviceKinds=['flight','hotel','cruise','park-ticket','transfer','insurance','activity','other'] as const;
 export type ServiceKind=typeof serviceKinds[number];
 export type ServiceStatus='planned'|'reserved'|'confirmed'|'issued'|'cancelled';
-export type Service={id:string;tripId:string;kind:ServiceKind;title:string;date:string;deadline:string;bookingId:string|null;status:ServiceStatus;reference:string;notes:string};
+export type Service={confirmationEvidence?:{reviewedAt:string;reference:string;lines:{line:number;excerpt:string}[]};id:string;tripId:string;kind:ServiceKind;title:string;date:string;deadline:string;bookingId:string|null;status:ServiceStatus;reference:string;notes:string};
 const transitions:Record<ServiceStatus,ServiceStatus[]>={planned:['reserved','cancelled'],reserved:['confirmed','cancelled'],confirmed:['issued','cancelled'],issued:['cancelled'],cancelled:[]};
 const date=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
 const clean=(v:string,max:number,req=false)=>{const s=v.trim();if(s.length>max||req&&!s)throw Error('Missing or invalid service field.');return s;};
