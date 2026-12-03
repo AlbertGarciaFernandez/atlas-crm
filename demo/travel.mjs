@@ -1,4 +1,4 @@
-import {seedTravel,addCustomer,addTrip,addBooking,recordPayment,addItem,travelerView,paymentReminders} from './core/travel.js';
+import {seedShowcaseTravel as seedTravel,addCustomer,addTrip,addBooking,recordPayment,addItem,travelerView,paymentReminders} from './core/travel.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const euro=c=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(c/100);
 const field=(name,label,type='text',value='')=>'<label>'+label+'<input required name="'+name+'" type="'+type+'" value="'+esc(value)+'"></label>';

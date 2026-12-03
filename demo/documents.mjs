@@ -1,5 +1,5 @@
 import {inspectDocument,reviewedActivity,addProposal,approveProposal,proposalText} from './core/documents.js';
-import {seedTravel,addItem} from './core/travel.js';
+import {seedShowcaseTravel as seedTravel,addItem} from './core/travel.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const sample='Example voucher\nActivity: Park day\nDate: 2027-04-04\nTotal EUR: 120.50';
 export function renderDocuments(view,page,state,change,refresh,say){

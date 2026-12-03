@@ -1,10 +1,10 @@
 # Public demo deployment
 
-The generated dist directory contains two static interfaces: the verified original workspace at / and the incremental React workspace at /react/. Relative asset paths support hosting under a subdirectory. There is no backend, secret, live AI service or external database. Do not upload the private research archive, staging files, customer data or credentials. Public name/category seed is the only bundled supplier research projection.
+The generated dist directory contains two static interfaces: the React workspace at / (also /react/) and the original workspace at /legacy.html. Relative asset paths support hosting under a subdirectory. There is no backend, secret, live AI service or external database. Do not upload the private research archive, staging files, customer data or credentials. Public name/category seed is the only bundled supplier research projection.
 
 ## Cloudflare Pages (preferred for Atlas infrastructure)
 
-Create a separate Pages project and connect this repository. Select the reviewed main branch after the PR has been merged. Framework preset: none. Build command: npm run build. Build output directory: dist. Set Node.js to 22 if needed. No environment secrets. Use the generated project URL initially; attach a custom demo domain only after verification. The build copies the Cloudflare Pages _headers file with a restrictive CSP. Confirm both / and /react/ work, including IndexedDB and a reset.
+Create a separate Pages project and connect this repository. Select the reviewed main branch after the PR has been merged. Framework preset: none. Build command: npm run build. Build output directory: dist. Set Node.js to 22 if needed. No environment secrets. Use the generated project URL initially; attach a custom demo domain only after verification. The build copies the Cloudflare Pages _headers file with a restrictive CSP. Confirm /, /react/ and /legacy.html work, including IndexedDB and a reset.
 
 ## GitHub Pages (alternative)
 

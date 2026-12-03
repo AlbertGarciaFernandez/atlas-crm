@@ -1,4 +1,4 @@
-import {seedTravel} from './core/travel.js';
+import {seedShowcaseTravel as seedTravel} from './core/travel.js';
 import {euroCents} from './core/documents.js';
 import {commercialWorkflow,applyCommercial,validateRule,runReminderRule} from './core/commercial.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));

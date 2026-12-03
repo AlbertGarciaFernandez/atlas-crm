@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 test('local workspace persists and resets',async({page})=>{
- await page.goto('/');
+ await page.goto('/legacy.html');
  await expect(page.getByRole('heading',{name:'Travel operations'})).toBeVisible();
  await page.getByRole('button',{name:'Customers',exact:true}).click();
  await page.locator('#customer input[name=name]').fill('Example QA Family');
@@ -15,7 +15,7 @@ test('local workspace persists and resets',async({page})=>{
  await expect(page.getByRole('cell',{name:'Example QA Family'})).toHaveCount(0);
 });
 test('commercial review creates a draft and itinerary item, without approval bypass',async({page})=>{
- await page.goto('/');
+ await page.goto('/legacy.html');
  await page.getByRole('button',{name:'Commercial workflow',exact:true}).click();
  const form=page.locator('#commercial');
  await form.locator('[name=trip]').selectOption('t1');
@@ -35,7 +35,7 @@ test('commercial review creates a draft and itinerary item, without approval byp
  await expect(page.getByRole('cell',{name:'Example park visit',exact:true})).toBeVisible();
 });
 test('saved reminder rule runs and records history',async({page})=>{
- await page.goto('/');
+ await page.goto('/legacy.html');
  await page.getByRole('button',{name:'Automation builder',exact:true}).click();
  await page.getByRole('button',{name:'Save rule'}).click();
  await expect(page.getByRole('cell',{name:'Upcoming payment check',exact:true})).toBeVisible();

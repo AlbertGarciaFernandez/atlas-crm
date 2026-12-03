@@ -18,3 +18,25 @@ export function recordPayment(t:Travel,id:string,value:string):Travel{const b=t.
 export function addItem(t:Travel,id:string,tripId:string,day:string,title:string):Travel{unique(t,id);const trip=findTrip(t,tripId);date(day);if(day<trip.start||day>trip.end)throw Error('Activity falls outside the trip.');return {...t,items:[...t.items,{id,tripId,date:day,title:required(title)}]};}
 export function travelerView(t:Travel,tripId:string){const trip=findTrip(t,tripId);const bookings=t.bookings.filter(b=>b.tripId===tripId);return {destination:trip.destination,start:trip.start,end:trip.end,bookings:bookings.map(({title,total,paid})=>({title,total,paid})),items:t.items.filter(i=>i.tripId===tripId).sort((a,b)=>a.date.localeCompare(b.date)).map(({date,title})=>({date,title})),outstanding:bookings.reduce((n,b)=>n+b.total-b.paid,0)};}
 export function paymentReminders(t:Travel,today:string,days:number){date(today);if(!Number.isInteger(days)||days<0||days>365)throw Error('Invalid reminder window.');const limit=new Date(Date.parse(today)+days*86400000).toISOString().slice(0,10);return t.trips.filter(x=>x.start>=today&&x.start<=limit).map(x=>({tripId:x.id,destination:x.destination,start:x.start,outstanding:travelerView(t,x.id).outstanding})).filter(x=>x.outstanding>0);}
+
+/** Synthetic showcase; the small unit-test fixture remains unchanged. */
+export function seedShowcaseTravel():Travel {
+ let t=seedTravel();
+ t=addCustomer(t,'c2','Sato Family (demo)');
+ t=addTrip(t,'t2','c2','Japan · Tokyo & Kyoto','2027-05-10','2027-05-23');
+ t=addBooking(t,'b2','t2','Example hotel and rail package','4800','1200');
+ t=addItem(t,'i2','t2','2027-05-11','Tokyo neighborhood discovery (planned)');
+ t=addItem(t,'i3','t2','2027-05-16','Train to Kyoto (planned)');
+ t=addItem(t,'i4','t2','2027-05-18','Kyoto cultural visit (planned)');
+ t=addCustomer(t,'c3','Rivera Couple (demo)');
+ t=addTrip(t,'t3','c3','Western Mediterranean cruise','2027-06-05','2027-06-12');
+ t=addBooking(t,'b3','t3','Example balcony cabin','3200','800');
+ t=addItem(t,'i5','t3','2027-06-05','Barcelona embarkation (planned)');
+ t=addItem(t,'i6','t3','2027-06-08','Port excursion (planned)');
+ t=addCustomer(t,'c4','Taylor Family (demo)');
+ t=addTrip(t,'t4','c4','Disneyland Paris','2027-02-15','2027-02-19');
+ t=addBooking(t,'b4','t4','Example hotel and park package','1850','1850');
+ t=addItem(t,'i7','t4','2027-02-16','Disneyland Park (planned)');
+ t=addItem(t,'i8','t4','2027-02-17','Second park day (planned)');
+ return t;
+}

@@ -9,3 +9,7 @@ The name/category seed now includes 134 research candidates; see [PUBLIC_RESEARC
 ## Commercial parity increment
 
 The React route now also exposes deterministic document intake, proposals, pricing, commercial workflow, automation rules, supplier audit and payment reminder preview. These reuse the existing TypeScript engines and shared IndexedDB workspace. Commercial approvals revalidate against current workspace state before saving. Raw document text is never persisted. Tests cover the connected approval flow, conflicting document evidence and persisted automation history. No LLM, direct PDF parser, scheduler or production integration has been added. Legacy interface remains available while browser and accessibility verification continue.
+
+## Primary workspace release candidate
+
+React now opens at / and /react/; the legacy fallback is at /legacy.html. Fresh/reset workspaces include four synthetic customer journeys (Orlando, Japan, Mediterranean cruise, Disneyland Paris) with illustrative bookings and planned activities. Existing records are preserved; reset explicitly replaces them. Added accessible labels for commercial form controls after E2E locator failures, dashboard launchpad, booking collection summary and mobile layout checks. Release still requires green CI on the exact commit.

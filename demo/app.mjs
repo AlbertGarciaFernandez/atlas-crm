@@ -1,7 +1,7 @@
 import {renderSupplierDetails} from './supplier-details.mjs';
 import {renderCommercial} from './commercial.mjs';
 import {renderDocuments} from './documents.mjs';
-import {seedTravel} from './core/travel.js';
+import {seedShowcaseTravel as seedTravel} from './core/travel.js';
 import {renderTravel} from './travel.mjs';
 import {seedWorkspace,importResearch,filterSuppliers,addSupplier,updateRegistration,exampleQuote,auditWorkflow} from './core/demo-model.js';
 import {openWorkspace,readWorkspace,changeWorkspace} from './store.mjs';
