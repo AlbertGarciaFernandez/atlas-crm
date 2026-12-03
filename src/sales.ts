@@ -9,7 +9,9 @@ export const inquiryBriefLimits={dateFlexibility:180,nextAction:500} as const;
 export type InquiryBrief={products?:string[];type:typeof travelTypes[number];start:string;end:string;adults:number;children:number;departure:string;preferences:string;dateFlexibility?:string;nextAction?:string};
 type TripSourcingDefaults={budgetCents:number;brief?:Pick<InquiryBrief,'type'|'start'|'end'|'adults'|'children'|'preferences'>};
 type InquiryInput={customerId:string;destination:string;budget:string;brief?:InquiryBrief};
-export type Lead={receivedAt?:string;source?:string;archive?:{reason:string;tags:string[];at:string;reviewDate:string|null;previousStage:Stage;restoredAt?:string};brief?:InquiryBrief;tripSourcing?:TripSourcingDefaults;id:string;customerId:string;destination:string;budgetCents:number;stage:Stage;tripId:string|null;proposalId:string|null};
+/** One archive or reactivation, kept in order. Older data without history is shown from `archive` only, never inferred. */
+export type ArchiveEvent={action:'archived'|'restored';at:string;reason:string;previousStage?:Stage};
+export type Lead={archiveHistory?:ArchiveEvent[];receivedAt?:string;source?:string;archive?:{reason:string;tags:string[];at:string;reviewDate:string|null;previousStage:Stage;restoredAt?:string};brief?:InquiryBrief;tripSourcing?:TripSourcingDefaults;id:string;customerId:string;destination:string;budgetCents:number;stage:Stage;tripId:string|null;proposalId:string|null};
 export type SalesContext={travel:Travel;proposals:Proposal[]};
 const transitions:Record<Stage,Stage[]>={new:['qualified','lost'],qualified:['proposal','lost'],proposal:['qualified','won','lost'],won:[],lost:['qualified']};
 function lead(rows:Lead[],id:string){const r=rows.find(x=>x.id===id);if(!r)throw Error('Lead not found.');return r;}
@@ -71,7 +73,7 @@ export function businessMetrics(travel:Travel,leads:Lead[],proposals:Proposal[],
   if(!/^\d+$/.test(link.netCents)){unknown++;continue;}
   estimated+=BigInt(link.netCents);
  }
- return {bookingValue:total,paid,outstanding:total-paid,openBudget:open.reduce((n,l)=>n+l.budgetCents,0),openCount:open.length,won:leads.filter(l=>l.stage==='won').length,lost:leads.filter(l=>l.stage==='lost').length,proposalValue:currentProposalValue(proposals,travel),estimatedCommission:estimated.toString(),unknownCommission:unknown,stageCounts:stages.map(stage=>({stage,count:leads.filter(l=>l.stage===stage&&!isArchived(l)).length}))};
+ return {bookingValue:total,paid,outstanding:total-paid,openBudget:open.reduce((n,l)=>n+l.budgetCents,0),openCount:open.length,won:leads.filter(l=>l.stage==='won'&&!isArchived(l)).length,lost:leads.filter(l=>l.stage==='lost'&&!isArchived(l)).length,proposalValue:currentProposalValue(proposals,travel),estimatedCommission:estimated.toString(),unknownCommission:unknown,stageCounts:stages.map(stage=>({stage,count:leads.filter(l=>l.stage===stage&&!isArchived(l)).length}))};
 }
 
 function validateBrief(b:InquiryBrief):InquiryBrief{
@@ -114,9 +116,11 @@ export function archiveLead(rows:Lead[],id:string,input:{reason:string;tags:stri
  const l=lead(rows,id),reason=input.reason.trim(),tags=[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))];
  if(isArchived(l)||l.stage==='won'||!reason||reason.length>500||tags.length>10||tags.some(t=>t.length>50)||!Number.isFinite(Date.parse(input.at)))throw Error('Invalid archive request.');
  if(input.reviewDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(input.reviewDate)||!Number.isFinite(Date.parse(input.reviewDate))||new Date(input.reviewDate).toISOString().slice(0,10)!==input.reviewDate))throw Error('Invalid review date.');
- return rows.map(x=>x.id===id?{...x,archive:{reason,tags,at:input.at,reviewDate:input.reviewDate,previousStage:x.stage}}:x);
+ return rows.map(x=>x.id===id?{...x,archive:{reason,tags,at:input.at,reviewDate:input.reviewDate,previousStage:x.stage},archiveHistory:[...(x.archiveHistory??[]),{action:'archived',at:input.at,reason,previousStage:x.stage}]}:x);
 }
-export function restoreLead(rows:Lead[],id:string,at:string):Lead[]{
- const l=lead(rows,id);if(!isArchived(l)||!Number.isFinite(Date.parse(at)))throw Error('Archived inquiry not found.');
- return rows.map(x=>x.id===id?{...x,archive:{...x.archive!,restoredAt:at}}:x);
+/** Reactivate the same inquiry (same ID, stage, links). It grants no marketing consent and creates no new file. */
+export function restoreLead(rows:Lead[],id:string,at:string,reason=''):Lead[]{
+ const l=lead(rows,id),why=reason.trim();if(!isArchived(l)||!Number.isFinite(Date.parse(at)))throw Error('Archived inquiry not found.');
+ if(why.length>500)throw Error('Reactivation reason is too long.');
+ return rows.map(x=>x.id===id?{...x,archive:{...x.archive!,restoredAt:at},archiveHistory:[...(x.archiveHistory??[]),{action:'restored',at,reason:why}]}:x);
 }

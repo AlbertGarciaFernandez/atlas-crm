@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {localDate} from '../src/dates.ts';
 import {inquiryQueue,agencyCalendar} from '../src/agency-queue.ts';
 import {seedLeads,stages} from '../src/sales.ts';
 import {InquiryForm,InquiryActions} from './inquiries.tsx';
@@ -6,7 +7,7 @@ import {ArchiveAction} from './archive.tsx';
 import {travelOf,type AppWorkspace} from './workspace.ts';
 import {eventRoute,type Navigate} from './app/route.ts';
 type Props={state:AppWorkspace;change:(fn:(s:AppWorkspace)=>AppWorkspace)=>Promise<boolean>;openTrip:(id:string)=>void};
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>localDate();
 export function InquiryQueue({state,change,openTrip}:Props){
  const t=travelOf(state),leads=state.leads??seedLeads(t),[query,setQuery]=useState(''),[stage,setStage]=useState('all'),[product,setProduct]=useState('all'),[source,setSource]=useState('all'),[adding,setAdding]=useState(false);
  const rows=inquiryQueue(leads,t,{query,stage,product,source});

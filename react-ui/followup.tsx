@@ -1,8 +1,9 @@
 import {useState,type FormEvent} from 'react';
+import {localDate} from '../src/dates.ts';
 import {createTask,completeTask,taskStatus,draftMessage,messageLinks,type Task,type MessageKind} from '../src/followup.ts';
 import {travelOf,type AppWorkspace} from './workspace.ts';
 type Props={state:AppWorkspace;change:(fn:(s:AppWorkspace)=>AppWorkspace)=>Promise<boolean>;customerId?:string;tripId?:string;sourceId?:string};
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>localDate();
 export function Tasks({state,change,customerId,tripId,sourceId}:Props){
  const t=travelOf(state),trip=t.trips.find(t=>t.id===tripId),scope=customerId??trip?.customerId;
  const [customer,setCustomer]=useState(scope??''),[filter,setFilter]=useState('open'),[busy,setBusy]=useState(false);

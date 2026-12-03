@@ -1,4 +1,5 @@
 import {createQuote} from '../src/application/quotes.ts';
+import {localDate} from '../src/dates.ts';
 import {QuoteLeadPicker,leadChoice} from './quote-lead.tsx';
 import {parseEurCents} from '../src/money.ts';
 import {basisLabels} from './sourcing.tsx';
@@ -15,7 +16,7 @@ import {installmentToken} from './app/route.ts';
 const money=(n:number)=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(n/100);
 const blank=():LineInput=>({id:crypto.randomUUID(),description:'',quantity:1,unit:''});
 type Props={section?:'travelers'|'quotes'|'payments';state:AppWorkspace;trip:Trip;change:(fn:(s:AppWorkspace)=>AppWorkspace)=>Promise<boolean>};
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>localDate();
 function read(form:HTMLFormElement){const f=new FormData(form);return (k:string)=>String(f.get(k)??'');}
 export function PaymentSchedule({booking}:{booking:Booking}){
  const rows=installments(booking,today());

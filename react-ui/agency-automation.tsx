@@ -1,9 +1,10 @@
 import {useState,type FormEvent} from 'react';
+import {localDate} from '../src/dates.ts';
 import {automationCandidates,applyCandidates,communicationTimeline,campaignAudience,createCampaignDraft,type Candidate} from '../src/agency-automation.ts';
 import {seedLeads} from '../src/sales.ts';
 import {addCommunication,type Communication} from '../src/customers.ts';
 import {travelOf,type AppWorkspace} from './workspace.ts';
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>localDate();
 type Props={state:AppWorkspace;change:(fn:(s:AppWorkspace)=>AppWorkspace)=>Promise<boolean>};
 export function AgencyAutomation({state,change}:Props){
  const [date,setDate]=useState(today()),[days,setDays]=useState(7),[review,setReview]=useState<Candidate[]|null>(null),[selected,setSelected]=useState<string[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');

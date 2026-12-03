@@ -1,4 +1,5 @@
 import {RateScopeEditor} from './rate-rules.tsx';
+import {localDate} from '../src/dates.ts';
 import {suggestRate} from '../src/rate-rules.ts';
 import {tripSourcingDefaults} from '../src/sales.ts';
 import {createQuote,quoteLeadCandidates} from '../src/application/quotes.ts';
@@ -25,7 +26,7 @@ export function TripSourcing({state,tripId,change}:{state:AppWorkspace;tripId:st
  const inquiry=linkedInquiry?tripSourcingDefaults(linkedInquiry):undefined,availableCategories=[...new Set(state.suppliers.flatMap(s=>supplierCategories(s)))];
  const preferredCategory=inquiry?.brief?.type==='cruise'?availableCategories.find(c=>/^(ocean cruises|cruceros|cruceros marítimos)$/i.test(c)):inquiry?.brief?.type==='theme-parks'?availableCategories.find(c=>/theme parks|parques/i.test(c)):undefined;
  const trip=travelOf(state).trips.find(t=>t.id===tripId);
- const [brand,setBrand]=useState(''),[product,setProduct]=useState(''),[bookingDate,setBookingDate]=useState(new Date().toISOString().slice(0,10));
+ const [brand,setBrand]=useState(''),[product,setProduct]=useState(''),[bookingDate,setBookingDate]=useState(localDate());
  const [category,setCategory]=useState(preferredCategory??''),[query,setQuery]=useState(''),[budget,setBudget]=useState(inquiry?(inquiry.budgetCents/100).toFixed(2):'3000'),[options,setOptions]=useState<SourcingOption[]>([blank(),blank()]),[review,setReview]=useState<SourcingRow[]|null>(null),[chosen,setChosen]=useState(''),[approved,setApproved]=useState(false),[title,setTitle]=useState(''),[reason,setReason]=useState(''),[quoteLead,setQuoteLead]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const suppliers=state.suppliers.filter(s=>s.kind==='supplier'),categories=[...new Set(suppliers.flatMap(s=>supplierCategories(s)))].sort();
  const list=findCandidates(suppliers,category,query);

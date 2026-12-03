@@ -1,9 +1,10 @@
 import {useState,type FormEvent} from 'react';
+import {localDate} from '../src/dates.ts';
 import {setRateScope,renewalQueue,type RateScope} from '../src/rate-rules.ts';
 import {commissionRows} from '../src/commission-ledger.ts';
 import {travelOf,type AppWorkspace} from './workspace.ts';
 import type {Supplier,SupplierRate} from '../src/demo-model.ts';
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>localDate();
 const money=(n:number)=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(n/100);
 export function RateScopeEditor({supplier,rate,change}:{supplier:Supplier;rate:SupplierRate;change:(fn:(s:AppWorkspace)=>AppWorkspace)=>Promise<boolean>}){
  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false);

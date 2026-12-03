@@ -247,3 +247,32 @@ test('OPS-01 hotel details, superseded evidence and a reasoned cancellation surv
   await openAlerts(page);
   await expect(page.getByText(`Review confirmation for ${title}`, {exact:true})).toHaveCount(0);
 });
+
+test.describe('AUTO-01 local reference date and next action', () => {
+  test.use({timezoneId: 'Europe/Madrid'});
+  test('an alert schedules a next-action task that resolves after completion and reload', async ({page}) => {
+    // 00:30 in Madrid is still the previous day in UTC.
+    await page.clock.setFixedTime(new Date('2026-01-02T00:30:00+01:00'));
+    await page.goto('/');
+    await openReservations(page);
+    await addService(page, 'Demo ferry tickets');
+    await openAlerts(page);
+    await expect(page.getByLabel('Alert reference date')).toHaveValue('2026-01-02');
+    const source = page.locator('.customer-trip').filter({hasText: 'Confirm Demo ferry tickets'});
+    await source.getByRole('button', {name: 'Schedule next action'}).click();
+    const form = page.getByRole('form', {name: 'Next action for Confirm Demo ferry tickets'});
+    await expect(form.getByLabel('Next action date')).toHaveValue('2026-01-03');
+    await form.getByLabel('Next action', {exact: true}).fill('Call supplier about ferry');
+    await form.getByLabel('Next action date').fill('2026-01-02');
+    await form.getByRole('button', {name: 'Save next action'}).click();
+    const task = page.locator('.customer-trip').filter({hasText: 'Call supplier about ferry'});
+    await expect(task).toBeVisible();
+    await expect(source).toBeVisible();
+    await task.getByRole('button', {name: 'Complete task'}).click();
+    await expect(task).toHaveCount(0);
+    await page.reload();
+    await openAlerts(page);
+    await expect(page.getByText('Call supplier about ferry')).toHaveCount(0);
+    await expect(source).toBeVisible();
+  });
+});
