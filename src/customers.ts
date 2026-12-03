@@ -23,7 +23,7 @@ export function saveCustomer(t:Travel,id:string,input:CustomerProfile):Travel{
 }
 export function contactLinks(c:Customer){
  const p=profileOf(c);
- return {email:p.email?'mailto:'+p.email:null,phone:p.phone?'tel:'+p.phone:null,whatsapp:p.phone?'https://wa.me/'+p.phone.slice(1):null};
+ return {email:p.email?'mailto:'+encodeURIComponent(p.email).replace(/%40/g,'@'):null,phone:p.phone?'tel:'+p.phone:null,whatsapp:p.phone?'https://wa.me/'+p.phone.slice(1):null};
 }
 export function addCommunication(rows:Communication[],t:Travel,input:Communication):Communication[]{
  if(!t.customers.some(c=>c.id===input.customerId)||!input.id||rows.some(r=>r.id===input.id)||!['email','whatsapp','phone','note'].includes(input.channel)||!Number.isFinite(Date.parse(input.at)))throw Error('Invalid communication.');

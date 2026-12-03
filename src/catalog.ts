@@ -6,13 +6,14 @@ export type CatalogRecord = {
     supplier_id: string; official_name: string; category_ids: string[]; brand_ids: string[];
     source_ids: string[]; registration_status: Registration; spain_eligible: boolean | null;
     eu_eligible: boolean | null; pending_fields: string[];
+    description?:string|null; products?:string[]; specialties?:string[]; destinations?:string[]; admitted_markets?:string[]; archer_market_labels?:string[]; official_website?:string|null; agent_portal_url?:string|null; registration_url?:string|null; registration_requirements?:string[]; eligibility_notes?:string|null; verified_at?:string|null; confidence?:string|null; agent_benefits?:string[]; training?:string[]; commercial_advantages?:string[]; commercial_disadvantages?:string[];
   };
   registration: { supplier_id: string; status: Registration; source_id: string };
   recommendation: { supplier_id: string; score: number | null; priority: string | null; source_ids: string[] };
   commissions: { commission_id: string; supplier_id: string; brand_id: string | null; product_name?:string; market_context?:string|null; commission_base?:string|null; payment_terms?:string|null; verified_at?:string|null; archer_split_applies?:boolean|null; gross_pct: number | null; min_pct: number | null; max_pct: number | null; net_estimate_pct: number | null; conditional_net_at_80_pct: number | null; status: string; source_ids: string[] }[];
   brand_links: { supplier_id: string; brand_id: string }[];
 };
-export type Catalog = { format_version: string; coverage: { full_catalog_verified: boolean }; counts: Record<string, number>; catalog: CatalogRecord[]; categories: { category_id: string; name: string }[]; brands: { brand_id: string; name: string }[]; sources: { source_id: string }[] };
+export type Catalog = { format_version: string; coverage: { full_catalog_verified: boolean }; counts: Record<string, number>; catalog: CatalogRecord[]; categories: { category_id: string; name: string }[]; brands: { brand_id: string; name: string }[]; sources: { source_id: string; url?:string; title?:string; source_type?:string; verified_at?:string }[] };
 function assert(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
 function idSet<T>(rows: T[], key: keyof T): Set<string> {
   assert(Array.isArray(rows), 'Invalid collection: '+String(key));
