@@ -19,6 +19,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run check:artifact
       - name: Check browser module syntax
         run: |
           for f in dist/*.mjs dist/core/*.js dist/react/*.js; do node --check "$f"; done

@@ -27,3 +27,8 @@ test('automated task destinations retain only recognized record identifiers',()=
  }
  assert.equal(parseRoute('#/tasks/task/auto:inquiry:guest@example.invalid'),null);
 });
+test('sample trip ids are routable like seeded ones',()=>{
+ const h=routeHash({module:'trips',entityId:'sample-t-navarro',panel:'itinerary'});
+ assert.equal(h,'#/trips/sample-t-navarro/itinerary');assert.deepEqual(parseRoute(h),{module:'trips',entityId:'sample-t-navarro',panel:'itinerary'});
+ assert.equal(parseRoute('#/trips/sample-t-../x'),null);
+});

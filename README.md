@@ -25,6 +25,29 @@ Keep private datasets and credentials outside the public repository. The public 
 
 The workspace is saved in this browser. If Atlas reports unreadable local data, keep the browser profile and do not clear site data. Atlas will not replace an unreadable workspace with examples. If a form cannot be saved, keep it open until you have copied the draft or can retry.
 
+## First use (five-minute demo)
+
+1. Open the preview. The overview shows four fictional journeys; use **Add sample customers, quotes and itineraries** to add five more fictional families (each with an inquiry, a day-by-day itinerary and a quote). Nothing already in the workspace is changed.
+2. **Sales pipeline**: inquiries by stage, with each metric explaining the records behind it.
+3. **Trips & itineraries**: pick a trip, then use the tabs for itinerary, quotes, sourcing, reservations, client pack and Copilot (*Explain why, with evidence*).
+4. **Customers → Activity** or **Communication center**: prepare a message, mark it opened in your own mail app and record it manually.
+5. **Agency automation**: simulate, review, apply or reject local tasks; the history shows every decision.
+6. **Overview → Restore a local archive**: an exported archive is restored only into a separate copy.
+
+## What is real locally and what is simulated
+
+| Real in this browser | Simulated or out of scope |
+| --- | --- |
+| Data saved in IndexedDB, survives reload, conflict checks between tabs | No server, account, sync or backup outside this browser |
+| Calculations: money in integer cents, commissions, balances, budgets | Supplier prices and availability are typed in by hand, never fetched |
+| Validation, revalidation before saving, audit histories | Acceptances and bookings are local records, not supplier confirmations |
+| PDF/HTML client pack generated on the device | Nothing is published online or emailed; packs are local snapshots |
+| Attachments read and fingerprinted locally (PDF text, TXT) | No OCR of scanned documents |
+| Deterministic Copilot over existing records | No language model or external AI call (model calls: 0) |
+| Prepared messages and campaign audiences | Nothing is sent: no email, WhatsApp, SMS or scheduler |
+
+All people, emails (`@example.invalid`) and bookings are fictional. Supplier names come from public research only.
+
 ## Architecture
 
 TypeScript engines → repository contracts → browser-local demo persistence or authenticated production persistence. Optional AI assists with unstructured inputs; calculations, validation and workflow rules remain deterministic.

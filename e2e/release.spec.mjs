@@ -56,3 +56,20 @@ test('demo entry opens seeded files and never overwrites local edits',async({pag
  await page.getByRole('link',{name:'Continue working'}).click();
  await expect(page).toHaveURL(/#\/trips$/);
 });
+
+test('REL-01 the app runs under the shipped CSP with no violations, serves modules as JavaScript and starts and saves quickly',async({page},testInfo)=>{
+ await page.addInitScript(()=>{window.__cspViolations=[];document.addEventListener('securitypolicyviolation',e=>window.__cspViolations.push(e.violatedDirective+' '+e.blockedURI));});
+ const t0=Date.now();const response=await page.goto('/');
+ expect(response.headers()['content-security-policy']).toContain("default-src 'self'");
+ await expect(page.getByRole('heading',{name:'Travel operations'})).toBeVisible();const startup=Date.now()-t0;
+ for(const name of ['Customers','Sales pipeline','Agency automation','Communication center','Trips & itineraries']){await page.getByRole('button',{name,exact:true}).click();}
+ await page.getByRole('tab',{name:'Client pack',exact:true}).click();await page.getByRole('button',{name:'Show publication preview'}).click();
+ const t1=Date.now();await page.getByRole('tab',{name:'Destination guide',exact:true}).click();await page.getByLabel('Guide title',{exact:true}).fill('Example timing entry');await page.getByLabel('Travel recommendation',{exact:true}).fill('Timing');await page.getByRole('button',{name:'Add guide entry',exact:true}).click();await expect(page.locator('.guide-grid h3',{hasText:'Example timing entry'}).first()).toBeVisible();const save=Date.now()-t1;
+ testInfo.annotations.push({type:'startup-ms',description:String(startup)},{type:'save-ms',description:String(save)});
+ expect(startup,'startup under 5 s on the small fixture').toBeLessThan(5000);expect(save,'save under 2 s').toBeLessThan(2000);
+ expect(await page.evaluate(()=>window.__cspViolations)).toEqual([]);
+ for(const path of ['/react/pdf.worker.mjs','/react/app.js','/store.mjs']){const r=await page.request.get(path);expect(r.status(),path).toBe(200);expect(r.headers()['content-type'],path).toMatch(/javascript/);}
+ for(const path of ['/react/','/legacy.html']){const r=await page.request.get(path);expect(r.status(),path).toBe(200);}
+ await page.goto('/legacy.html');await expect(page.locator('body')).not.toBeEmpty();
+ expect(await page.evaluate(()=>window.__cspViolations)).toEqual([]);
+});

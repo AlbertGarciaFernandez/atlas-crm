@@ -9,7 +9,7 @@ export type Navigate=(route:Route)=>void;
 
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 // App/legacy write UUIDs; only the built-in records have short identifiers.
-const tripId=(id:string)=>uuid.test(id)||/^t\d{1,8}$/.test(id);
+const tripId=(id:string)=>uuid.test(id)||/^t\d{1,8}$/.test(id)||/^sample-t-[a-z]{1,30}$/.test(id);
 const bookingId=(id:string)=>uuid.test(id)||/^b[1-4]$/.test(id);
 const installmentId=(value:string)=>/^(deposit|balance(?:-[1-9]\d?)?)$/.test(value);
 function sourceId(kind:Source['kind'],id:string){

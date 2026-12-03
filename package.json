@@ -13,6 +13,7 @@
     "inventory:atlas": "node scripts/inventory-atlas.mjs",
     "build": "node scripts/build-demo.mjs && node scripts/build-react.mjs",
     "test:e2e": "playwright test",
+    "check:artifact": "node scripts/check-artifact.mjs",
     "ai:demo": "node --experimental-strip-types scripts/ai-route.mjs"
   },
   "devDependencies": {
