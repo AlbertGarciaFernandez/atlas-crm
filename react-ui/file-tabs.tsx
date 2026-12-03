@@ -1,6 +1,15 @@
-import {useState,useRef,type ReactNode} from 'react';
-export type FileTab={id:string;label:string;content:ReactNode};
-export function FileTabs({tabs,initial='overview',label}:{tabs:FileTab[];initial?:string;label:string}){
- const [active,setActive]=useState(initial);const bar=useRef<HTMLDivElement>(null);
- return <><div className="file-tabs" role="tablist" aria-label={label} ref={bar}>{tabs.map((t,i)=><button type="button" key={t.id} role="tab" id={label.replace(/\W/g,'')+'-tab-'+t.id} aria-controls={label.replace(/\W/g,'')+'-pane-'+t.id} aria-selected={active===t.id} tabIndex={active===t.id?0:-1} className={active===t.id?'active':''} onClick={()=>setActive(t.id)} onKeyDown={e=>{let next=-1;if(e.key==='ArrowRight')next=(i+1)%tabs.length;if(e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;if(e.key==='Home')next=0;if(e.key==='End')next=tabs.length-1;if(next>=0){e.preventDefault();setActive(tabs[next].id);(bar.current?.querySelectorAll<HTMLButtonElement>('[role=tab]')[next])?.focus();}}}>{t.label}</button>)}</div>{tabs.map(t=><div role="tabpanel" key={t.id} id={label.replace(/\W/g,'')+'-pane-'+t.id} aria-labelledby={label.replace(/\W/g,'')+'-tab-'+t.id} hidden={active!==t.id}>{t.content}</div>)}</>;
+import {useState,useRef,useId,useLayoutEffect,type ReactNode} from 'react';
+export type FileTab<T extends string=string>={id:T;label:string;content:ReactNode};
+export function FileTabs<T extends string>({tabs,initial='overview',label,value,onValueChange}:{tabs:FileTab<T>[];initial?:string;label:string;value?:T;onValueChange?:(id:T)=>void}){
+ const [local,setActive]=useState(initial),active=value??local,bar=useRef<HTMLDivElement>(null),prefix=useId();
+ function select(id:T){if(onValueChange)onValueChange(id);else setActive(id);}
+ useLayoutEffect(()=>{
+  const list=bar.current,tab=list?.querySelector<HTMLElement>('[aria-selected="true"]');
+  if(list&&tab){
+   const frame=list.getBoundingClientRect(),item=tab.getBoundingClientRect();
+   if(item.left<frame.left+4)list.scrollLeft+=item.left-frame.left-4;
+   else if(item.right>frame.right-4)list.scrollLeft+=item.right-frame.right+4;
+  }
+ },[active]);
+ return <><div className="file-tabs" role="tablist" aria-label={label} ref={bar}>{tabs.map((t,i)=><button type="button" key={t.id} role="tab" id={prefix+'-tab-'+t.id} aria-controls={prefix+'-pane-'+t.id} aria-selected={active===t.id} tabIndex={active===t.id?0:-1} className={active===t.id?'active':''} onClick={()=>select(t.id)} onKeyDown={e=>{let next=-1;if(e.key==='ArrowRight')next=(i+1)%tabs.length;if(e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;if(e.key==='Home')next=0;if(e.key==='End')next=tabs.length-1;if(next>=0){e.preventDefault();select(tabs[next].id);bar.current?.querySelectorAll<HTMLButtonElement>('[role=tab]')[next]?.focus({preventScroll:true});}}}>{t.label}</button>)}</div>{tabs.map(t=><div role="tabpanel" key={t.id} id={prefix+'-pane-'+t.id} aria-labelledby={prefix+'-tab-'+t.id} hidden={active!==t.id}>{t.content}</div>)}</>;
 }

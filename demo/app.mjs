@@ -5,7 +5,8 @@ import {renderDocuments} from './documents.mjs';
 import {seedShowcaseTravel as seedTravel} from './core/travel.js';
 import {renderTravel} from './travel.mjs';
 import {seedWorkspace,importResearch,filterSuppliers,addSupplier,updateRegistration,exampleQuote,auditWorkflow} from './core/demo-model.js';
-import {openWorkspace,readWorkspace,changeWorkspace} from './store.mjs';
+import {openWorkspace,readWorkspace,initializeWorkspace,commitWorkspace,watchWorkspace,workspaceVersion} from './store.mjs';
+import {requireWorkspaceSnapshot} from './core/workspace-integrity.js';
 const $=id=>document.getElementById(id);
 const view=$('view'),notice=$('notice');
 let db,state,page='overview',busy=false;
@@ -14,7 +15,7 @@ const labels={registered:'Registered',not_registered:'Not registered',pending_ve
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const metric=(label,value)=>'<div class="card"><div class="muted">'+esc(label)+'</div><div class="metric">'+esc(value)+'</div></div>';
 function say(message,error=false){notice.textContent=message;notice.className=error?'notice-error':'';}
-async function change(fn){if(busy)return false;busy=true;try{state=await changeWorkspace(db,current=>fn(current??{...seedWorkspace(),travel:seedTravel()}));return true;}catch(e){say(e instanceof Error?e.message:'Could not save workspace.',true);return false;}finally{busy=false;}}
+async function change(fn){if(busy)return false;busy=true;try{state=await commitWorkspace(db,workspaceVersion(state),current=>requireWorkspaceSnapshot(fn(requireWorkspaceSnapshot(current))));return true;}catch(e){say(e instanceof Error?e.message:'Could not save workspace.',true);return false;}finally{busy=false;}}
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.dataset.page===page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(page==='supplier-details'){renderSupplierDetails(view,state);return;}
@@ -46,4 +47,4 @@ function navigate(next){page=next;say('');render();view.querySelector('h1')?.foc
 document.querySelectorAll('nav button').forEach(b=>{b.disabled=true;b.onclick=()=>navigate(b.dataset.page);});
 $('reset').disabled=true;
 $('reset').onclick=async()=>{if(confirm('Reset all local demo records and remove imported research?')&&await change(()=>({...seedWorkspace(),travel:seedTravel()}))){render();say('Demo reset.');}};
-try{db=await openWorkspace();state=await readWorkspace(db)??await changeWorkspace(db,old=>old??seedWorkspace());if(state.version!==1)throw new Error('Unsupported local workspace version.');document.querySelectorAll('nav button').forEach(b=>b.disabled=false);$('reset').disabled=false;render();}catch(e){view.textContent='Local storage unavailable. Enable IndexedDB and reload.';say(e instanceof Error?e.message:'Could not open database.',true);}
+try{db=await openWorkspace();state=requireWorkspaceSnapshot((await readWorkspace(db))??await initializeWorkspace(db,seedWorkspace));const warning=document.createElement('p');warning.hidden=true;warning.setAttribute('role','alert');warning.textContent='Another tab changed this workspace. Copy any unsaved fields before reloading. Atlas will not overwrite the newer copy.';notice.after(warning);watchWorkspace(db,()=>workspaceVersion(state),()=>{warning.hidden=false;});document.querySelectorAll('nav button').forEach(b=>b.disabled=false);$('reset').disabled=false;render();}catch(e){view.textContent='Local storage unavailable. No data was changed.';say(e instanceof Error?e.message:'Could not open database.',true);}

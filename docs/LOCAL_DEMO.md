@@ -9,3 +9,11 @@ Features: overview, searchable/filterable supplier directory, add example suppli
 Next: validate browser behavior (including storage denied, concurrent tabs and import errors), review approved supplier data for public redistribution, add travel/customer/itinerary/portal modules, and migrate reviewed React components or evaluate retaining a static shell. Keep financial and supplier logic reusable and production adapter separate.
 
 Travel operations are documented in [TRAVEL_OPERATIONS.md](TRAVEL_OPERATIONS.md).
+
+## Local save and recovery
+
+Both interfaces share one IndexedDB workspace. A genuinely absent workspace can receive example data on startup; an existing unreadable record is left untouched. If Atlas reports unreadable data, keep the same browser profile and do not clear site data. A failed save is not a commit: retain the form or copy the draft if a reload is needed. A second save while the first is pending is rejected rather than queued. The archive is a private export, not an automatic restore mechanism.
+
+A travel-file link selects a record in the local workspace; it does not share the record with another browser or grant access to the traveler preview. Use an approved Client Pack export for an offline handoff instead.
+
+Current React and legacy builds share a local revision and check a unique save token in the same transaction. If another tab saves first, Atlas warns you and rejects the stale write; it does not merge drafts or reload your tab. Copy any unsaved fields, reload, and reapply them. This build upgrades IndexedDB to version 2 without rewriting existing records and prevents version-1 builds from reopening the upgraded database. Close old Atlas tabs if the upgrade is blocked. Older snapshots remain readable; a successful edit records the workspace format and revision without moving or deleting records.

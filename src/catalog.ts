@@ -48,6 +48,8 @@ export function validateCatalog(input: unknown): Catalog {
     assert(Array.isArray(row.commissions) && Array.isArray(row.brand_links), 'Missing supplier relations');
     for (const cm of row.commissions) {
       assert(typeof cm.commission_id === 'string' && cm.commission_id && !commissions.has(cm.commission_id) && cm.supplier_id === row.research_id, 'Invalid commission identity'); commissions.add(cm.commission_id);
+      // 'local-' is reserved for manually entered agreements; imported research may never claim it.
+      assert(!cm.commission_id.startsWith('local-'), 'Reserved commission ID: '+cm.commission_id);
       if (cm.brand_id !== null) refs([cm.brand_id], brands, 'commission brand');
       for (const value of [cm.gross_pct,cm.min_pct,cm.max_pct,cm.net_estimate_pct,cm.conditional_net_at_80_pct]) assert(pct(value), 'Invalid commission percentage');
       assert(cm.min_pct === null || cm.max_pct === null || cm.min_pct <= cm.max_pct, 'Invalid commission range');

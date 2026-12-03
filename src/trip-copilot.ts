@@ -1,6 +1,6 @@
 import type {Travel} from './travel.ts';
 import type {Workspace} from './demo-model.ts';
-import type {Lead} from './sales.ts';
+import {tripSourcingDefaults,type Lead} from './sales.ts';
 import type {Proposal} from './documents.ts';
 import type {Task} from './followup.ts';
 import type {Service} from './services.ts';
@@ -30,7 +30,8 @@ export function tripCopilot(ctx:TripContext,tripId:string,action:TripAction,inpu
   return {title:'Candidate suppliers',description:candidates.length+' local catalog matches. Check actual availability, quote and customer suitability; no reservation or automatic ranking.',columns:['Supplier','Category','Registration','Structured rate'],rows,source:'Local catalog and explicitly confirmed scoped rules'};
  }
  case 'quote-check':{
-  const rows=q.map(p=>[p.title,eur(p.amountCents),p.status,lead? p.amountCents<=lead.budgetCents?'Within inquiry budget':'Over inquiry budget':'Budget not recorded',p.validUntil??'No validity recorded']);
+  const budget=lead?tripSourcingDefaults(lead).budgetCents:null;
+  const rows=q.map(p=>[p.title,eur(p.amountCents),p.status,budget===null?'Budget not recorded':p.amountCents<=budget?'Within trip budget':'Over trip budget',p.validUntil??'No validity recorded']);
   return {title:'Proposal review',description:'Current alternatives only. Prices are recorded locally, not live quotes. Missing alternatives must be prepared from actual supplier offers.',columns:['Proposal','Total','Status','Budget','Validity'],rows,source:'Current proposals and linked inquiry'};
  }
  case 'guide-check':{

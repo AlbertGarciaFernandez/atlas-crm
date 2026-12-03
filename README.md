@@ -9,7 +9,7 @@ Atlas CRM is an independent travel-agency operations platform built around real 
 Requires Node.js 22.13+.
 
 ```sh
-npm install
+npm ci
 npm test
 npm run typecheck
 npm run audit:catalog -- /path/to/authorized/catalog-staging.json
@@ -19,7 +19,11 @@ The initial core validates supplier research, reports data quality, projects exp
 
 The core now includes a local-first browser preview. Run `npm run build` and `python3 -m http.server 8080 --directory dist`, then open `http://localhost:8080`. See [local demo details](docs/LOCAL_DEMO.md). The primary interface is React; the legacy UI is available at /legacy.html. Four fictional travel scenarios are loaded in a fresh or reset workspace. This is not a deployed CRM or a complete extraction of the production application. See [the implementation plan](docs/IMPLEMENTATION_PLAN.md).
 
+For browser tests, run `npx playwright install chromium`, `npm run build`, and `npm run test:e2e`. Playwright starts its own loopback server on port 4173; set `ATLAS_E2E_PORT` to another free port if needed. The test server does not reuse the interactive preview on port 8080.
+
 Keep private datasets and credentials outside the public repository. The public demo will use approved real supplier research and synthetic travelers and bookings. No real messaging, bookings, payments or production connection will be enabled.
+
+The workspace is saved in this browser. If Atlas reports unreadable local data, keep the browser profile and do not clear site data. Atlas will not replace an unreadable workspace with examples. If a form cannot be saved, keep it open until you have copied the draft or can retry.
 
 ## Architecture
 

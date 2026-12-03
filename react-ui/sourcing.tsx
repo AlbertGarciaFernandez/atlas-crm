@@ -1,6 +1,6 @@
 import {RateScopeEditor} from './rate-rules.tsx';
 import {suggestRate} from '../src/rate-rules.ts';
-import {linkNewDraft,seedLeads} from '../src/sales.ts';
+import {linkNewDraft,seedLeads,tripSourcingDefaults} from '../src/sales.ts';
 import {addLocalAgreement,archiveLocalAgreement,findCandidates,type AgreementInput} from '../src/supplier-agreements.ts';
 import {useState,type FormEvent} from 'react';
 import {compareSourcing,eurString,type SourcingOption,type SourcingRow} from '../src/sourcing.ts';
@@ -18,7 +18,8 @@ export function SupplierRates({supplier,change,section}:{supplier:Supplier;secti
 }
 const blank=():SourcingOption=>({terms:{cancellation:'unknown',deposit:'',paymentTerms:''},supplierId:'',rateId:'',price:'',base:'',share:'80',manualGross:'',comparable:false});
 export function TripSourcing({state,tripId,change}:{state:AppWorkspace;tripId:string;change:(fn:(s:AppWorkspace)=>AppWorkspace)=>Promise<boolean>}){
- const inquiry=(state.leads??[]).find(l=>l.tripId===tripId),availableCategories=[...new Set(state.suppliers.flatMap(s=>supplierCategories(s)))];
+ const linkedInquiry=(state.leads??[]).find(l=>l.tripId===tripId);
+ const inquiry=linkedInquiry?tripSourcingDefaults(linkedInquiry):undefined,availableCategories=[...new Set(state.suppliers.flatMap(s=>supplierCategories(s)))];
  const preferredCategory=inquiry?.brief?.type==='cruise'?availableCategories.find(c=>/^(ocean cruises|cruceros|cruceros marítimos)$/i.test(c)):inquiry?.brief?.type==='theme-parks'?availableCategories.find(c=>/theme parks|parques/i.test(c)):undefined;
  const trip=travelOf(state).trips.find(t=>t.id===tripId);
  const [brand,setBrand]=useState(''),[product,setProduct]=useState(''),[bookingDate,setBookingDate]=useState(new Date().toISOString().slice(0,10));

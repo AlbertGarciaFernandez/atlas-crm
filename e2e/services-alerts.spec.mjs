@@ -1,12 +1,180 @@
-import {test,expect} from '@playwright/test';
-test('service confirmation clears the derived alert',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
- await page.getByRole('tab',{name:'Reservations & payments',exact:true}).click();
- await page.getByLabel('Service title',{exact:true}).fill('Demo hotel voucher');await page.getByLabel('Confirmation deadline',{exact:true}).fill('2026-01-01');await page.getByLabel('Service booking',{exact:true}).selectOption('b1');await page.getByRole('button',{name:'Add service record'}).click();
- const service=page.locator('.reservation-record').filter({has:page.getByRole('heading',{name:'Demo hotel voucher',exact:true})});
- await expect(service).toBeVisible();await page.getByRole('button',{name:'Alerts & deadlines',exact:true}).click();await expect(page.getByText('Confirm Demo hotel voucher',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Open source',exact:true}).click();
- await page.getByRole('tab',{name:'Reservations & payments',exact:true}).click();
- await service.getByLabel('Service status').selectOption('reserved');await service.getByRole('button',{name:'Save service status'}).click();await expect(service.getByLabel('Service status')).toHaveValue('reserved');
- await service.getByLabel('Service confirmation').fill('EXAMPLE-001');await service.getByLabel('Service status').selectOption('confirmed');await service.getByRole('button',{name:'Save service status'}).click();await expect(service.getByLabel('Service status')).toHaveValue('confirmed');
- await page.getByRole('button',{name:'Alerts & deadlines',exact:true}).click();await expect(page.getByText('Confirm Demo hotel voucher',{exact:true})).toHaveCount(0);
+import {test, expect} from '@playwright/test';
+
+const openReservations = async page => {
+  await page.getByRole('button', {name:'Trips & itineraries', exact:true}).click();
+  await page.getByRole('tab', {name:'Reservations & payments', exact:true}).click();
+};
+const openAlerts = page => page.getByRole('button', {name:'Alerts & deadlines', exact:true}).click();
+const row = (page, title) => page.locator('.reservation-record').filter({
+  has:page.getByRole('heading', {name:title, exact:true}),
+});
+const persisted = (service, status) => service.getByText(`Persisted status: ${status}`, {exact:true});
+const save = service => service.getByRole('button', {name:'Save service status', exact:true});
+
+async function addService(page, title) {
+  await page.getByLabel('Service title', {exact:true}).fill(title);
+  await page.getByLabel('Confirmation deadline', {exact:true}).fill('2026-01-01');
+  await page.getByLabel('Service booking', {exact:true}).selectOption('b1');
+  await page.getByRole('button', {name:'Add service record'}).click();
+  const service = row(page, title);
+  await expect(service).toBeVisible();
+  return service;
+}
+
+async function holdWorkspaceWrites(page) {
+  // Keep a real readwrite transaction active ahead of the application's write.
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const open = indexedDB.open('atlas-crm-demo-v1');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('workspace', 'readwrite');
+      const store = tx.objectStore('workspace');
+      let held = true;
+      const keepAlive = () => {
+        if (held) store.get('current').onsuccess = keepAlive;
+      };
+      window.releaseWorkspaceWrites = () => { held = false; };
+      tx.oncomplete = () => db.close();
+      tx.onabort = () => { db.close(); reject(tx.error); };
+      store.get('current').onsuccess = () => { keepAlive(); resolve(); };
+    };
+  }));
+  return () => page.evaluate(() => window.releaseWorkspaceWrites());
+}
+
+test('service status saves one transition at a time and clears the alert after reload', async ({page}) => {
+  await page.clock.setFixedTime(new Date('2026-01-02T12:00:00Z'));
+  await page.goto('/');
+  await openReservations(page);
+  const title = 'Demo hotel voucher';
+  const service = await addService(page, title);
+  const alert = page.getByText(`Confirm ${title}`, {exact:true});
+  await openAlerts(page);
+  await expect(alert).toBeVisible();
+  await page.getByRole('button', {name:'Open source', exact:true}).click();
+  await page.getByRole('tab', {name:'Reservations & payments', exact:true}).click();
+
+  const status = service.getByRole('combobox', {name:'Service status', exact:true});
+  const reference = service.getByLabel('Service confirmation', {exact:true});
+  const originalForm = await service.locator('form').elementHandle();
+  const release = await holdWorkspaceWrites(page);
+  try {
+    await status.selectOption('reserved');
+    await save(service).click();
+    await expect(save(service)).toBeDisabled();
+    await expect(status).toBeDisabled();
+    await expect(reference).toBeDisabled();
+    await expect(service.getByRole('combobox', {name:'Linked booking', exact:true})).toBeDisabled();
+    await expect(persisted(service, 'planned')).toBeVisible();
+    await service.locator('form').dispatchEvent('submit', {bubbles:true,cancelable:true});
+    await expect(service.getByRole('status')).toHaveText('Saving service…');
+    await expect(service.getByRole('alert')).toHaveCount(0);
+    await expect(page.locator('.notice')).not.toContainText('Another save is in progress');
+  } finally {
+    await release();
+  }
+  await expect(persisted(service, 'reserved')).toBeVisible();
+  await expect(save(service)).toBeEnabled();
+  expect(await originalForm.evaluate(form => form.isConnected)).toBe(true);
+
+  await reference.fill('EXAMPLE-001');
+  await status.selectOption('confirmed');
+  await save(service).click();
+  await expect(persisted(service, 'confirmed')).toBeVisible();
+  await openAlerts(page);
+  await expect(alert).toHaveCount(0);
+
+  await page.reload();
+  await openReservations(page);
+  await expect(persisted(service, 'confirmed')).toBeVisible();
+  await expect(reference).toHaveValue('EXAMPLE-001');
+  await openAlerts(page);
+  await expect(alert).toHaveCount(0);
+});
+
+test('a service row validates blank references and retains its draft on an aborted write', async ({page}) => {
+  await page.goto('/');
+  await openReservations(page);
+  const service = await addService(page, 'Demo transfer');
+  const other = await addService(page, 'Other demo service');
+  const status = service.getByRole('combobox', {name:'Service status', exact:true});
+  const reference = service.getByLabel('Service confirmation', {exact:true});
+  const error = service.getByRole('alert');
+
+  await status.selectOption('reserved');
+  await save(service).click();
+  await expect(service.locator('p').filter({hasText:/\breserved$/})).toBeVisible();
+  await status.selectOption('confirmed');
+  await reference.fill('   ');
+  await save(service).click();
+  await expect(error).toHaveText('Confirmation reference required.');
+  await expect(other.getByRole('alert')).toHaveCount(0);
+  await expect(persisted(service, 'reserved')).toBeVisible();
+
+  await reference.fill('  EXAMPLE-002  ');
+  await expect(error).toHaveCount(0);
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      if (this.name !== 'workspace') return put.apply(this, args);
+      IDBObjectStore.prototype.put = put;
+      const request = put.apply(this, args);
+      this.transaction.abort();
+      return request;
+    };
+  });
+  await save(service).click();
+  await expect(error).toHaveText('Could not save this service. Try again.');
+  await expect(persisted(service, 'reserved')).toBeVisible();
+  await expect(status).toHaveValue('confirmed');
+  await expect(reference).toHaveValue('  EXAMPLE-002  ');
+  await expect(other.getByRole('alert')).toHaveCount(0);
+
+  await save(service).click();
+  await expect(persisted(service, 'confirmed')).toBeVisible();
+  await expect(reference).toHaveValue('EXAMPLE-002');
+  await expect(error).toHaveCount(0);
+});
+
+test('an external service update refreshes saved fields without remounting an edited row', async ({page}) => {
+  await page.goto('/');
+  await openReservations(page);
+  const service = await addService(page, 'Demo activity');
+  const status = service.getByRole('combobox', {name:'Service status', exact:true});
+  const reference = service.getByLabel('Service confirmation', {exact:true});
+  await status.selectOption('reserved');
+  await reference.fill('DRAFT-003');
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const open = indexedDB.open('atlas-crm-demo-v1');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('workspace', 'readwrite');
+      const store = tx.objectStore('workspace');
+      const read = store.get('current');
+      read.onsuccess = () => {
+        const workspace = read.result;
+        const service = workspace.services.find(s => s.title === 'Demo activity');
+        Object.assign(service, {status:'confirmed', reference:'EXTERNAL-003'});
+        store.put(workspace, 'current');
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  }));
+  // An unrelated successful write publishes the latest workspace to the UI.
+  await addService(page, 'Refresh demo workspace');
+  await expect(reference).toHaveValue('DRAFT-003');
+  await expect(persisted(service, 'confirmed')).toBeVisible();
+  await expect(status).toHaveValue('reserved');
+  await expect(save(service)).toBeDisabled();
+  await expect(service.getByRole('alert')).toContainText('Choose an available status');
+  await status.selectOption('confirmed');
+  await save(service).click();
+  await expect(save(service)).toBeEnabled();
+  await page.reload();
+  await openReservations(page);
+  await expect(persisted(service, 'confirmed')).toBeVisible();
+  await expect(reference).toHaveValue('DRAFT-003');
 });

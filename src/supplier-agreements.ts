@@ -17,16 +17,23 @@ export function archiveLocalAgreement(w:Workspace,supplierId:string,rateId:strin
 }
 const norm=(s:string)=>s.normalize('NFKC').trim().toLowerCase();
 export function reconcileResearch(current:Workspace,incoming:Workspace):Workspace{
+ // The local- rate namespace is reserved for manually entered agreements and never importable.
+ for(const s of incoming.suppliers)for(const r of s.details?.rates??[])if(r.id.startsWith('local-'))throw Error('Reserved local agreement ID: '+r.id);
  const seen=new Set<string>();
  const suppliers=incoming.suppliers.map(s=>{
+  // Identity resolution: exact id, then previously linked external ids, then a unique same-kind name match.
   const exact=current.suppliers.find(x=>x.id===s.id);
+  const linked=exact?[]:current.suppliers.filter(x=>x.aliases?.includes(s.id));
   const names=current.suppliers.filter(x=>norm(x.name)===norm(s.name)&&x.kind===s.kind);
-  const old=exact??(names.length===1?names[0]:undefined);
+  const old=exact??(linked.length===1?linked[0]:undefined)??(names.length===1?names[0]:undefined);
   if(!old||seen.has(old.id)){if(seen.has(s.id))throw Error('Catalog identity collision.');seen.add(s.id);return s;}
   seen.add(old.id);
+  // An id match must never silently reclassify a supplier already linked to local agreements or earlier provenance.
+  if(s.kind!==old.kind&&((old.details?.rates??[]).some(r=>r.id.startsWith('local-'))||(old.aliases?.length??0)>0))throw Error('Linked supplier changed kind: '+old.id);
   const local=(old.details?.rates??[]).filter(r=>r.id.startsWith('local-'));
   const detail=s.details;
-  return {...s,id:old.id,registration:old.origin==='public-name'&&old.registration==='pending_verification'?s.registration:old.registration,details:detail?{...detail,brands:[...new Set([...detail.brands,...local.flatMap(r=>r.brand?[r.brand]:[])])],rates:[...(detail.rates??[]),...local],commissionRows:detail.commissionRows+local.length}:old.details};
+  const aliases=[...new Set([...(old.aliases??[]),...(s.id!==old.id?[s.id]:[])])];
+  return {...s,id:old.id,...(aliases.length?{aliases}:{}),registration:old.origin==='public-name'&&old.registration==='pending_verification'?s.registration:old.registration,details:detail?{...detail,brands:[...new Set([...detail.brands,...local.flatMap(r=>r.brand?[r.brand]:[])])],rates:[...(detail.rates??[]),...local],commissionRows:detail.commissionRows+local.length}:old.details};
  });
  // Keep nonmatching records to avoid invalidating existing foreign keys.
  for(const s of current.suppliers)if(!seen.has(s.id))suppliers.push(s);

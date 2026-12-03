@@ -6,9 +6,46 @@ test('quick jump opens modules and supports Escape',async({page})=>{
  await page.getByLabel('Search modules').fill('commercial workflow');
  await page.getByRole('dialog').getByRole('button',{name:/Commercial workflow/}).click();
  await expect(page.getByRole('heading',{name:'Commercial workflow',exact:true})).toBeVisible();
+ await expect(page).toHaveURL(/#\/commercial$/);
  await page.getByRole('button',{name:/Find a module/}).click();
  await page.keyboard.press('Escape');
  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+test('missing files do not select another trip and skip does not consume history',async({page})=>{
+ await page.goto('/#/trips/t999/itinerary');
+ await expect(page.getByRole('heading',{name:'Travel file not found'})).toBeFocused();
+ await expect(page.getByRole('heading',{name:'Orlando',exact:true})).toHaveCount(0);
+ const skip=page.getByRole('link',{name:'Skip to content'});
+ await skip.focus();await page.keyboard.press('Enter');
+ await expect(page.locator('main')).toBeFocused();
+ await expect(page).toHaveURL(/#\/trips\/t999\/itinerary$/);
+ await page.getByRole('button',{name:'Back to trip list'}).click();
+ await expect(page).toHaveURL(/#\/trips$/);
+ await page.goBack();
+ await expect(page.getByRole('heading',{name:'Travel file not found'})).toBeVisible();
+});
+test('alerts and calendar open the same exact service without putting its title in the URL',async({page})=>{
+ await page.clock.setFixedTime(new Date('2027-04-01T12:00:00Z'));
+ await page.goto('/#/trips/t1/reservations');
+ await page.getByLabel('Service title',{exact:true}).fill('Practice confirmation for private@example.invalid');
+ await page.getByLabel('Confirmation deadline',{exact:true}).fill('2027-04-02');
+ await page.getByRole('button',{name:'Add service record'}).click();
+ const source=page.getByRole('heading',{name:'Practice confirmation for private@example.invalid',exact:true});
+ await expect(source).toBeVisible();
+ await page.getByRole('button',{name:'Alerts & deadlines',exact:true}).click();
+ await page.getByRole('button',{name:'Open source',exact:true}).click();
+ await expect(source).toBeFocused();
+ const hash=new URL(page.url()).hash;
+ expect(hash).toMatch(/^#\/trips\/t1\/reservations\/service\/[\da-f-]{36}$/);
+ await page.goBack();
+ await expect(page.getByRole('heading',{name:'Alerts & deadlines'})).toBeFocused();
+ await page.getByRole('button',{name:'Agency calendar',exact:true}).click();
+ await page.getByLabel('Event type',{exact:true}).selectOption('service');
+ await page.getByRole('button',{name:'Open travel file',exact:true}).click();
+ await expect(source).toBeFocused();
+ expect(new URL(page.url()).hash).toBe(hash);
+ await page.reload();
+ await expect(source).toBeFocused();
 });
 test('supplier pagination, filters and profile dialog',async({page})=>{
  await page.goto('/');
