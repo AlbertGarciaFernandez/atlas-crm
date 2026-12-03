@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {readStoredWorkspace} from './workspace-db.mjs';
 test('commission confirmation and receipt remain separate from customer payment',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
  await page.getByRole('tab',{name:'Quotes',exact:true}).click();
@@ -24,7 +25,7 @@ test('commission confirmation and receipt remain separate from customer payment'
  await expect(row.getByRole('cell',{name:'€70.00',exact:true})).toBeVisible();
  await expect(page.getByText('EXAMPLE-RECEIPT · €50.00 · ')).toBeVisible();
  await expect(row.getByRole('cell',{name:'Partly received',exact:true})).toBeVisible();
- const customerPaid=()=>page.evaluate(()=>new Promise(resolve=>{const r=indexedDB.open('atlas-crm-demo-v1');r.onsuccess=()=>{const db=r.result,g=db.transaction('workspace').objectStore('workspace').get('current');g.onsuccess=()=>{db.close();const w=g.result;resolve({paid:w.travel.bookings.find(b=>b.reference==='COMMISSION-EXAMPLE').paid,receipts:w.commissionLedger[0].receipts.length});};};}));
+ const customerPaid=async()=>{const w=await readStoredWorkspace(page);return {paid:w.travel.bookings.find(b=>b.reference==='COMMISSION-EXAMPLE').paid,receipts:w.commissionLedger[0].receipts.length};};
  const before=(await customerPaid()).paid;
  // A retry of the same receipt does not duplicate it.
  await page.getByLabel('Commission receipt EUR').fill('50');await page.getByLabel('Commission receipt reference').fill('EXAMPLE-RECEIPT');await page.getByRole('button',{name:'Record commission receipt'}).click();

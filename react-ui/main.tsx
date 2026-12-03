@@ -1,4 +1,5 @@
 import {exportWorkspace} from './export-workspace.ts';
+import {Table} from './ui/table.tsx';
 import {AgencyAutomation,CommunicationCenter,Campaigns} from './agency-automation.tsx';
 import {InquiryQueue,AgencyCalendar} from './agency-queue.tsx';
 import {FileTabs} from './file-tabs.tsx';
@@ -40,7 +41,6 @@ const currency=(n:number)=>new Intl.NumberFormat('en-IE',{style:'currency',curre
 const statuses={registered:'Registered',not_registered:'Not registered',pending_verification:'Needs review'};
 const statusKeys=Object.keys(statuses) as (keyof typeof statuses)[];
 function Panel({title,children}:{title:string;children:ReactNode}){return <section className="panel"><h2>{title}</h2>{children}</section>;}
-function Table({heads,rows}:{heads:string[];rows:ReactNode[][]}){return <div className="table-scroll"><table><thead><tr>{heads.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.length?rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v}</td>)}</tr>):<tr><td colSpan={heads.length}>No records yet.</td></tr>}</tbody></table></div>;}
 function Metric({label,value,detail,icon}:{label:string;value:ReactNode;detail:string;icon:string}){return <div className="metric-card"><div className="metric-top"><span>{label}</span><span className="metric-icon"><Icon name={icon}/></span></div><strong>{value}</strong><small>{detail}</small></div>;}
 function Heading({title,description}:{title:string;description:string}){return <div className="heading"><p>ATLAS · TRAVEL OPERATIONS</p><h1 tabIndex={-1}>{title}</h1><div>{description}</div></div>;}
 function Field({name,label,type='text',value}:{name:string;label:string;type?:string;value?:string}){return <label>{label}<input required name={name} type={type} defaultValue={value} maxLength={180}/></label>;}

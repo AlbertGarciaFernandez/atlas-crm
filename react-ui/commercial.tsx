@@ -1,4 +1,5 @@
 import {createQuote,linkQuote} from '../src/application/quotes.ts';
+import {Table} from './ui/table.tsx';
 import {QuoteLeadPicker,leadChoice,leadChoiceFrom} from './quote-lead.tsx';
 import {applyDocumentConfirmation} from '../src/document-confirmation.ts';
 import {needsReview} from '../src/services.ts';
@@ -19,7 +20,6 @@ const error=(e:unknown)=>e instanceof Error?e.message:'Operation failed.';
 const read=(form:HTMLFormElement)=>{const f=new FormData(form);return (k:string)=>String(f.get(k)??'');};
 function Panel({title,children}:{title:string;children:ReactNode}){return <section className="panel"><h2>{title}</h2>{children}</section>;}
 function Heading({title,description}:{title:string;description:string}){return <div className="heading"><p>ATLAS · COMMERCIAL INTELLIGENCE</p><h1 tabIndex={-1}>{title}</h1><div>{description}</div></div>;}
-function Table({heads,rows}:{heads:string[];rows:ReactNode[][]}){return <div className="table-scroll"><table><thead><tr>{heads.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.length?rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v}</td>)}</tr>):<tr><td colSpan={heads.length}>No records yet.</td></tr>}</tbody></table></div>;}
 function Field({name,label,value='',type='text',required=true}:{name:string;label:string;value?:string;type?:string;required?:boolean}){return <label>{label}<input name={name} defaultValue={value} type={type} required={required}/></label>;}
 function Choice({name,label,options}:{name:string;label:string;options:{id:string;label:string}[]}){return <label>{label}<select aria-label={label} name={name} defaultValue="" required><option value="">Select…</option>{options.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</select></label>;}
 function Trips({state}:{state:AppWorkspace}){return <Choice name="trip" label="Trip" options={travelOf(state).trips.map(t=>({id:t.id,label:t.destination+' · '+t.start}))}/>;}

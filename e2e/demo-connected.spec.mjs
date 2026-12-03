@@ -1,8 +1,9 @@
 import {test,expect} from '@playwright/test';
+import {readStoredWorkspace} from './workspace-db.mjs';
 // DEMO-02 · Script steps 1–4 (parks + cruise) through the UI only. Synthetic family, fixed clock.
 // Reads as the manual demo script: each step ends with what must be true after saving.
 test.use({timezoneId:'Europe/Madrid'});
-const workspace=page=>page.evaluate(()=>new Promise(resolve=>{const r=indexedDB.open('atlas-crm-demo-v1');r.onsuccess=()=>{const db=r.result,g=db.transaction('workspace').objectStore('workspace').get('current');g.onsuccess=()=>{db.close();resolve(g.result);};};}));
+const workspace=readStoredWorkspace;
 test('H2 connected sale: inquiry → comparison → reviewed Beta quote → one accepted booking',async({page})=>{
  await page.clock.setFixedTime(new Date('2027-04-01T10:00:00+02:00'));
  await page.goto('/');

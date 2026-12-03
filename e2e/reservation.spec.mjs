@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {readStoredWorkspace} from './workspace-db.mjs';
 async function bookQuote(page){
  await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
  await page.getByRole('tab',{name:'Quotes',exact:true}).click();
@@ -23,7 +24,8 @@ async function bookQuote(page){
 }
 test('itemized quote becomes one recorded booking with payment schedule',async({page})=>{
  await bookQuote(page);
- const acceptance=await page.evaluate(()=>new Promise(resolve=>{const r=indexedDB.open('atlas-crm-demo-v1');r.onsuccess=()=>{const db=r.result,g=db.transaction('workspace').objectStore('workspace').get('current');g.onsuccess=()=>{db.close();const w=g.result,a=w.acceptances?.[0],b=w.travel.bookings.find(x=>x.acceptanceId===a?.id);resolve(a&&{source:a.source,effectiveDate:a.effectiveDate,simulated:a.simulated,linked:b?.reference});};};}));
+ const w=await readStoredWorkspace(page),a=w.acceptances?.[0],b=w.travel.bookings.find(x=>x.acceptanceId===a?.id);
+ const acceptance=a&&{source:a.source,effectiveDate:a.effectiveDate,simulated:a.simulated,linked:b?.reference};
  expect(acceptance).toEqual({source:'email',effectiveDate:null,simulated:true,linked:'DEMO-EXAMPLE-001'});
  await page.getByRole('tab',{name:'Reservations & payments',exact:true}).click();
  await expect(page.getByText(/DEMO-EXAMPLE-001/)).toBeVisible();

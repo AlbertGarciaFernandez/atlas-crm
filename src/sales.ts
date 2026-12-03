@@ -98,12 +98,6 @@ export function linkNewDraft(rows:Lead[],ctx:SalesContext,tripId:string,proposal
  return l.stage==='qualified'?moveLead(linked,ctx,l.id,'proposal'):linked;
 }
 
-export function markRecordedBooking(rows:Lead[],ctx:SalesContext,proposalId:string):Lead[]{
- const candidates=rows.filter(l=>!isArchived(l)&&l.proposalId===proposalId&&l.stage==='proposal');
- if(candidates.length!==1||!ctx.travel.bookings.some(b=>b.proposalId===proposalId))return rows;
- return moveLead(rows,ctx,candidates[0].id,'won');
-}
-
 /** An offer group is mutually exclusive; never add all its alternatives as revenue. */
 export function currentProposalValue(proposals:Proposal[],travel:Travel){
  const groups=new Map<string,number>();let standalone=0;

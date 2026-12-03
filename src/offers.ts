@@ -37,5 +37,3 @@ export function offerText(rows:Proposal[],groupId:string,destination:string){
  return ['ATLAS · TRAVEL OFFER (DEMO)',destination,'Select ONE alternative; totals are not additive.',...s.current.flatMap(p=>['',p.title+' · revision '+(p.revision??1),'Valid through: '+(p.validUntil??'Not specified'),...(p.lines??[]).map(l=>l.quantity+' × '+l.description+' · EUR '+(l.quantity*l.unitCents/100).toFixed(2)),'Total EUR '+(p.amountCents/100).toFixed(2),'Includes: '+(p.inclusions||'Not specified'),'Excludes: '+(p.exclusions||'Not specified')]),'Illustrative quotes only; subject to availability and terms.'].join('\n');
 }
 
-import type {Lead} from './sales.ts';
-export function selectBookedAlternative(leads:Lead[],rows:Proposal[],selected:string):Lead[]{const p=rows.find(p=>p.id===selected);if(!p?.offerGroupId)return leads;return leads.map(l=>l.tripId===p.tripId&&l.stage==='proposal'&&rows.some(q=>q.id===l.proposalId&&q.offerGroupId===p.offerGroupId)?{...l,proposalId:selected}:l);}

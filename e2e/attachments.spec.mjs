@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {readStoredWorkspace} from './workspace-db.mjs';
 test('trip attachments persist and are scoped to one travel file',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
  await page.getByRole('tab',{name:'Documents',exact:true}).click();
@@ -28,7 +29,7 @@ test('DOC-01 a trip attachment confirms a reserved service only after review of 
  await service.getByRole('combobox',{name:'Service status',exact:true}).selectOption('reserved');
  await service.getByRole('button',{name:'Save service status'}).click();
  await expect(service.getByText('Persisted status: reserved',{exact:true})).toBeVisible();
- const paidBefore=await page.evaluate(()=>new Promise(resolve=>{const r=indexedDB.open('atlas-crm-demo-v1');r.onsuccess=()=>{const db=r.result,g=db.transaction('workspace').objectStore('workspace').get('current');g.onsuccess=()=>{db.close();resolve(JSON.stringify(g.result.travel.bookings));};};}));
+ const paidBefore=JSON.stringify((await readStoredWorkspace(page)).travel.bookings);
 
  await page.getByRole('tab',{name:'Documents',exact:true}).click();
  const attach=async(title,text)=>{
@@ -64,7 +65,8 @@ test('DOC-01 a trip attachment confirms a reserved service only after review of 
  await expect(service.getByText('Persisted status: confirmed',{exact:true})).toBeVisible();
  await service.getByText('Reviewed confirmation evidence').click();
  await expect(service.getByText('Line 3: Reference: DEMO-HOTEL-77')).toBeVisible();
- const stored=await page.evaluate(()=>new Promise(resolve=>{const r=indexedDB.open('atlas-crm-demo-v1');r.onsuccess=()=>{const db=r.result,g=db.transaction('workspace').objectStore('workspace').get('current');g.onsuccess=()=>{db.close();const w=g.result,s=w.services.find(x=>x.title==='Example hotel stay');resolve({bookings:JSON.stringify(w.travel.bookings),source:s.confirmationEvidence.source,doc:w.tripDocuments.find(d=>d.title==='Hotel confirmation').id});};};}));
+ const w=await readStoredWorkspace(page),s=w.services.find(x=>x.title==='Example hotel stay');
+ const stored={bookings:JSON.stringify(w.travel.bookings),source:s.confirmationEvidence.source,doc:w.tripDocuments.find(d=>d.title==='Hotel confirmation').id};
  expect(stored.bookings).toBe(paidBefore);
  expect(stored.source.documentId).toBe(stored.doc);
  expect(stored.source.fingerprint).toMatch(/^[0-9a-f]{64}$/);
