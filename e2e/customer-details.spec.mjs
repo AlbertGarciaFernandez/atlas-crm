@@ -1,0 +1,21 @@
+import {test,expect} from '@playwright/test';
+test('customer details, communication history and trip proposals are linked',async({page})=>{
+ await page.goto('/');await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await page.getByRole('button',{name:'Morgan Family (demo)',exact:true}).click();
+ await page.getByRole('button',{name:'Edit customer',exact:true}).click();
+ await page.getByLabel('Email',{exact:true}).fill('demo@example.invalid');
+ await page.getByRole('button',{name:'Save customer'}).click();
+ await expect(page.getByRole('link',{name:'Write email'})).toHaveAttribute('href','mailto:demo@example.invalid');
+ await page.getByLabel('Summary',{exact:true}).fill('Example consultation completed');
+ await page.getByRole('button',{name:'Log communication'}).click();
+ await expect(page.getByText('Example consultation completed',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Open trip',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Orlando',exact:true})).toBeVisible();
+ await page.getByLabel('Proposal description').fill('Example linked quote');
+ await page.getByLabel('Proposal EUR').fill('2500');
+ await page.getByRole('button',{name:'Create trip proposal'}).click();
+ await expect(page.getByText('Example linked quote',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await page.getByRole('button',{name:'Morgan Family (demo)',exact:true}).click();
+ await expect(page.getByText('Example linked quote',{exact:true})).toBeVisible();
+});

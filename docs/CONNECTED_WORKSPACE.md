@@ -1,0 +1,5 @@
+# Connected agency workspace
+
+Restore the original CRM's customer profile fields (contact, country, preferred language, newsletter consent, status and notes), add preferences and acquisition source, and connect customer-specific inquiries, trips, proposals, booking balances and manually logged communications. A linked trip opens with its own itinerary and proposal editor. Existing name-only records remain readable. Contact links open the user's configured email, phone or WhatsApp client; sending and delivery are not simulated as successful. No real contacts are seeded. Use synthetic customer data in the public demo.
+
+This increment is based on the original Atlas customer schema/detail page and the existing public demo's data model. The TASS research archive itself was not recovered in this session; no TASS feature parity claim. Remaining: full quote versioning and line items, reservation conversion, supplier agreements and contextual sourcing, scheduled communications and private production integration.
