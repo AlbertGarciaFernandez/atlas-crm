@@ -29,3 +29,4 @@ F05 / ATL-106: optional 1, 2, 4, 6 or 12 balance installments plus separate depo
 | F12 / ATL-107 | derived attention inbox, read/unread, snooze, source resolution | owners, rules, event history and external delivery |
 
 The original production repository has additional implementations identified in the archive; this comparison describes the separate public local demo, not production. Do not copy private commercial data or original research into the public repository.
+F11 / ATL-108: local booking-linked commission ledger, separate estimate/confirmed net/received/outstanding, required supplier evidence, partial receipts and duplicate reference prevention. Customer payment balances unchanged. No actual settlement integration, accounting, reversals or statement matching. Unlinked legacy bookings are not presented as commissionable by assumption.
