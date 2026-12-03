@@ -1,0 +1,21 @@
+import {test,expect} from '@playwright/test';
+import {readStoredWorkspace} from './workspace-db.mjs';
+test('sample customers, quotes and itineraries are added once, next to existing records, and survive reload',async({page})=>{
+ await page.goto('/');
+ const before=await readStoredWorkspace(page);
+ const panel=page.getByLabel('Sample data');
+ page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Add sample customers, quotes and itineraries'}).click();
+ await expect(panel).toContainText('Sample records are loaded');
+ await page.reload();
+ const ws=await readStoredWorkspace(page);
+ const sampleCustomers=ws.travel.customers.filter(c=>c.id.startsWith('sample-'));
+ expect(sampleCustomers).toHaveLength(5);
+ expect(ws.travel.customers.filter(c=>!c.id.startsWith('sample-')).map(c=>c.id)).toEqual((before?.travel?.customers??ws.travel.customers.filter(c=>!c.id.startsWith('sample-'))).map(c=>c.id));
+ expect(ws.proposals.filter(p=>p.id.startsWith('sample-'))).toHaveLength(5);
+ expect(ws.travel.items.filter(i=>i.id.startsWith('sample-')).length).toBeGreaterThanOrEqual(20);
+ expect(ws.travel.bookings.some(b=>b.id.startsWith('sample-'))).toBe(false);
+ expect(ws.suppliers.some(s=>s.id.startsWith('sample-'))).toBe(false);
+ await expect(page.getByLabel('Sample data').getByRole('button')).toHaveCount(0);
+ await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Navarro Family (sample)',exact:true})).toBeVisible();
+});

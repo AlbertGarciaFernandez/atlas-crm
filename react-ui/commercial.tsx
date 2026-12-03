@@ -1,4 +1,5 @@
 import {createQuote,linkQuote} from '../src/application/quotes.ts';
+import {Panel,Heading as SharedHeading,Field} from './ui/layout.tsx';
 import {Table} from './ui/table.tsx';
 import {QuoteLeadPicker,leadChoice,leadChoiceFrom} from './quote-lead.tsx';
 import {applyDocumentConfirmation} from '../src/document-confirmation.ts';
@@ -18,9 +19,7 @@ const sample='Activity: Example park visit\nDate: 2027-04-04\nTotal EUR: 120.50'
 const money=(n:number|string|bigint|null)=>n===null?'Unknown':new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(Number(n)/100);
 const error=(e:unknown)=>e instanceof Error?e.message:'Operation failed.';
 const read=(form:HTMLFormElement)=>{const f=new FormData(form);return (k:string)=>String(f.get(k)??'');};
-function Panel({title,children}:{title:string;children:ReactNode}){return <section className="panel"><h2>{title}</h2>{children}</section>;}
-function Heading({title,description}:{title:string;description:string}){return <div className="heading"><p>ATLAS · COMMERCIAL INTELLIGENCE</p><h1 tabIndex={-1}>{title}</h1><div>{description}</div></div>;}
-function Field({name,label,value='',type='text',required=true}:{name:string;label:string;value?:string;type?:string;required?:boolean}){return <label>{label}<input name={name} defaultValue={value} type={type} required={required}/></label>;}
+const Heading=(p:{title:string;description:string})=><SharedHeading eyebrow="ATLAS · COMMERCIAL INTELLIGENCE" {...p}/>;
 function Choice({name,label,options}:{name:string;label:string;options:{id:string;label:string}[]}){return <label>{label}<select aria-label={label} name={name} defaultValue="" required><option value="">Select…</option>{options.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</select></label>;}
 function Trips({state}:{state:AppWorkspace}){return <Choice name="trip" label="Trip" options={travelOf(state).trips.map(t=>({id:t.id,label:t.destination+' · '+t.start}))}/>;}
 function TraceView({trace}:{trace:Trace[]}){return <Table heads={['Step','Status','Duration (ms)']} rows={trace.map(t=>[t.step,t.status,t.durationMs.toFixed(2)])}/>;}
