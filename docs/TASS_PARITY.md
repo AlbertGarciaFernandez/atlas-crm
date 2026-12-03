@@ -41,3 +41,5 @@ Explicit confirmed local rate rules can be scoped to market, exact brand/product
 
 ## Traveler experience and local publication
 Manual per-trip destination guide with sourced and dated entries, editorial branded proposal/guide preview, explicit current approved proposal or one-offer alternative selection, allowlisted snapshot fields, optional selected attachments, local version and revocation. Traveler portal can show the approved snapshot instead of live internal draft. Standalone HTML download prints to PDF via browser; selected attachments are separately downloadable. Revocation affects local view only, not saved copies. No remote grants, identity verification, live content research, photo uploads, direct PDF binary generator or customer acceptance endpoint.
+
+Quote comparison now rejects out-of-scope structured agreements and mismatched retained share/total commission base. Manual cancellation/deposit/payment terms appear beside price and net commission and are preserved with the reviewed quote. Terms are not independently validated by a supplier.

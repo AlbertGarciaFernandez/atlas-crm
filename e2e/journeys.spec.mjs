@@ -7,7 +7,7 @@ test('itinerary edit persists and portal remains scoped and read-only',async({pa
  if(await page.getByRole('tab',{name:'Itinerary',exact:true}).count()) await page.getByRole('tab',{name:'Itinerary',exact:true}).click();
  await expect(page.getByText('Tokyo neighborhood discovery (planned)',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Edit Tokyo neighborhood discovery (planned)',exact:true}).click();
- await page.getByLabel('Activity',{exact:true}).fill('Tokyo museum day');
+ await page.getByRole('textbox',{name:'Activity',exact:true}).fill('Tokyo museum day');
  await page.getByRole('button',{name:'Save activity',exact:true}).click();
  await expect(page.getByText('Tokyo museum day',{exact:true})).toBeVisible();
  await page.reload();
