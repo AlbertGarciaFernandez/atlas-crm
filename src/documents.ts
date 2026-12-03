@@ -30,17 +30,18 @@ export function reviewedActivity(text:string,review:{title:string;date:string;ap
   if(result.title.value!==review.title||result.date.value!==review.date||!review.title||!review.date)throw Error('Only unambiguous extracted activity fields can be applied.');
   return {title:review.title,date:review.date};
 }
-export type Proposal={id:string;tripId:string;title:string;amountCents:number;status:'draft'|'approved'};
+export type ProposalLine={id:string;description:string;quantity:number;unitCents:number};
+export type Proposal={lines?:ProposalLine[];revision?:number;supersedes?:string;supersededBy?:string;id:string;tripId:string;title:string;amountCents:number;status:'draft'|'approved'};
 export function addProposal(rows:Proposal[],tripIds:string[],input:{id:string;tripId:string;title:string;amount:string}):Proposal[]{
   const title=input.title.trim();
   if(!input.id||rows.some(p=>p.id===input.id)||!tripIds.includes(input.tripId)||!title||title.length>180)throw Error('Invalid proposal.');
   return [...rows,{id:input.id,tripId:input.tripId,title,amountCents:euroCents(input.amount),status:'draft'}];
 }
 export function approveProposal(rows:Proposal[],id:string):Proposal[]{
-  if(!rows.some(p=>p.id===id&&p.status==='draft'))throw Error('Draft proposal not found.');
+  if(!rows.some(p=>p.id===id&&p.status==='draft'&&!p.supersededBy))throw Error('Draft proposal not found.');
   return rows.map(p=>p.id===id?{...p,status:'approved'}:p);
 }
 export function proposalText(p:Proposal,destination:string){
-  if(p.status!=='approved')throw Error('Approve the proposal before export.');
-  return ['ATLAS CRM — DEMO PROPOSAL','Destination: '+destination,'Description: '+p.title,'Total: EUR '+(p.amountCents/100).toFixed(2),'Illustrative only. No confirmed availability or booking.'].join('\n');
+  if(p.status!=='approved'||p.supersededBy)throw Error('Approve the proposal before export.');
+  return ['ATLAS CRM — DEMO PROPOSAL','Destination: '+destination,'Description: '+p.title,...(p.lines??[]).map(l=>l.quantity+' × '+l.description+' · EUR '+(l.quantity*l.unitCents/100).toFixed(2)),'Total: EUR '+(p.amountCents/100).toFixed(2),'Illustrative only. No confirmed availability or booking.'].join('\n');
 }

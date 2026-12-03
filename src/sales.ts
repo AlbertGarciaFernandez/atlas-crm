@@ -15,7 +15,7 @@ export function createLead(rows:Lead[],ctx:SalesContext,input:{id:string;custome
 }
 export function attachProposal(rows:Lead[],ctx:SalesContext,id:string,proposalId:string):Lead[]{
  const l=lead(rows,id),p=ctx.proposals.find(x=>x.id===proposalId),t=ctx.travel.trips.find(x=>x.id===p?.tripId);
- if(!['qualified','proposal'].includes(l.stage)||!p||!t||t.customerId!==l.customerId||rows.some(x=>x.id!==id&&x.proposalId===proposalId))throw Error('Proposal must belong to this customer and be unused.');
+ if(!['qualified','proposal'].includes(l.stage)||!p||p.supersededBy||!t||t.customerId!==l.customerId||rows.some(x=>x.id!==id&&x.proposalId===proposalId))throw Error('Proposal must belong to this customer and be unused.');
  return rows.map(x=>x.id===id?{...x,proposalId:p.id,tripId:t.id}:x);
 }
 export function moveLead(rows:Lead[],ctx:SalesContext,id:string,to:Stage):Lead[]{
@@ -23,7 +23,7 @@ export function moveLead(rows:Lead[],ctx:SalesContext,id:string,to:Stage):Lead[]
  if(!transitions[l.stage].includes(to))throw Error('Invalid stage transition.');
  const p=ctx.proposals.find(x=>x.id===l.proposalId),t=ctx.travel.trips.find(x=>x.id===l.tripId);
  if(to==='proposal'||to==='won'){
-  if(!p||!t||p.tripId!==t.id||t.customerId!==l.customerId)throw Error('Attach a matching proposal before advancing.');
+  if(!p||p.supersededBy||!t||p.tripId!==t.id||t.customerId!==l.customerId)throw Error('Attach a matching proposal before advancing.');
  }
  if(to==='won'&&(p?.status!=='approved'||!ctx.travel.bookings.some(b=>b.tripId===t?.id)))throw Error('Won requires an internally approved proposal and a recorded example booking.');
  return rows.map(x=>x.id===id?{...x,stage:to}:x);
@@ -38,10 +38,10 @@ export function businessMetrics(travel:Travel,leads:Lead[],proposals:Proposal[],
  const total=travel.bookings.reduce((n,b)=>n+b.total,0),paid=travel.bookings.reduce((n,b)=>n+b.paid,0);
  const open=leads.filter(l=>!['won','lost'].includes(l.stage));
  const seen=new Set<string>();let estimated=0n,unknown=0;
- for(const link of links){if(seen.has(link.proposalId)||!proposals.some(p=>p.id===link.proposalId))continue;seen.add(link.proposalId);
+ for(const link of links){if(seen.has(link.proposalId)||!proposals.some(p=>p.id===link.proposalId&&!p.supersededBy))continue;seen.add(link.proposalId);
   if(link.netCents===null){unknown++;continue;}
   if(!/^\d+$/.test(link.netCents)){unknown++;continue;}
   estimated+=BigInt(link.netCents);
  }
- return {bookingValue:total,paid,outstanding:total-paid,openBudget:open.reduce((n,l)=>n+l.budgetCents,0),openCount:open.length,won:leads.filter(l=>l.stage==='won').length,lost:leads.filter(l=>l.stage==='lost').length,proposalValue:proposals.reduce((n,p)=>n+p.amountCents,0),estimatedCommission:estimated.toString(),unknownCommission:unknown,stageCounts:stages.map(stage=>({stage,count:leads.filter(l=>l.stage===stage).length}))};
+ return {bookingValue:total,paid,outstanding:total-paid,openBudget:open.reduce((n,l)=>n+l.budgetCents,0),openCount:open.length,won:leads.filter(l=>l.stage==='won').length,lost:leads.filter(l=>l.stage==='lost').length,proposalValue:proposals.filter(p=>!p.supersededBy).reduce((n,p)=>n+p.amountCents,0),estimatedCommission:estimated.toString(),unknownCommission:unknown,stageCounts:stages.map(stage=>({stage,count:leads.filter(l=>l.stage===stage).length}))};
 }

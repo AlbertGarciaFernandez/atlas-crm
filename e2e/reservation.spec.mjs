@@ -1,0 +1,22 @@
+import {test,expect} from '@playwright/test';
+test('itemized quote becomes one recorded booking with payment schedule',async({page})=>{
+ await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.getByLabel('Quote title',{exact:true}).fill('Demo cruise package');
+ await page.getByLabel('Service 1',{exact:true}).fill('Cabin');
+ await page.getByLabel('Quantity 1',{exact:true}).fill('2');
+ await page.getByLabel('Unit EUR 1',{exact:true}).fill('1000');
+ await page.getByRole('button',{name:'Save itemized quote'}).click();
+ const row=page.getByRole('row').filter({hasText:'Demo cruise package'});
+ page.once('dialog',d=>d.accept());await row.getByRole('button',{name:'Approve quote'}).click();
+ await row.getByRole('button',{name:'Review & convert'}).click();
+ await page.getByLabel('Booking supplier',{exact:true}).selectOption('public-0');
+ await page.getByLabel('Supplier confirmation reference').fill('DEMO-EXAMPLE-001');
+ await page.getByLabel('Deposit EUR',{exact:true}).fill('300');
+ await page.getByLabel('Deposit due',{exact:true}).fill('2027-01-01');
+ await page.getByLabel('Balance due',{exact:true}).fill('2027-03-01');
+ await page.getByLabel('I recorded customer acceptance and a simulated supplier confirmation').check();
+ await page.getByRole('button',{name:'Record booking from quote'}).click();
+ await expect(row.getByText('Recorded booking',{exact:true})).toBeVisible();
+ await expect(page.getByText(/DEMO-EXAMPLE-001/)).toBeVisible();
+ await expect(page.getByRole('cell',{name:'Deposit',exact:true})).toBeVisible();
+});

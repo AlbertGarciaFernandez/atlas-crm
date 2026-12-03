@@ -1,7 +1,8 @@
 import type {CustomerProfile} from './customers.ts';
 export type Customer={id:string;name:string;profile?:CustomerProfile};
 export type Trip={id:string;customerId:string;destination:string;start:string;end:string};
-export type Booking={id:string;tripId:string;title:string;total:number;paid:number};
+export type BookingSchedule={depositCents:number;depositDue:string;balanceDue:string};
+export type Booking={proposalId?:string;supplierId?:string;supplierName?:string;reference?:string;schedule?:BookingSchedule;acceptedAt?:string;id:string;tripId:string;title:string;total:number;paid:number};
 export type Item={id:string;tripId:string;date:string;title:string};
 export type Travel={customers:Customer[];trips:Trip[];bookings:Booking[];items:Item[]};
 export function seedTravel():Travel {
