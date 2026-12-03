@@ -1,3 +1,4 @@
+import {publicResearchNames} from './public-research.ts';
 import { validateCatalog, auditCatalog, type Registration } from './catalog.ts';
 import { calculateCommission } from './pricing.ts';
 import { runWorkflow } from './workflow.ts';
@@ -6,8 +7,7 @@ export type SupplierDetails = { brands:string[]; sourceIds:string[]; pendingFiel
 export type Supplier = { details?:SupplierDetails; id:string; name:string; category:string; registration:Registration; eligibility:boolean|null; score:number|null; kind:'supplier'|'resource'; origin:'public-name'|'local-research'|'example' };
 export type Workspace = { version:1; suppliers:Supplier[]; importedAt:string|null; coverage:boolean|null };
 export function seedWorkspace():Workspace {
-  const names=[['Civitatis','Activities'],['Expedia TAAP','Accommodation'],['Virgin Voyages','Cruises'],['Viator','Activities'],['Mundo Mar Cruceros','Cruises'],['Un Mundo de Cruceros','Cruises'],['IC International Cruises','Cruises'],['Royal Vacations','Travel']];
-  return {version:1,importedAt:null,coverage:null,suppliers:names.map(([name,category],i)=>({id:'public-'+i,name,category,registration:'pending_verification',eligibility:null,score:null,kind:'supplier',origin:'public-name'}))};
+  return {version:1,importedAt:null,coverage:null,suppliers:publicResearchNames.map(r=>({...r,registration:'pending_verification',eligibility:null,score:null,kind:'supplier',origin:'public-name'}))};
 }
 export function importResearch(input:unknown,now:string):{workspace:Workspace; report:ReturnType<typeof auditCatalog>} {
   const c=validateCatalog(input);
