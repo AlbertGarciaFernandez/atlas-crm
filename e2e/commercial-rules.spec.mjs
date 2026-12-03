@@ -27,7 +27,7 @@ test('confirmed scoped agreement can be selected in trip sourcing',async({page})
  await page.getByLabel('Agreement brand (exact)').fill('Example Brand');await page.getByLabel('Agreement product (exact)').fill('Example Activity');await page.getByLabel('Quote booking date').fill('2026-12-03');
  await page.getByLabel('Sourcing supplier 1').selectOption('public-0');
  await page.getByRole('button',{name:/Apply matching rate/}).click();
- const first=page.locator('fieldset').filter({has:page.getByText('Option 1',{exact:true})}).filter({has:page.getByLabel('Sourcing supplier 1')}).last();
+ const first=page.getByLabel('Sourcing supplier 1').locator('xpath=ancestor::fieldset[1]');
  await first.getByLabel('Total price EUR',{exact:true}).fill('1000');
  await expect(first.getByLabel('Commissionable amount EUR',{exact:true})).toHaveValue('1000');
 });
