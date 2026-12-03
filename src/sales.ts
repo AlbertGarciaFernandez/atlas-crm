@@ -4,17 +4,18 @@ import {euroCents} from './documents.ts';
 export const stages=['new','qualified','proposal','won','lost'] as const;
 export type Stage=typeof stages[number];
 export const travelTypes=['cruise','theme-parks','tailor-made','accommodation','other'] as const;
-export type InquiryBrief={type:typeof travelTypes[number];start:string;end:string;adults:number;children:number;departure:string;preferences:string};
-export type Lead={archive?:{reason:string;tags:string[];at:string;reviewDate:string|null;previousStage:Stage;restoredAt?:string};brief?:InquiryBrief;id:string;customerId:string;destination:string;budgetCents:number;stage:Stage;tripId:string|null;proposalId:string|null};
+export type InquiryBrief={products?:string[];type:typeof travelTypes[number];start:string;end:string;adults:number;children:number;departure:string;preferences:string};
+export type Lead={receivedAt?:string;source?:string;archive?:{reason:string;tags:string[];at:string;reviewDate:string|null;previousStage:Stage;restoredAt?:string};brief?:InquiryBrief;id:string;customerId:string;destination:string;budgetCents:number;stage:Stage;tripId:string|null;proposalId:string|null};
 export type SalesContext={travel:Travel;proposals:Proposal[]};
 const transitions:Record<Stage,Stage[]>={new:['qualified','lost'],qualified:['proposal','lost'],proposal:['qualified','won','lost'],won:[],lost:['qualified']};
 function lead(rows:Lead[],id:string){const r=rows.find(x=>x.id===id);if(!r)throw Error('Lead not found.');return r;}
-export function createLead(rows:Lead[],ctx:SalesContext,input:{id:string;customerId:string;destination:string;budget:string;brief?:InquiryBrief}):Lead[]{
+export function createLead(rows:Lead[],ctx:SalesContext,input:{id:string;customerId:string;destination:string;budget:string;brief?:InquiryBrief;receivedAt?:string;source?:string}):Lead[]{
  const destination=input.destination.trim();
  if(!input.id||rows.some(l=>l.id===input.id)||!ctx.travel.customers.some(c=>c.id===input.customerId)||!destination||destination.length>180)throw Error('Invalid lead.');
  const budgetCents=euroCents(input.budget);if(budgetCents<=0)throw Error('Budget must be positive.');
  const brief=input.brief?validateBrief(input.brief):undefined;
- return [...rows,{id:input.id,customerId:input.customerId,destination,budgetCents,stage:'new',tripId:null,proposalId:null,...(brief?{brief}:{})}];
+ if(input.receivedAt&&!Number.isFinite(Date.parse(input.receivedAt))|| (input.source?.length??0)>100)throw Error('Invalid inquiry source metadata.');
+ return [...rows,{id:input.id,customerId:input.customerId,destination,budgetCents,stage:'new',tripId:null,proposalId:null,...(brief?{brief}:{}),...(input.receivedAt?{receivedAt:input.receivedAt}:{}),...(input.source?{source:input.source.trim()}:{})}];
 }
 export function attachProposal(rows:Lead[],ctx:SalesContext,id:string,proposalId:string):Lead[]{
  const l=lead(rows,id),p=ctx.proposals.find(x=>x.id===proposalId),t=ctx.travel.trips.find(x=>x.id===p?.tripId);
@@ -52,7 +53,8 @@ export function businessMetrics(travel:Travel,leads:Lead[],proposals:Proposal[],
 function validateBrief(b:InquiryBrief):InquiryBrief{
  const date=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
  if(!travelTypes.includes(b.type)||!date(b.start)||!date(b.end)||b.end<b.start||!Number.isInteger(b.adults)||b.adults<1||b.adults>99||!Number.isInteger(b.children)||b.children<0||b.children>99||b.departure.trim().length>180||b.preferences.trim().length>2000)throw Error('Invalid inquiry dates, traveler counts or preferences.');
- return {...b,departure:b.departure.trim(),preferences:b.preferences.trim()};
+ const products=[...new Set(b.products??[])];if(products.length>10||products.some(p=>!['disney','universal','cruise','hotel','flight','transfer','activity','insurance','other'].includes(p)))throw Error('Invalid inquiry product selection.');
+ return {...b,products,departure:b.departure.trim(),preferences:b.preferences.trim()};
 }
 export function createTripFromInquiry(rows:Lead[],travel:Travel,leadId:string,tripId:string){
  const l=lead(rows,leadId);

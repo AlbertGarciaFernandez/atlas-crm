@@ -47,3 +47,6 @@ Quote comparison now rejects out-of-scope structured agreements and mismatched r
 Client packs additionally export a genuine multi-page PDF locally using pinned pdf-lib 1.17.1, with optional agent-provided cover photograph resized in-browser. No external requests or font downloads; standard PDF fonts support Latin text, HTML print remains fallback for other scripts. Cover photograph is explicit and part of the reviewed snapshot. PDF and HTML exports are not remotely revocable.
 
 Supplier profile now separates overview, products/markets, agreements and evidence. Browser tests include the scoped agreement workflow and the real client-pack PDF download. The visual review artifact includes a sample PDF and screenshot generated from fictional records.
+
+## Agency operations
+Independent inquiry inbox with stage, product, source and text filters; manual multiproduct intake (Disney, Universal, cruise, hotel, flight and ancillary products), received timestamp on new records and retained context. Operational calendar derives day/week/month agenda from departures, returns, recorded payment deadlines, services and tasks. No public form endpoint, external synchronization or automatic contact matching.
