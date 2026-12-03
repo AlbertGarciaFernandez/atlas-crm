@@ -15,12 +15,14 @@ export function createDetailedProposal(rows:Proposal[],travel:Travel,input:{id:s
  const previous=input.previousId?rows.find(p=>p.id===input.previousId):undefined;
  if(input.previousId&&(!previous||previous.tripId!==input.tripId||previous.supersededBy||travel.bookings.some(b=>b.proposalId===previous.id)))throw Error('Only a current unbooked proposal can be revised.');
  const next=addProposal(rows,travel.trips.map(t=>t.id),{id:input.id,tripId:input.tripId,title:input.title,amount:euros(amount)});
- return next.map(p=>p.id===input.id?{...p,lines,revision:(previous?.revision??(previous?1:0))+1,...(previous?{supersedes:previous.id}:{})}:p.id===previous?.id?{...p,supersededBy:input.id}:p);
+ return next.map(p=>p.id===input.id?{...p,lines,revision:(previous?.revision??(previous?1:0))+1,...(previous?{supersedes:previous.id,offerGroupId:previous.offerGroupId,optionLabel:previous.optionLabel,validUntil:previous.validUntil,inclusions:previous.inclusions,exclusions:previous.exclusions}:{})}:p.id===previous?.id?{...p,supersededBy:input.id}:p);
 }
 export function convertProposal(travel:Travel,rows:Proposal[],workspace:Workspace,input:{id:string;proposalId:string;supplierId:string;reference:string;deposit:string;depositDue:string;balanceDue:string;accepted:boolean;acceptedAt:string;linkedSupplierId?:string}):Travel{
  const p=rows.find(p=>p.id===input.proposalId),trip=travel.trips.find(t=>t.id===p?.tripId);
  if(!p||!trip||p.status!=='approved'||p.supersededBy||!input.accepted||!Number.isFinite(Date.parse(input.acceptedAt)))throw Error('Current approved proposal and recorded acceptance required.');
  if(travel.bookings.some(b=>b.proposalId===p.id))throw Error('Proposal already converted.');
+ if(p.offerGroupId&&travel.bookings.some(b=>rows.some(q=>q.id===b.proposalId&&q.offerGroupId===p.offerGroupId)))throw Error('An alternative in this offer has already been booked.');
+ if(p.validUntil&&input.acceptedAt.slice(0,10)>p.validUntil)throw Error('Offer validity expired. Create a reviewed revision.');
  const s=workspace.suppliers.find(s=>s.id===input.supplierId&&s.kind==='supplier'&&s.eligibility!==false);
  if(!s||input.linkedSupplierId&&input.linkedSupplierId!==s.id)throw Error('Choose the proposal supplier or create a new quote.');
  const reference=text(input.reference,100);

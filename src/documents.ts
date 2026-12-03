@@ -31,7 +31,7 @@ export function reviewedActivity(text:string,review:{title:string;date:string;ap
   return {title:review.title,date:review.date};
 }
 export type ProposalLine={id:string;description:string;quantity:number;unitCents:number};
-export type Proposal={lines?:ProposalLine[];revision?:number;supersedes?:string;supersededBy?:string;id:string;tripId:string;title:string;amountCents:number;status:'draft'|'approved'};
+export type Proposal={offerGroupId?:string;optionLabel?:string;validUntil?:string;inclusions?:string;exclusions?:string;lines?:ProposalLine[];revision?:number;supersedes?:string;supersededBy?:string;id:string;tripId:string;title:string;amountCents:number;status:'draft'|'approved'};
 export function addProposal(rows:Proposal[],tripIds:string[],input:{id:string;tripId:string;title:string;amount:string}):Proposal[]{
   const title=input.title.trim();
   if(!input.id||rows.some(p=>p.id===input.id)||!tripIds.includes(input.tripId)||!title||title.length>180)throw Error('Invalid proposal.');

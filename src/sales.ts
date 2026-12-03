@@ -46,7 +46,7 @@ export function businessMetrics(travel:Travel,leads:Lead[],proposals:Proposal[],
   if(!/^\d+$/.test(link.netCents)){unknown++;continue;}
   estimated+=BigInt(link.netCents);
  }
- return {bookingValue:total,paid,outstanding:total-paid,openBudget:open.reduce((n,l)=>n+l.budgetCents,0),openCount:open.length,won:leads.filter(l=>l.stage==='won').length,lost:leads.filter(l=>l.stage==='lost').length,proposalValue:proposals.filter(p=>!p.supersededBy).reduce((n,p)=>n+p.amountCents,0),estimatedCommission:estimated.toString(),unknownCommission:unknown,stageCounts:stages.map(stage=>({stage,count:leads.filter(l=>l.stage===stage).length}))};
+ return {bookingValue:total,paid,outstanding:total-paid,openBudget:open.reduce((n,l)=>n+l.budgetCents,0),openCount:open.length,won:leads.filter(l=>l.stage==='won').length,lost:leads.filter(l=>l.stage==='lost').length,proposalValue:currentProposalValue(proposals,travel),estimatedCommission:estimated.toString(),unknownCommission:unknown,stageCounts:stages.map(stage=>({stage,count:leads.filter(l=>l.stage===stage).length}))};
 }
 
 function validateBrief(b:InquiryBrief):InquiryBrief{
@@ -72,4 +72,15 @@ export function markRecordedBooking(rows:Lead[],ctx:SalesContext,proposalId:stri
  const candidates=rows.filter(l=>l.proposalId===proposalId&&l.stage==='proposal');
  if(candidates.length!==1||!ctx.travel.bookings.some(b=>b.proposalId===proposalId))return rows;
  return moveLead(rows,ctx,candidates[0].id,'won');
+}
+
+/** An offer group is mutually exclusive; never add all its alternatives as revenue. */
+export function currentProposalValue(proposals:Proposal[],travel:Travel){
+ const groups=new Map<string,number>();let standalone=0;
+ for(const p of proposals.filter(p=>!p.supersededBy)){
+  if(!p.offerGroupId){standalone+=p.amountCents;continue;}
+  const booked=proposals.find(q=>q.offerGroupId===p.offerGroupId&&travel.bookings.some(b=>b.proposalId===q.id));
+  groups.set(p.offerGroupId,booked?booked.amountCents:Math.max(groups.get(p.offerGroupId)??0,p.amountCents));
+ }
+ return standalone+[...groups.values()].reduce((a,b)=>a+b,0);
 }
