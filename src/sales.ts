@@ -28,7 +28,7 @@ export function moveLead(rows:Lead[],ctx:SalesContext,id:string,to:Stage):Lead[]
  if(to==='proposal'||to==='won'){
   if(!p||p.supersededBy||!t||p.tripId!==t.id||t.customerId!==l.customerId)throw Error('Attach a matching proposal before advancing.');
  }
- if(to==='won'&&(p?.status!=='approved'||!ctx.travel.bookings.some(b=>b.tripId===t?.id)))throw Error('Won requires an internally approved proposal and a recorded example booking.');
+ if(to==='won'&&(p?.status!=='approved'||!ctx.travel.bookings.some(b=>b.tripId===t?.id&&(!l.brief||b.proposalId===p?.id))))throw Error('Won requires an internally approved proposal and a recorded example booking.');
  return rows.map(x=>x.id===id?{...x,stage:to}:x);
 }
 export function nextStages(stage:Stage):Stage[]{return [...transitions[stage]];}
@@ -66,4 +66,10 @@ export function linkNewDraft(rows:Lead[],ctx:SalesContext,tripId:string,proposal
  if(candidates.length!==1)return rows;
  const l=candidates[0],linked=attachProposal(rows,ctx,l.id,proposalId);
  return l.stage==='qualified'?moveLead(linked,ctx,l.id,'proposal'):linked;
+}
+
+export function markRecordedBooking(rows:Lead[],ctx:SalesContext,proposalId:string):Lead[]{
+ const candidates=rows.filter(l=>l.proposalId===proposalId&&l.stage==='proposal');
+ if(candidates.length!==1||!ctx.travel.bookings.some(b=>b.proposalId===proposalId))return rows;
+ return moveLead(rows,ctx,candidates[0].id,'won');
 }

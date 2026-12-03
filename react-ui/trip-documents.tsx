@@ -1,0 +1,14 @@
+import {useState,type FormEvent} from 'react';
+import {attachDocument,inspectAttachment,removeDocument,documentKinds,type TripDocument} from '../src/trip-documents.ts';
+import {travelOf,type AppWorkspace} from './workspace.ts';
+export function TripDocuments({state,tripId,change}:{state:AppWorkspace;tripId:string;change:(fn:(s:AppWorkspace)=>AppWorkspace)=>Promise<boolean>}){
+ const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const rows=(state.tripDocuments??[]).filter(r=>r.tripId===tripId);
+ async function save(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget,f=new FormData(form),file=f.get('file');setBusy(true);setError('');try{
+ if(!(file instanceof File))throw Error('Choose an attachment.');
+ const mime=await inspectAttachment(file,file.name),blob=new Blob([file],{type:mime});
+ if(await change(s=>({...s,tripDocuments:attachDocument(s.tripDocuments??[],travelOf(s),{id:crypto.randomUUID(),tripId,title:String(f.get('title')),kind:String(f.get('kind')) as TripDocument['kind'],fileName:file.name,file:blob,createdAt:new Date().toISOString()})})))form.reset();
+ }catch(e){setError(e instanceof Error?e.message:'Could not attach file.');}finally{setBusy(false);}}
+ function download(d:TripDocument){const url=URL.createObjectURL(d.file),a=document.createElement('a');a.href=url;a.download=d.fileName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ return <section className="panel"><h2>Trip documents</h2><p>Store example PDFs and text files in the local browser (5 MB each, 30 MB total). Do not upload passports, real traveler information or confidential documents to this public demo. Files are not sent, parsed or synchronized.</p><form className="fields" onSubmit={save}><label>Document title<input name="title" required maxLength={180}/></label><label>Document category<select name="kind" aria-label="Document category">{documentKinds.map(k=><option key={k}>{k}</option>)}</select></label><label>Document attachment<input name="file" type="file" accept=".pdf,.txt,application/pdf,text/plain" required/></label><button disabled={busy}>Attach document</button></form>{error&&<p role="alert">{error}</p>}{rows.map(d=><div className="customer-trip" key={d.id}><div><strong>{d.title}</strong><small>{d.kind} · {d.fileName} · {(d.file.size/1024).toFixed(1)} KB · {new Date(d.createdAt).toLocaleDateString()}</small></div><div className="rule-actions"><button className="secondary" onClick={()=>download(d)}>Download {d.title}</button><button className="secondary" disabled={busy} onClick={()=>{if(confirm('Remove this local attachment?'))void change(s=>({...s,tripDocuments:removeDocument(s.tripDocuments??[],tripId,d.id)}));}}>Remove document</button></div></div>)}{!rows.length&&<p>No attachments in this travel file.</p>}</section>;
+}

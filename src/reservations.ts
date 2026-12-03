@@ -40,3 +40,12 @@ export function addTraveler(rows:Traveler[],travel:Travel,input:Traveler):Travel
  if(!input.id||rows.some(r=>r.id===input.id)||!travel.trips.some(t=>t.id===input.tripId)||!['adult','child','infant'].includes(input.type))throw Error('Invalid traveler.');
  return [...rows,{...input,firstName:text(input.firstName,100),lastName:text(input.lastName,100)}];
 }
+
+export function paymentCalendar(travel:Travel,today:string){
+ if(!validDate(today))throw Error('Invalid reference date.');
+ return travel.bookings.flatMap(b=>installments(b,today).map(r=>({...r,bookingId:b.id,tripId:b.tripId,title:b.title}))).sort((a,b)=>a.due.localeCompare(b.due));
+}
+export function paymentHistory(b:Booking){
+ const entries=b.payments??[],logged=entries.reduce((n,p)=>n+p.amount,0);
+ return {openingPaid:b.paid-logged,entries};
+}
