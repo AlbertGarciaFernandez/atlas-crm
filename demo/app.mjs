@@ -1,3 +1,4 @@
+import {reconcileResearch} from './core/supplier-agreements.js';
 import {renderSupplierDetails} from './supplier-details.mjs';
 import {renderCommercial} from './commercial.mjs';
 import {renderDocuments} from './documents.mjs';
@@ -30,7 +31,7 @@ function render(){
     for(const id of ['search','status','kind']) $(id).addEventListener('input',draw);
     $('rows').onchange=async e=>{const el=e.target;if(!(el instanceof HTMLSelectElement))return;const ok=await change(s=>updateRegistration(s,el.dataset.id,el.value));if(page==='suppliers'){draw();if(ok)say('Registration saved locally.');}};
     $('add').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);if(await change(s=>addSupplier(s,String(f.get('name')),String(f.get('category')),crypto.randomUUID()))){if(page==='suppliers'){e.target.reset();draw();}say('Example supplier added.');}};
-    $('import').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>10*1024*1024)throw new Error('File exceeds 10 MB.');const result=importResearch(JSON.parse(await file.text()),new Date().toISOString());if(!confirm('Replace the local supplier catalog with '+result.report.total+' research records?'))return;if(await change(s=>({...s,...result.workspace}))){render();say('Imported '+result.report.total+' records. '+result.report.researchOnly+' are research-only.');}}catch(e){say(e instanceof Error?e.message:'Invalid catalog.',true);}finally{e.target.value='';}};
+    $('import').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>10*1024*1024)throw new Error('File exceeds 10 MB.');const result=importResearch(JSON.parse(await file.text()),new Date().toISOString());if(!confirm('Replace the local supplier catalog with '+result.report.total+' research records?'))return;if(await change(s=>({...s,...reconcileResearch(s,result.workspace)}))){render();say('Imported '+result.report.total+' records. '+result.report.researchOnly+' are research-only.');}}catch(e){say(e instanceof Error?e.message:'Invalid catalog.',true);}finally{e.target.value='';}};
     draw();
   }else if(page==='pricing'){
     const fields=(n,p,b,g)=>'<fieldset><legend>Example option '+n+'</legend><label>Total price (EUR)<input name="p'+n+'" value="'+p+'" required inputmode="decimal"></label><label>Commissionable base (EUR)<input name="b'+n+'" value="'+b+'" required inputmode="decimal"></label><label>Gross commission (%) — blank if unknown<input name="g'+n+'" value="'+g+'" inputmode="decimal"></label><label>Atlas share (%)<input name="s'+n+'" value="80" inputmode="decimal"></label></fieldset>';

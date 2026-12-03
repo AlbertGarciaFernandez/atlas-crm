@@ -24,3 +24,6 @@ A customer or sales inquiry captures travel type, preferred date range, traveler
 
 ## File documents, payment history and calendar
 Local PDF/TXT attachments are size-limited, signature/encoding checked and linked to one trip, persisted as Blobs in IndexedDB, downloadable and removable. No PDF text extraction, identity documents, remote storage or synchronization. Payments now preserve dated new entries without inventing timestamps for old paid balances. Global calendar derives installments directly from booking schedules and opens the correct trip; overdue status uses a chosen reference date. A booking conversion updates the uniquely linked proposal-stage inquiry to won. Quick proposals share one version register. Existing unscheduled bookings are explicitly identified; no refunds or accounting reconciliation implemented.
+
+## Catalog category integrity and showcase profiles
+Imported category names stay atomic even when a label contains a comma. New/reset workspaces include four fictional customer contact profiles with reserved example.invalid email addresses, no phone numbers, synthetic preferences and no marketing consent. Existing local profiles are not overwritten. Legacy import also reconciles records when supported.

@@ -1,3 +1,4 @@
+import {supplierCategories} from '../src/demo-model.ts';
 import {GlobalPayments} from './reservations.tsx';
 import {reconcileResearch} from '../src/supplier-agreements.ts';
 import {Tasks} from './followup.tsx';
@@ -48,8 +49,8 @@ function ProfileDialog({title,close,children}:{title:string;close:()=>void;child
 }
 function Suppliers({state,change,notice}:{state:AppWorkspace;change:Change;notice:(m:string)=>void}){
  const [query,setQuery]=useState(''),[status,setStatus]=useState('all'),[kind,setKind]=useState('all'),[selected,setSelected]=useState(''),[category,setCategory]=useState('all'),[pageIndex,setPageIndex]=useState(0);
- const categories=[...new Set(state.suppliers.flatMap(s=>s.category.split(', ').filter(Boolean)))].sort();
- const visible=filterSuppliers(state.suppliers,query,status,kind).filter(s=>category==='all'||s.category.split(', ').includes(category)),profile=state.suppliers.find(x=>x.id===selected);
+ const categories=[...new Set(state.suppliers.flatMap(s=>supplierCategories(s)))].sort();
+ const visible=filterSuppliers(state.suppliers,query,status,kind).filter(s=>category==='all'||supplierCategories(s).includes(category)),profile=state.suppliers.find(x=>x.id===selected);
  const pageSize=20,last=Math.max(0,Math.ceil(visible.length/pageSize)-1),index=Math.min(pageIndex,last),shown=visible.slice(index*pageSize,(index+1)*pageSize);
  useEffect(()=>{setPageIndex(0);},[query,status,kind,category]);
  function detail(s:Supplier){const d=s.details;return <dl>{[['Origin',s.origin],['Category',s.category],['Registration',statuses[s.registration]],['Spain eligibility',s.eligibility===null?'Unknown':s.eligibility?'Yes':'No'],['Research score',s.score??'Unknown'],['Brands',d?.brands.join(', ')||'Not imported'],['Source IDs',d?.sourceIds.join(', ')||'Not imported'],['Pending fields',d?.pendingFields.join(', ')||'Not imported'],['Commission records',d?.commissionRows??'Not imported']].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;}

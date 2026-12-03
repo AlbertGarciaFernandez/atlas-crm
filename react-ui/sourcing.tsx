@@ -3,7 +3,7 @@ import {addLocalAgreement,archiveLocalAgreement,findCandidates,type AgreementInp
 import {useState,type FormEvent} from 'react';
 import {compareSourcing,eurString,type SourcingOption,type SourcingRow} from '../src/sourcing.ts';
 import {addProposal} from '../src/documents.ts';
-import type {Supplier} from '../src/demo-model.ts';
+import {supplierCategories,type Supplier} from '../src/demo-model.ts';
 import {travelOf,type AppWorkspace} from './workspace.ts';
 const money=(v:string|null)=>v===null?'Unknown':new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(Number(v)/100);
 const pct=(v:number|null)=>v===null?'Unknown':v+'%';
@@ -16,10 +16,10 @@ export function SupplierRates({supplier,change}:{supplier:Supplier;change?:(fn:(
 }
 const blank=():SourcingOption=>({supplierId:'',rateId:'',price:'',base:'',share:'80',manualGross:'',comparable:false});
 export function TripSourcing({state,tripId,change}:{state:AppWorkspace;tripId:string;change:(fn:(s:AppWorkspace)=>AppWorkspace)=>Promise<boolean>}){
- const inquiry=(state.leads??[]).find(l=>l.tripId===tripId),availableCategories=[...new Set(state.suppliers.flatMap(s=>s.category.split(', ').filter(Boolean)))];
+ const inquiry=(state.leads??[]).find(l=>l.tripId===tripId),availableCategories=[...new Set(state.suppliers.flatMap(s=>supplierCategories(s)))];
  const preferredCategory=inquiry?.brief?.type==='cruise'?availableCategories.find(c=>/^(ocean cruises|cruceros|cruceros marítimos)$/i.test(c)):inquiry?.brief?.type==='theme-parks'?availableCategories.find(c=>/theme parks|parques/i.test(c)):undefined;
  const [category,setCategory]=useState(preferredCategory??''),[query,setQuery]=useState(''),[budget,setBudget]=useState(inquiry?(inquiry.budgetCents/100).toFixed(2):'3000'),[options,setOptions]=useState<SourcingOption[]>([blank(),blank()]),[review,setReview]=useState<SourcingRow[]|null>(null),[chosen,setChosen]=useState(''),[approved,setApproved]=useState(false),[title,setTitle]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- const suppliers=state.suppliers.filter(s=>s.kind==='supplier'),categories=[...new Set(suppliers.flatMap(s=>s.category.split(', ').filter(Boolean)))].sort();
+ const suppliers=state.suppliers.filter(s=>s.kind==='supplier'),categories=[...new Set(suppliers.flatMap(s=>supplierCategories(s)))].sort();
  const list=findCandidates(suppliers,category,query);
  function invalidate(){setReview(null);setChosen('');setApproved(false);setError('');}
  function patch(i:number,values:Partial<SourcingOption>){invalidate();setOptions(old=>old.map((x,j)=>j===i?{...x,...values}:x));}

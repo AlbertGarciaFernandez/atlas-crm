@@ -1,3 +1,4 @@
+import {supplierCategories} from './demo-model.ts';
 import type {Supplier,Workspace,SupplierRate,SupplierDetails} from './demo-model.ts';
 export type AgreementInput={id:string;brand:string;product:string;gross:string;base:string;paymentTerms:string;checkedAt:string;reference:string;context:string;status:'confirmed'|'estimated'};
 function clean(s:string,max:number,required=false){const v=s.trim();if(v.length>max||required&&!v)throw Error('Missing or invalid agreement field.');return v;}
@@ -35,7 +36,7 @@ export function reconcileResearch(current:Workspace,incoming:Workspace):Workspac
 export function findCandidates(suppliers:Supplier[],category:string,query:string){
  const terms=norm(query).split(/\s+/).filter(Boolean);
  return suppliers.filter(s=>{
- if(s.kind!=='supplier'||s.eligibility===false||category&&!s.category.split(', ').includes(category))return false;
+ if(s.kind!=='supplier'||s.eligibility===false||category&&!supplierCategories(s).includes(category))return false;
  const d=s.details,r=d?.research,hay=norm([s.name,s.category,...(d?.brands??[]),...(r?.products??[]),...(r?.destinations??[]),...(r?.specialties??[]),...(d?.rates??[]).filter(x=>x.status!=='archived').flatMap(x=>[x.brand??'',x.product])].join(' '));
  return terms.every(q=>hay.includes(q));
  });

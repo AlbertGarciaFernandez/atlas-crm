@@ -41,7 +41,8 @@ export function seedShowcaseTravel():Travel {
  t=addBooking(t,'b4','t4','Example hotel and park package','1850','1850');
  t=addItem(t,'i7','t4','2027-02-16','Disneyland Park (planned)');
  t=addItem(t,'i8','t4','2027-02-17','Second park day (planned)');
- return t;
+ const demoProfiles:Record<string,{firstName:string;lastName:string;preferences:string;language:string}>={c1:{firstName:'Morgan',lastName:'Family (demo)',preferences:'Family parks and hotel package; flexible activities.',language:'en'},c2:{firstName:'Sato',lastName:'Family (demo)',preferences:'Rail travel, neighborhood walks and cultural visits.',language:'en'},c3:{firstName:'Rivera',lastName:'Couple (demo)',preferences:'Mediterranean cruise, balcony cabin and flexible excursions.',language:'es'},c4:{firstName:'Taylor',lastName:'Family (demo)',preferences:'Disneyland Paris, two park days and family hotel.',language:'en'}};
+ return {...t,customers:t.customers.map((c,i)=>({...c,profile:{...demoProfiles[c.id],email:demoProfiles[c.id].firstName.toLowerCase()+'@example.invalid',phone:'',country:'ES',newsletterConsent:false,status:'active',notes:'Fictional showcase record only.',origin:'Demo inquiry'}}))};
 }
 
 /** Edit only an item belonging to the selected trip. All dates remain validated. */
