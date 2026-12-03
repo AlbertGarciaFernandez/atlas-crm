@@ -6,7 +6,8 @@ import type {Travel} from './travel.ts';
 export const serviceKinds=['flight','hotel','cruise','park-ticket','transfer','insurance','activity','other'] as const;
 export type ServiceKind=typeof serviceKinds[number];
 export type ServiceStatus='planned'|'reserved'|'confirmed'|'issued'|'cancelled';
-export type ConfirmationEvidence={reviewedAt:string;reference:string;lines:{line:number;excerpt:string}[]};
+/** source: the trip attachment reviewed (id and SHA-256 of its bytes), when the review started from one. */
+export type ConfirmationEvidence={reviewedAt:string;reference:string;lines:{line:number;excerpt:string}[];source?:{documentId:string;fingerprint:string}};
 /** Explicit details, for now only for hotel and cruise services. */
 export type ServiceDetails=
  |{kind:'hotel';checkIn:string;checkOut:string;room:string;board:string}

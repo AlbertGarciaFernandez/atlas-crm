@@ -9,8 +9,26 @@ export type RefundEntry={amount:number;recordedAt:string;reference:string;origin
 /** An earlier payment plan kept when the plan is adjusted. */
 export type ScheduleChange={at:string;reason:string;previous:BookingSchedule};
 export type Booking={payments?:PaymentEntry[];refunds?:RefundEntry[];scheduleHistory?:ScheduleChange[];proposalId?:string;acceptanceId?:string;supplierId?:string;supplierName?:string;reference?:string;schedule?:BookingSchedule;acceptedAt?:string;id:string;tripId:string;title:string;total:number;paid:number};
-export type ItemDetails={time:string;location:string;transport:string;notes:string};
-export type Item={details?:ItemDetails;id:string;tripId:string;date:string;title:string};
+/** notes: text for travelers · internalNote: agency only, never exported or shown in traveler previews. */
+export type ItemDetails={time:string;location:string;transport:string;notes:string;internalNote?:string};
+/** serviceId: optional operational service of the same trip · suggested: an idea, not planned yet. */
+export type Item={details?:ItemDetails;id:string;tripId:string;date:string;title:string;serviceId?:string;suggested?:boolean};
+export type ItemLink={serviceId?:string|null;suggested?:boolean;services?:{id:string;tripId:string;status:string}[]};
+export type ItemStatus='suggested'|'planned'|'confirmed'|'cancelled';
+/** Stable itinerary order: date, then local time (untimed last); ties keep the order they were added in. */
+export const compareItems=(a:Item,b:Item)=>a.date.localeCompare(b.date)||(a.details?.time||'99:99').localeCompare(b.details?.time||'99:99');
+/** Confirmed only when the linked service is confirmed or issued; a suggestion is never shown as confirmed. */
+export function itemStatus(item:Item,services:{id:string;status:string}[]=[]):ItemStatus{
+ const s=item.serviceId?services.find(x=>x.id===item.serviceId):undefined;
+ if(s?.status==='cancelled')return 'cancelled';
+ if(s&&(s.status==='confirmed'||s.status==='issued'))return 'confirmed';
+ return item.suggested?'suggested':'planned';
+}
+function linkFields(tripId:string,link?:ItemLink):Pick<Item,'serviceId'|'suggested'>{
+ if(!link)return {};
+ if(link.serviceId&&!(link.services??[]).some(s=>s.id===link.serviceId&&s.tripId===tripId))throw Error('The linked service must belong to this trip.');
+ return {...(link.serviceId?{serviceId:link.serviceId}:{}),...(link.suggested?{suggested:true}:{})};
+}
 export type Travel={customers:Customer[];trips:Trip[];bookings:Booking[];items:Item[]};
 export function seedTravel():Travel {
  return {customers:[{id:'c1',name:'Morgan Family (demo)'}],trips:[{id:'t1',customerId:'c1',destination:'Orlando',start:'2027-04-03',end:'2027-04-12'}],bookings:[{id:'b1',tripId:'t1',title:'Example hotel package',total:240000,paid:60000}],items:[{id:'i1',tripId:'t1',date:'2027-04-04',title:'Disney park day (planned)'}]};
@@ -44,8 +62,8 @@ export function recordRefund(t:Travel,id:string,input:{amount:string;reference:s
  if(!Number.isFinite(Date.parse(input.recordedAt)))throw Error('Invalid refund date.');
  return {...t,bookings:t.bookings.map(x=>x.id===id?{...x,paid:x.paid-amount,refunds:[...(x.refunds??[]),{amount,recordedAt:input.recordedAt,reference,originalReference,reason}]}:x)};
 }
-export function addItem(t:Travel,id:string,tripId:string,day:string,title:string,details?:ItemDetails):Travel{unique(t,id);const trip=findTrip(t,tripId);date(day);if(day<trip.start||day>trip.end)throw Error('Activity falls outside the trip.');return {...t,items:[...t.items,{id,tripId,date:day,title:required(title),...(details?{details:validateItemDetails(details)}:{})}]};}
-export function travelerView(t:Travel,tripId:string){const trip=findTrip(t,tripId);const bookings=t.bookings.filter(b=>b.tripId===tripId);return {destination:trip.destination,start:trip.start,end:trip.end,bookings:bookings.map(({title,total,paid})=>({title,total,paid})),items:t.items.filter(i=>i.tripId===tripId).sort((a,b)=>a.date.localeCompare(b.date)||(a.details?.time||'99:99').localeCompare(b.details?.time||'99:99')).map(({date,title})=>({date,title})),outstanding:bookings.reduce((n,b)=>n+b.total-b.paid,0)};}
+export function addItem(t:Travel,id:string,tripId:string,day:string,title:string,details?:ItemDetails,link?:ItemLink):Travel{unique(t,id);const trip=findTrip(t,tripId);date(day);if(day<trip.start||day>trip.end)throw Error('Activity falls outside the trip.');return {...t,items:[...t.items,{id,tripId,date:day,title:required(title),...(details?{details:validateItemDetails(details)}:{}),...linkFields(tripId,link)}]};}
+export function travelerView(t:Travel,tripId:string){const trip=findTrip(t,tripId);const bookings=t.bookings.filter(b=>b.tripId===tripId);return {destination:trip.destination,start:trip.start,end:trip.end,bookings:bookings.map(({title,total,paid})=>({title,total,paid})),items:t.items.filter(i=>i.tripId===tripId).sort(compareItems).map(({date,title})=>({date,title})),outstanding:bookings.reduce((n,b)=>n+b.total-b.paid,0)};}
 export function paymentReminders(t:Travel,today:string,days:number){date(today);if(!Number.isInteger(days)||days<0||days>365)throw Error('Invalid reminder window.');const limit=new Date(Date.parse(today)+days*86400000).toISOString().slice(0,10);return t.trips.filter(x=>x.start>=today&&x.start<=limit).map(x=>({tripId:x.id,destination:x.destination,start:x.start,outstanding:travelerView(t,x.id).outstanding})).filter(x=>x.outstanding>0);}
 
 /** Synthetic showcase; the small unit-test fixture remains unchanged. */
@@ -72,11 +90,17 @@ export function seedShowcaseTravel():Travel {
 }
 
 /** Edit only an item belonging to the selected trip. All dates remain validated. */
-export function editItem(t:Travel,tripId:string,itemId:string,day:string,title:string,details?:ItemDetails):Travel{
+export function editItem(t:Travel,tripId:string,itemId:string,day:string,title:string,details?:ItemDetails,link?:ItemLink):Travel{
  const trip=findTrip(t,tripId);
  if(!t.items.some(i=>i.id===itemId&&i.tripId===tripId))throw Error('Activity not found in selected trip.');
  date(day);if(day<trip.start||day>trip.end)throw Error('Activity falls outside the trip.');
- return {...t,items:t.items.map(i=>i.id===itemId?{...i,date:day,title:required(title),...(details?{details:validateItemDetails(details)}:{})}:i)};
+ const linked=link?linkFields(tripId,link):undefined;
+ return {...t,items:t.items.map(i=>{
+  if(i.id!==itemId)return i;
+  // With a link argument the link is replaced (cleared when empty); without one it is kept.
+  const {serviceId:_s,suggested:_g,...base}=i;
+  return {...(linked?base:i),date:day,title:required(title),...(details?{details:validateItemDetails(details)}:{}),...(linked??{})};
+ })};
 }
 export function removeItem(t:Travel,tripId:string,itemId:string):Travel{
  findTrip(t,tripId);if(!t.items.some(i=>i.id===itemId&&i.tripId===tripId))throw Error('Activity not found in selected trip.');
@@ -85,7 +109,7 @@ export function removeItem(t:Travel,tripId:string,itemId:string):Travel{
 export function itineraryDays(t:Travel,tripId:string){
  const trip=findTrip(t,tripId);
  const groups=new Map<string,Item[]>();
- for(const item of t.items.filter(i=>i.tripId===tripId).sort((a,b)=>a.date.localeCompare(b.date)||(a.details?.time||'99:99').localeCompare(b.details?.time||'99:99'))){
+ for(const item of t.items.filter(i=>i.tripId===tripId).sort(compareItems)){
   const rows=groups.get(item.date)??[];rows.push(item);groups.set(item.date,rows);
  }
  return [...groups].map(([day,items])=>({date:day,dayNumber:Math.floor((Date.parse(day)-Date.parse(trip.start))/86400000)+1,items}));
@@ -93,7 +117,7 @@ export function itineraryDays(t:Travel,tripId:string){
 
 export function validateItemDetails(d:ItemDetails):ItemDetails{
  if(d.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.time))throw Error('Use a valid local activity time.');
- const location=d.location.trim(),transport=d.transport.trim(),notes=d.notes.trim();
- if(location.length>250||transport.length>250||notes.length>1000)throw Error('Activity details exceed length limits.');
- return {time:d.time,location,transport,notes};
+ const location=d.location.trim(),transport=d.transport.trim(),notes=d.notes.trim(),internalNote=(d.internalNote??'').trim();
+ if(location.length>250||transport.length>250||notes.length>1000||internalNote.length>1000)throw Error('Activity details exceed length limits.');
+ return {time:d.time,location,transport,notes,...(internalNote?{internalNote}:{})};
 }

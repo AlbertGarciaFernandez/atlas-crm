@@ -16,3 +16,21 @@ export function applyDocumentConfirmation(rows:Service[],travel:Travel,input:{te
  const lines=[...r.title.evidence,...r.date.evidence,...r.reference.evidence,...r.supplier.evidence].map(e=>({line:e.line,excerpt:e.excerpt}));
  return updated.map(x=>x.id===s.id?{...x,confirmationEvidence:{reviewedAt:input.reviewedAt,reference:r.reference.value!,lines}}:x);
 }
+
+/** Binds a review to one attachment version and one service: a change to either needs a new review. */
+export const attachmentReviewKey=(input:{documentId:string;fingerprint:string;serviceId:string})=>[input.documentId,input.fingerprint,input.serviceId].join('|');
+
+/**
+ * Confirm a service from an attachment of the same trip. Attaching a file is not verification:
+ * the person must review the extracted values for exactly this file version and service.
+ * Only the literal evidence lines are stored, never the whole extracted text.
+ */
+export function applyAttachmentConfirmation(rows:Service[],travel:Travel,documents:{id:string;tripId:string}[],input:{documentId:string;fingerprint:string;serviceId:string;text:string;reviewed:boolean;reviewedKey:string;reviewedAt:string}){
+ const doc=documents.find(d=>d.id===input.documentId),s=rows.find(r=>r.id===input.serviceId);
+ if(!doc)throw Error('Attachment not found.');
+ if(!s||doc.tripId!==s.tripId)throw Error('This attachment belongs to another travel file.');
+ if(!/^[0-9a-f]{64}$/.test(input.fingerprint))throw Error('Attachment fingerprint missing.');
+ if(input.reviewedKey!==attachmentReviewKey(input))throw Error('The attachment or service changed after review. Review again.');
+ const updated=applyDocumentConfirmation(rows,travel,{text:input.text,serviceId:input.serviceId,reviewed:input.reviewed,reviewedAt:input.reviewedAt});
+ return updated.map(x=>x.id===input.serviceId&&x.confirmationEvidence?{...x,confirmationEvidence:{...x.confirmationEvidence,source:{documentId:doc.id,fingerprint:input.fingerprint}}}:x);
+}

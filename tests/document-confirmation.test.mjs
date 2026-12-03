@@ -5,3 +5,17 @@ test('reviewed confirmation records literal source and only changes matched serv
 test('conflicts, wrong date, unknown supplier or missing approval block confirmation',()=>{for(const text of [input.text+'\nReference: OTHER',input.text.replace('2027-04-03','2027-04-04'),input.text+'\nSupplier: Unknown'])assert.throws(()=>applyDocumentConfirmation(rows,travel,{...input,text}));assert.throws(()=>applyDocumentConfirmation(rows,travel,{...input,reviewed:false}));assert.throws(()=>applyDocumentConfirmation([{...rows[0],status:'planned'}],travel,input));});
 test('OPS-01 document review records the change in service history',()=>{const r=applyDocumentConfirmation(rows,travel,input);assert.deepEqual(r[0].history.map(h=>[h.from,h.to,h.at]),[['reserved','confirmed',input.reviewedAt]]);assert.equal(r[0].confirmationEvidence.reference,'EXAMPLE-123');});
 test('OPS-01 a superseded confirmation can be reviewed again with the new reference',()=>{const evidence={reviewedAt:'2026-01-01T00:00:00Z',reference:'OLD',lines:[]};const stale=[{...rows[0],status:'confirmed',reference:'EXAMPLE-123',history:[{at:'2026-02-01T00:00:00Z',from:'confirmed',to:'confirmed',reason:'',previousReference:'OLD',previousBookingId:'b1',supersededEvidence:evidence}]}];const r=applyDocumentConfirmation(stale,travel,input);assert.equal(r[0].status,'confirmed');assert.equal(r[0].confirmationEvidence.reference,'EXAMPLE-123');assert.throws(()=>applyDocumentConfirmation([{...stale[0],history:[]}],travel,input));});
+import {applyAttachmentConfirmation,attachmentReviewKey} from '../src/document-confirmation.ts';
+const fp='a'.repeat(64),docs=[{id:'d1',tripId:'t1'},{id:'d2',tripId:'t2'}];
+const att={documentId:'d1',fingerprint:fp,serviceId:'s',text:input.text,reviewed:true,reviewedAt:input.reviewedAt};
+test('DOC-01 attachment review is bound to file version and service and records its source',()=>{
+ const key=attachmentReviewKey(att),before=JSON.stringify(travel.bookings);
+ const r=applyAttachmentConfirmation(rows,travel,docs,{...att,reviewedKey:key});
+ assert.deepEqual(r[0].confirmationEvidence.source,{documentId:'d1',fingerprint:fp});assert.equal(r[0].status,'confirmed');
+ assert.equal(JSON.stringify(r[0]).includes('Service: Example hotel\\nDate'),false,'whole text is not stored');
+ assert.equal(JSON.stringify(travel.bookings),before,'no financial effect');
+ assert.throws(()=>applyAttachmentConfirmation(rows,travel,docs,{...att,fingerprint:'b'.repeat(64),reviewedKey:key}),/Review again/);
+ assert.throws(()=>applyAttachmentConfirmation(rows,travel,docs,{...att,documentId:'d2',reviewedKey:attachmentReviewKey({...att,documentId:'d2'})}),/another travel file/);
+ assert.throws(()=>applyAttachmentConfirmation(rows,travel,docs,{...att,reviewed:false,reviewedKey:key}),/review/);
+ assert.throws(()=>applyAttachmentConfirmation(rows,travel,docs,{...att,text:input.text+'\nReference: OTHER',reviewedKey:key}));
+});

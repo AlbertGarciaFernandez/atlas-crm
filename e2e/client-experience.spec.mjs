@@ -7,9 +7,10 @@ test('guide and reviewed snapshot persist and revoke locally',async({page})=>{
  await page.getByLabel('Travel recommendation',{exact:true}).fill('Fictional recommendation');
  await page.getByRole('button',{name:'Add guide entry',exact:true}).click();
  await page.getByRole('tab',{name:'Client pack',exact:true}).click();
+ await page.getByRole('button',{name:'Show publication preview'}).click();
  await page.getByLabel('I reviewed the selected content and attachments for customer-facing use').check();
  await page.getByRole('button',{name:'Publish local snapshot'}).click();
- await expect(page.getByRole('heading',{name:'Example walking tour',exact:true})).toBeVisible();
+ await expect(page.getByLabel('Published snapshot').getByRole('heading',{name:'Example walking tour',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Traveler portal',exact:true}).click();
  await page.getByRole('button',{name:'Show approved local snapshot'}).click();
  await expect(page.getByRole('heading',{name:'Example walking tour',exact:true})).toBeVisible();
@@ -18,4 +19,39 @@ test('guide and reviewed snapshot persist and revoke locally',async({page})=>{
  const pdfDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Download travel pack PDF',exact:true}).click();const pdf=await pdfDownload;expect(pdf.suggestedFilename()).toBe('atlas-travel-pack-v1.pdf');await pdf.saveAs('preview-screenshots/09-atlas-travel-pack.pdf');
  await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();await page.getByRole('tab',{name:'Client pack',exact:true}).click();
  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Revoke local snapshot'}).click();await expect(page.getByText('Local snapshot revoked. Create a new reviewed version to show it again.')).toBeVisible();
+});
+
+test('PACK-01 the preview is what gets published and a change after review needs a new review',async({page})=>{
+ await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.getByRole('tab',{name:'Destination guide',exact:true}).click();
+ await page.getByLabel('Guide title',{exact:true}).fill('Reviewed harbour walk');
+ await page.getByLabel('Travel recommendation',{exact:true}).fill('Fictional recommendation');
+ await page.getByRole('button',{name:'Add guide entry',exact:true}).click();
+ await page.getByRole('tab',{name:'Client pack',exact:true}).click();
+ const preview=page.getByLabel('Publication preview');
+ await expect(page.getByLabel('I reviewed the selected content and attachments for customer-facing use')).toBeDisabled();
+ await page.getByRole('button',{name:'Show publication preview'}).click();
+ await expect(preview.getByRole('heading',{name:'Reviewed harbour walk',exact:true})).toBeVisible();
+ await expect(preview.getByRole('button',{name:'Download travel pack PDF'})).toHaveCount(0);
+ const approve=page.getByLabel('I reviewed the selected content and attachments for customer-facing use');
+ await approve.check();
+ // A guide edit after review changes the sources: approval is cleared.
+ await page.getByRole('tab',{name:'Destination guide',exact:true}).click();
+ await page.getByLabel('Guide title',{exact:true}).fill('Late unreviewed entry');
+ await page.getByLabel('Travel recommendation',{exact:true}).fill('Not reviewed');
+ await page.getByRole('button',{name:'Add guide entry',exact:true}).click();
+ await page.getByRole('tab',{name:'Client pack',exact:true}).click();
+ await expect(approve).not.toBeChecked();
+ await expect(page.getByRole('button',{name:'Publish local snapshot'})).toBeDisabled();
+ await expect(preview.getByRole('heading',{name:'Late unreviewed entry',exact:true})).toBeVisible();
+ await approve.check();
+ await page.getByRole('button',{name:'Publish local snapshot'}).click();
+ const published=page.getByLabel('Published snapshot');
+ await expect(published.getByRole('heading',{name:'Late unreviewed entry',exact:true})).toBeVisible();
+ await page.reload();await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();await page.getByRole('tab',{name:'Client pack',exact:true}).click();
+ await expect(published.getByRole('heading',{name:'Reviewed harbour walk',exact:true})).toBeVisible();
+ page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Revoke local snapshot'}).click();
+ await expect(page.getByText('Local snapshot revoked. Create a new reviewed version to show it again.')).toBeVisible();
+ await page.reload();await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();await page.getByRole('tab',{name:'Client pack',exact:true}).click();
+ await expect(page.getByText('Local snapshot revoked. Create a new reviewed version to show it again.')).toBeVisible();
 });
