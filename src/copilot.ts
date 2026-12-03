@@ -44,3 +44,19 @@ export async function runCopilot(workspace:Workspace,travel:Travel,request:Copil
  }}]);
  return {status:result.status,answer:result.status==='completed'?result.state.answer:null,trace:result.trace,modelCalls:0};
 }
+
+
+/** Restricted natural-language command grammar. No free-form model interpretation. */
+export function parseCopilotQuestion(question:string,travel:Travel):CopilotRequest{
+ if(typeof question!=='string'||!question.trim()||question.length>300)throw Error('Enter a supported question (maximum 300 characters).');
+ const q=question.trim().replace(/[?¿!¡]+$/g,'').trim().replace(/^¿/,'');
+ const normalized=q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ if(/^(audit suppliers|audit supplier data|auditar proveedores|revisar calidad de proveedores)$/.test(normalized))return {tool:'supplier-audit'};
+ const search=q.match(/^(?:search suppliers(?: for)?|find suppliers(?: for)?|buscar proveedores(?: de)?|buscar proveedor(?: de)?)\s*:\s*(.+)$/i);
+ if(search&&search[1].trim().length<=200)return {tool:'supplier-search',query:search[1].trim()};
+ const summary=q.match(/^(?:summarize trip|trip summary|resumir viaje|resumen del viaje)\s*:\s*(.+)$/i);
+ if(summary){const name=summary[1].trim().toLowerCase();const found=travel.trips.filter(t=>t.destination.toLowerCase()===name||t.id.toLowerCase()===name);if(found.length!==1)throw Error('Choose an exact, unique trip destination or use the structured trip selector.');return {tool:'trip-summary',tripId:found[0].id};}
+ const reminders=normalized.match(/^(?:payment reminders|pagos pendientes)\s*:\s*(\d{4}-\d{2}-\d{2})\s*,\s*(\d{1,3})\s*(?:days|dias)$/);
+ if(reminders){const days=Number(reminders[2]);if(days>365)throw Error('Reminder window must be 0–365 days.');return {tool:'payment-reminders',date:reminders[1],days};}
+ throw Error('Unsupported or ambiguous request. Use a suggested question or choose a structured tool.');
+}
