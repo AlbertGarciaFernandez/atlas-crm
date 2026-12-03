@@ -17,7 +17,7 @@ export function createDetailedProposal(rows:Proposal[],travel:Travel,input:{id:s
  const next=addProposal(rows,travel.trips.map(t=>t.id),{id:input.id,tripId:input.tripId,title:input.title,amount:euros(amount)});
  return next.map(p=>p.id===input.id?{...p,lines,revision:(previous?.revision??(previous?1:0))+1,...(previous?{supersedes:previous.id,offerGroupId:previous.offerGroupId,optionLabel:previous.optionLabel,validUntil:previous.validUntil,inclusions:previous.inclusions,exclusions:previous.exclusions}:{})}:p.id===previous?.id?{...p,supersededBy:input.id}:p);
 }
-export function convertProposal(travel:Travel,rows:Proposal[],workspace:Workspace,input:{id:string;proposalId:string;supplierId:string;reference:string;deposit:string;depositDue:string;balanceDue:string;accepted:boolean;acceptedAt:string;linkedSupplierId?:string}):Travel{
+export function convertProposal(travel:Travel,rows:Proposal[],workspace:Workspace,input:{id:string;proposalId:string;supplierId:string;reference:string;deposit:string;depositDue:string;balanceDue:string;accepted:boolean;acceptedAt:string;linkedSupplierId?:string;balanceInstallmentCount?:number}):Travel{
  const p=rows.find(p=>p.id===input.proposalId),trip=travel.trips.find(t=>t.id===p?.tripId);
  if(!p||!trip||p.status!=='approved'||p.supersededBy||!input.accepted||!Number.isFinite(Date.parse(input.acceptedAt)))throw Error('Current approved proposal and recorded acceptance required.');
  if(travel.bookings.some(b=>b.proposalId===p.id))throw Error('Proposal already converted.');
@@ -29,14 +29,17 @@ export function convertProposal(travel:Travel,rows:Proposal[],workspace:Workspac
  if(travel.bookings.some(b=>b.supplierId===s.id&&b.reference?.toLowerCase()===reference.toLowerCase()))throw Error('Duplicate supplier reference.');
  const depositCents=euroCents(input.deposit);
  if(p.amountCents<=0||depositCents>p.amountCents||!validDate(input.depositDue)||!validDate(input.balanceDue)||input.depositDue>input.balanceDue||input.balanceDue>trip.start)throw Error('Invalid payment schedule; due dates must be ordered and no later than departure.');
+ const plan=buildBalancePlan(p.amountCents-depositCents,input.depositDue,input.balanceDue,input.balanceInstallmentCount??1);
  const next=addBooking(travel,input.id,p.tripId,p.title,euros(p.amountCents),'0');
- return {...next,bookings:next.bookings.map(b=>b.id===input.id?{...b,proposalId:p.id,supplierId:s.id,supplierName:s.name,reference,schedule:{depositCents,depositDue:input.depositDue,balanceDue:input.balanceDue},acceptedAt:input.acceptedAt}:b)};
+ return {...next,bookings:next.bookings.map(b=>b.id===input.id?{...b,proposalId:p.id,supplierId:s.id,supplierName:s.name,reference,schedule:{depositCents,depositDue:input.depositDue,balanceDue:input.balanceDue,...(input.balanceInstallmentCount&&input.balanceInstallmentCount>1?{balanceInstallments:plan}:{})},acceptedAt:input.acceptedAt}:b)};
 }
 export function installments(b:Booking,today:string){
  if(!validDate(today))throw Error('Invalid reference date.');
  if(!b.schedule)return [];
- const s=b.schedule,depositPaid=Math.min(b.paid,s.depositCents);
- return [{label:'Deposit',due:s.depositDue,amount:s.depositCents,paid:depositPaid},{label:'Balance',due:s.balanceDue,amount:b.total-s.depositCents,paid:Math.max(0,b.paid-depositPaid)}].filter(x=>x.amount>0).map(x=>({...x,outstanding:x.amount-x.paid,status:x.paid>=x.amount?'paid':x.due<today?'overdue':'pending'}));
+ const s=b.schedule;
+ const planned=[{label:'Deposit',due:s.depositDue,amount:s.depositCents},...(s.balanceInstallments?s.balanceInstallments.map((r,i)=>({label:'Balance '+(i+1),...r})):[{label:'Balance',due:s.balanceDue,amount:b.total-s.depositCents}])];
+ let remaining=b.paid;
+ return planned.filter(r=>r.amount>0).map(r=>{const paid=Math.min(remaining,r.amount);remaining-=paid;return {...r,paid,outstanding:r.amount-paid,status:paid>=r.amount?'paid':r.due<today?'overdue':'pending'};});
 }
 export function addTraveler(rows:Traveler[],travel:Travel,input:Traveler):Traveler[]{
  if(!input.id||rows.some(r=>r.id===input.id)||!travel.trips.some(t=>t.id===input.tripId)||!['adult','child','infant'].includes(input.type))throw Error('Invalid traveler.');
@@ -50,4 +53,16 @@ export function paymentCalendar(travel:Travel,today:string){
 export function paymentHistory(b:Booking){
  const entries=b.payments??[],logged=entries.reduce((n,p)=>n+p.amount,0);
  return {openingPaid:b.paid-logged,entries};
+}
+
+/** Divide balance into exact cents and spread due dates over the explicit window.
+ *  This is a local proposal schedule, not a supplier-confirmed installment agreement. */
+export function buildBalancePlan(balance:number,depositDue:string,balanceDue:string,count:number){
+ if(!Number.isSafeInteger(balance)||balance<0||!validDate(depositDue)||!validDate(balanceDue)||depositDue>balanceDue||![1,2,4,6,12].includes(count))throw Error('Invalid installment plan.');
+ if(balance===0)return [];
+ const span=Math.round((Date.parse(balanceDue)-Date.parse(depositDue))/86400000);
+ if(count>1&&span<count)throw Error('Choose a longer window or fewer installments.');
+ if(balance<count)throw Error('Too little balance for this installment count.');
+ const base=Math.floor(balance/count),extra=balance%count;
+ return Array.from({length:count},(_,i)=>({amount:base+(i<extra?1:0),due:new Date(Date.parse(depositDue)+Math.floor(span*(i+1)/count)*86400000).toISOString().slice(0,10)}));
 }
