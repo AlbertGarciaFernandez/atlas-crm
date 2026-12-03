@@ -20,9 +20,9 @@ export function renderTravel(view,page,workspace,change,refresh,say){
  bind('trip',(s,g)=>addTrip(s,crypto.randomUUID(),g('customer'),g('destination'),g('start'),g('end')));
  bind('item',(s,g)=>addItem(s,crypto.randomUUID(),g('trip'),g('date'),g('title')));
  }else if(page==='bookings'){
- view.innerHTML='<h1>Bookings & payments</h1>'+intro+panel('Record example booking',form('booking',tripSelect()+field('title','Description')+field('total','Total EUR')+field('paid','Paid EUR','text','0'),'Add booking'))+panel('Booking register',table(['Description','Trip','Total','Paid','Outstanding'],t.bookings.map(b=>[b.title,t.trips.find(x=>x.id===b.tripId)?.destination,euro(b.total),euro(b.paid),euro(b.total-b.paid)])))+panel('Record simulated payment',form('payment',select('booking','Booking',t.bookings.filter(b=>b.paid<b.total),r=>r.title)+field('amount','Amount EUR'),'Record payment'));
+ view.innerHTML='<h1>Bookings & payments</h1>'+intro+panel('Record example booking',form('booking',tripSelect()+field('title','Description')+field('total','Total EUR')+field('paid','Paid EUR','text','0'),'Add booking'))+panel('Booking register',table(['Description','Trip','Total','Paid','Outstanding'],t.bookings.map(b=>[b.title,t.trips.find(x=>x.id===b.tripId)?.destination,euro(b.total),euro(b.paid),euro(b.total-b.paid)])))+panel('Record simulated payment',form('payment',select('booking','Booking',t.bookings.filter(b=>b.paid<b.total),r=>r.title)+field('amount','Amount EUR')+field('receipt','Receipt reference'),'Record payment'));
  bind('booking',(s,g)=>addBooking(s,crypto.randomUUID(),g('trip'),g('title'),g('total'),g('paid')));
- bind('payment',(s,g)=>recordPayment(s,g('booking'),g('amount')));
+ bind('payment',(s,g)=>recordPayment(s,g('booking'),g('amount'),new Date().toISOString(),g('receipt')));
  }else if(page==='portal'){
  view.innerHTML='<h1>Traveler portal preview</h1><p class="muted">Read-only local preview, not a secured or shareable traveler link.</p>'+panel('Choose a demo trip',select('portalTrip','Trip',t.trips,tripName)+'<div id="portalDetails"></div>');
  const input=view.querySelector('[name=portalTrip]'),out=view.querySelector('#portalDetails');

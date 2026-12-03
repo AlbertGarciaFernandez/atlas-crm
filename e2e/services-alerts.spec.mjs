@@ -178,3 +178,72 @@ test('an external service update refreshes saved fields without remounting an ed
   await expect(persisted(service, 'confirmed')).toBeVisible();
   await expect(reference).toHaveValue('DRAFT-003');
 });
+
+test('OPS-01 hotel details, superseded evidence and a reasoned cancellation survive reload', async ({page}) => {
+  await page.goto('/');
+  await openReservations(page);
+  const title = 'Demo family hotel';
+  await page.getByLabel('Service type', {exact:true}).selectOption('hotel');
+  const date = page.getByLabel('Service date', {exact:true});
+  const start = await date.getAttribute('min'), end = await date.getAttribute('max');
+  await page.getByLabel('Check-in', {exact:true}).fill(start);
+  await page.getByLabel('Check-out', {exact:true}).fill(end);
+  await page.getByLabel('Room', {exact:true}).fill('Family room');
+  const service = await addService(page, title);
+  await expect(service.getByText(`Hotel: ${start} → ${end} · Family room`)).toBeVisible();
+
+  const status = service.getByRole('combobox', {name:'Service status', exact:true});
+  const reference = service.getByLabel('Service confirmation', {exact:true});
+  await status.selectOption('reserved');
+  await save(service).click();
+  await expect(persisted(service, 'reserved')).toBeVisible();
+  await reference.fill('DEMO-HOTEL-1');
+  await status.selectOption('confirmed');
+  await save(service).click();
+  await expect(persisted(service, 'confirmed')).toBeVisible();
+
+  // Stand-in for a reviewed document: attach evidence for the current reference.
+  await page.evaluate(title => new Promise((resolve, reject) => {
+    const open = indexedDB.open('atlas-crm-demo-v1');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result, tx = db.transaction('workspace', 'readwrite'), store = tx.objectStore('workspace');
+      const read = store.get('current');
+      read.onsuccess = () => {
+        const s = read.result.services.find(s => s.title === title);
+        s.confirmationEvidence = {reviewedAt:'2026-01-01T00:00:00Z', reference:'DEMO-HOTEL-1', lines:[{line:1, excerpt:'Reference: DEMO-HOTEL-1'}]};
+        store.put(read.result, 'current');
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  }), title);
+  await page.reload();
+  await openReservations(page);
+  await expect(service.getByText('Reviewed confirmation evidence')).toBeVisible();
+
+  await reference.fill('DEMO-HOTEL-2');
+  await save(service).click();
+  await expect(service.getByRole('note')).toContainText('Review a new confirmation document');
+  await expect(service.getByText('Reviewed confirmation evidence')).toHaveCount(0);
+  await openAlerts(page);
+  await expect(page.getByText(`Review confirmation for ${title}`, {exact:true})).toBeVisible();
+  await page.getByRole('button', {name:'Trips & itineraries', exact:true}).click();
+  await page.getByRole('tab', {name:'Reservations & payments', exact:true}).click();
+
+  await status.selectOption('cancelled');
+  await save(service).click();
+  await expect(service.getByRole('alert')).toHaveText('Record why the service is cancelled.');
+  await expect(persisted(service, 'confirmed')).toBeVisible();
+  await service.getByLabel('Change reason', {exact:true}).fill('Family moved to another hotel');
+  await save(service).click();
+  await expect(persisted(service, 'cancelled')).toBeVisible();
+
+  await page.reload();
+  await openReservations(page);
+  await expect(service.getByText(/Cancellation reason: Family moved to another hotel\. No refund was simulated/)).toBeVisible();
+  await service.getByText('Change history (4)').click();
+  await expect(service.getByText(/confirmed → confirmed · previous reference DEMO-HOTEL-1 · earlier reviewed evidence kept as history/)).toBeVisible();
+  await openAlerts(page);
+  await expect(page.getByText(`Review confirmation for ${title}`, {exact:true})).toHaveCount(0);
+});
