@@ -1,8 +1,9 @@
 import type {Workspace} from '../src/demo-model.ts';
 import {seedWorkspace} from '../src/demo-model.ts';
 import {seedTravel,type Travel} from '../src/travel.ts';
+import type {Rule,RuleRun,applyCommercial} from '../src/commercial.ts';
 import type {Proposal} from '../src/documents.ts';
-export type AppWorkspace=Workspace & {travel?:Travel;proposals?:Proposal[]};
+export type AppWorkspace=Workspace & {travel?:Travel;proposals?:Proposal[]; commercialLinks?:ReturnType<typeof applyCommercial>['commercialLinks'];rules?:Rule[];ruleHistory?:RuleRun[]};
 export function initialWorkspace():AppWorkspace{return {...seedWorkspace(),travel:seedTravel()};}
 export function normalizeWorkspace(raw:unknown):AppWorkspace{
  if(raw===null||raw===undefined)return initialWorkspace();
