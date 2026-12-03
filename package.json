@@ -3,12 +3,27 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.react.json",
     "audit:catalog": "node --experimental-strip-types scripts/audit-catalog.mjs",
-    "inventory:atlas": "node scripts/inventory-atlas.mjs"
+    "inventory:atlas": "node scripts/inventory-atlas.mjs",
+    "build": "node scripts/build-demo.mjs && node scripts/build-react.mjs",
+    "test:e2e": "playwright test",
+    "ai:demo": "node --experimental-strip-types scripts/ai-route.mjs"
   },
-  "devDependencies": { "typescript": "5.9.3" }
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@playwright/test": "1.56.1",
+    "esbuild": "0.28.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.2.7"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
 }

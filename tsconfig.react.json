@@ -1,0 +1,1 @@
+{"extends":"./tsconfig.json","compilerOptions":{"module":"ESNext","moduleResolution":"Bundler","jsx":"react-jsx","noEmit":true,"allowImportingTsExtensions":true},"include":["src/**/*.ts","react-ui/**/*.tsx","react-ui/**/*.ts","demo/store.d.mts"]}

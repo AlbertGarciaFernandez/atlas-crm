@@ -1,0 +1,3 @@
+# Journey planner and traveler experience
+
+Trip-scoped day-by-day timeline, journey selector, date range and duration, editable planned activities, booking totals, paid amounts and outstanding balances. Edits and removal validate the selected trip and dates in the shared TypeScript core. The portal uses the same timeline without edit actions or customer profile, and offers browser printing with print styles. It is not authenticated, shareable, or connected to reservations. Days without activities are intentionally omitted rather than invented. Existing IndexedDB state is retained. No external images, services or AI dependencies. Browser printing output has not been separately validated as a PDF artifact.

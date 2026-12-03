@@ -17,7 +17,7 @@ npm run audit:catalog -- /path/to/authorized/catalog-staging.json
 
 The initial core validates supplier research, reports data quality, projects explicitly approved public fields, calculates commissions with integer minor units and runs deterministic workflows with step-level traces. No database or AI key is required.
 
-This is a business-core starter, not a deployed CRM or a complete extraction of the production application. See [the implementation plan](docs/IMPLEMENTATION_PLAN.md).
+The core now includes a local-first browser preview. Run `npm run build` and `python3 -m http.server 8080 --directory dist`, then open `http://localhost:8080`. See [local demo details](docs/LOCAL_DEMO.md). The primary interface is React; the legacy UI is available at /legacy.html. Four fictional travel scenarios are loaded in a fresh or reset workspace. This is not a deployed CRM or a complete extraction of the production application. See [the implementation plan](docs/IMPLEMENTATION_PLAN.md).
 
 Keep private datasets and credentials outside the public repository. The public demo will use approved real supplier research and synthetic travelers and bookings. No real messaging, bookings, payments or production connection will be enabled.
 
@@ -26,3 +26,7 @@ Keep private datasets and credentials outside the public repository. The public 
 TypeScript engines → repository contracts → browser-local demo persistence or authenticated production persistence. Optional AI assists with unstructured inputs; calculations, validation and workflow rules remain deterministic.
 
 The initial money model assumes two-decimal currencies; use EUR for the initial demo. Production commission precedence and RPC parity remain to be tested. The workflow runner does not implement sandboxing, transactions, scheduling or persistence.
+
+## Portfolio preview
+
+The React showcase includes supplier research, customers, a validated sales pipeline, journeys and itinerary editing, booking balances, internal proposals, commercial comparison, data audits, visual reminder rules, and a read-only Copilot. Business metrics separate illustrative quotes and opportunities from booked value and collections. The static release requires no API key or database server. For screenshots and a compiled ZIP, open a successful GitHub Actions run. The optional server-only model adapter is documented in [AI_PROVIDER.md](docs/AI_PROVIDER.md); it is not enabled in the browser demo.

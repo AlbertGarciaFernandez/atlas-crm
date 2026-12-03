@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {inspectDocument,reviewedActivity,addProposal,approveProposal,proposalText} from '../src/documents.ts';
+const sample='Example voucher\nActivity: Park day\nDate: 2027-04-04\nTotal EUR: 120.50';
+test('extracts literal fields with line evidence',()=>{const r=inspectDocument(sample);assert.equal(r.title.value,'Park day');assert.equal(r.date.evidence[0].line,3);assert.equal(r.amount.value,'120.50');});
+test('unknown, invalid and conflicting values stay null',()=>{const r=inspectDocument('Date: 2027-02-30\nTotal EUR: 10\nTotal EUR: 20');assert.equal(r.date.issue,'invalid');assert.equal(r.amount.issue,'conflict');assert.equal(r.amount.value,null);assert.equal(r.title.issue,'missing');});
+test('requires human approval and matching evidence',()=>{assert.throws(()=>reviewedActivity(sample,{title:'Park day',date:'2027-04-04',approved:false}));assert.throws(()=>reviewedActivity(sample,{title:'Invented',date:'2027-04-04',approved:true}));assert.deepEqual(reviewedActivity(sample,{title:'Park day',date:'2027-04-04',approved:true}),{title:'Park day',date:'2027-04-04'});});
+test('supports Spanish labels and bounds inputs',()=>{assert.equal(inspectDocument('Actividad: Museo\nFecha: 2027-04-05').title.value,'Museo');assert.throws(()=>inspectDocument('x'.repeat(20001)));});
+test('proposal uses exact cents, linked trip and approval gate',()=>{const p=addProposal([],['t1'],{id:'p1',tripId:'t1',title:'Package',amount:'120.05'});assert.equal(p[0].amountCents,12005);assert.throws(()=>proposalText(p[0],'Orlando'));const a=approveProposal(p,'p1');assert.match(proposalText(a[0],'Orlando'),/EUR 120\.05/);assert.equal(p[0].status,'draft');assert.throws(()=>approveProposal(a,'p1'));assert.throws(()=>addProposal([],[],{id:'p1',tripId:'t1',title:'Package',amount:'1'}));});

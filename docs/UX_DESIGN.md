@@ -1,0 +1,5 @@
+# Atlas CRM visual and interaction design
+
+A travel operations SaaS workspace, not a consumer booking site. Navy/teal palette, local SVG icons, self-hosted system typography, subtle cards and a stronger dashboard hierarchy. Navigation groups, mobile collapsible navigation, quick module search (click or Ctrl/Cmd+K), 20-row supplier pagination, category filter, clear filters and native accessible supplier dialogs. The dashboard and financial summaries reflect current local data, not static screenshots. Existing business engines and IndexedDB remain unchanged. No new dependencies, remote assets, network calls or production data. Focus styles and reduced-motion preferences included. Browser checks cover search, modal dismissal, supplier pagination and the mobile menu. These checks do not constitute a complete WCAG audit.
+
+Added local light/dark theme preference, a five-step reminder workflow visualization and rule editing. The diagram reflects an actual configured rule, not an arbitrary node editor. Existing execution logic is unchanged. Print uses a light theme.

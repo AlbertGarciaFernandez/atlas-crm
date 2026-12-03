@@ -7,3 +7,10 @@ legacy-review/
 coverage/
 .next/
 *.local.json
+dist/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+preview-screenshots/
