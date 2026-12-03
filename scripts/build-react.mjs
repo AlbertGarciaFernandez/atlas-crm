@@ -2,6 +2,8 @@ import {build} from 'esbuild';
 import {mkdirSync,cpSync,readFileSync,writeFileSync} from 'node:fs';
 mkdirSync('dist/react',{recursive:true});
 await build({entryPoints:['react-ui/main.tsx'],bundle:true,minify:true,format:'esm',target:'es2022',jsx:'automatic',outfile:'dist/react/app.js',define:{'process.env.NODE_ENV':'"production"'}});
+cpSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','dist/react/pdf.worker.mjs');
+cpSync('node_modules/pdfjs-dist/LICENSE','dist/react/PDFJS-LICENSE');
 cpSync('react-ui/index.html','dist/react/index.html');
 cpSync('dist/index.html','dist/legacy.html');
 const html=readFileSync('react-ui/index.html','utf8').replace('href="./app.css"','href="./react/app.css"').replace('src="./app.js"','src="./react/app.js"');
