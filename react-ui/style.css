@@ -45,3 +45,5 @@ textarea{width:100%;display:block;min-width:0;font:inherit;border:1px solid #b7c
 .quote-line{display:block;color:var(--muted);font-size:12px;margin:4px 0}.reservation-record{padding:14px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}.reservation-record h3{margin:0}.quote-preview{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.reservation-record .table-scroll{margin-bottom:8px}
 
 .offer-line{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,.65fr) minmax(0,1fr);gap:8px;margin:10px 0}.offer-line input{width:100%;min-width:0}.offer-line button{grid-column:1/-1;justify-self:start}@media(max-width:650px){.offer-line{grid-template-columns:1fr}}
+
+.archive-form{display:grid;gap:8px}.file-shortcuts{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 18px}.file-shortcuts button{font-size:12px;padding:7px 10px}.panel h2{scroll-margin-top:16px}

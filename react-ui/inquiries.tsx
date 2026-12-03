@@ -1,5 +1,5 @@
 import {useState,type FormEvent} from 'react';
-import {createLead,createTripFromInquiry,seedLeads,travelTypes,type InquiryBrief,type Lead} from '../src/sales.ts';
+import {isArchived,createLead,createTripFromInquiry,seedLeads,travelTypes,type InquiryBrief,type Lead} from '../src/sales.ts';
 import {travelOf,type AppWorkspace} from './workspace.ts';
 const labels:Record<InquiryBrief['type'],string>={cruise:'Cruise','theme-parks':'Theme parks','tailor-made':'Tailor-made travel',accommodation:'Accommodation',other:'Other'};
 type Props={state:AppWorkspace;change:(fn:(s:AppWorkspace)=>AppWorkspace)=>Promise<boolean>;customerId?:string;openTrip:(id:string)=>void};
@@ -12,5 +12,5 @@ export function InquiryForm({state,change,customerId}:Props){
 }
 export function InquiryActions({lead,state,change,openTrip}:Props&{lead:Lead}){
  const [busy,setBusy]=useState(false),b=lead.brief;
- return <div className="inquiry-context">{b&&<small>{labels[b.type]} · {b.start} to {b.end} · {b.adults} adult(s), {b.children} child(ren){b.departure?' · From '+b.departure:''}{b.preferences?' · '+b.preferences:''}</small>}{lead.tripId?<button className="secondary" onClick={()=>openTrip(lead.tripId!)}>Open inquiry trip</button>:b&&['new','qualified'].includes(lead.stage)&&<button disabled={busy} className="secondary" onClick={async()=>{setBusy(true);const id=crypto.randomUUID();try{if(await change(s=>({...s,...createTripFromInquiry(s.leads??seedLeads(travelOf(s)),travelOf(s),lead.id,id)})))openTrip(id);}finally{setBusy(false);}}}>Create trip from inquiry</button>}</div>;
+ return <div className="inquiry-context">{b&&<small>{labels[b.type]} · {b.start} to {b.end} · {b.adults} adult(s), {b.children} child(ren){b.departure?' · From '+b.departure:''}{b.preferences?' · '+b.preferences:''}</small>}{lead.tripId?<button className="secondary" onClick={()=>openTrip(lead.tripId!)}>Open inquiry trip</button>:b&&!isArchived(lead)&&['new','qualified'].includes(lead.stage)&&<button disabled={busy} className="secondary" onClick={async()=>{setBusy(true);const id=crypto.randomUUID();try{if(await change(s=>({...s,...createTripFromInquiry(s.leads??seedLeads(travelOf(s)),travelOf(s),lead.id,id)})))openTrip(id);}finally{setBusy(false);}}}>Create trip from inquiry</button>}</div>;
 }

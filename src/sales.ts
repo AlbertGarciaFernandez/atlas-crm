@@ -5,7 +5,7 @@ export const stages=['new','qualified','proposal','won','lost'] as const;
 export type Stage=typeof stages[number];
 export const travelTypes=['cruise','theme-parks','tailor-made','accommodation','other'] as const;
 export type InquiryBrief={type:typeof travelTypes[number];start:string;end:string;adults:number;children:number;departure:string;preferences:string};
-export type Lead={brief?:InquiryBrief;id:string;customerId:string;destination:string;budgetCents:number;stage:Stage;tripId:string|null;proposalId:string|null};
+export type Lead={archive?:{reason:string;tags:string[];at:string;reviewDate:string|null;previousStage:Stage;restoredAt?:string};brief?:InquiryBrief;id:string;customerId:string;destination:string;budgetCents:number;stage:Stage;tripId:string|null;proposalId:string|null};
 export type SalesContext={travel:Travel;proposals:Proposal[]};
 const transitions:Record<Stage,Stage[]>={new:['qualified','lost'],qualified:['proposal','lost'],proposal:['qualified','won','lost'],won:[],lost:['qualified']};
 function lead(rows:Lead[],id:string){const r=rows.find(x=>x.id===id);if(!r)throw Error('Lead not found.');return r;}
@@ -18,12 +18,12 @@ export function createLead(rows:Lead[],ctx:SalesContext,input:{id:string;custome
 }
 export function attachProposal(rows:Lead[],ctx:SalesContext,id:string,proposalId:string):Lead[]{
  const l=lead(rows,id),p=ctx.proposals.find(x=>x.id===proposalId),t=ctx.travel.trips.find(x=>x.id===p?.tripId);
- if(!['qualified','proposal'].includes(l.stage)||!p||p.supersededBy||!t||t.customerId!==l.customerId||(l.tripId!==null&&l.tripId!==t.id)||rows.some(x=>x.id!==id&&x.proposalId===proposalId))throw Error('Proposal must belong to this customer and be unused.');
+ if(isArchived(l)||!['qualified','proposal'].includes(l.stage)||!p||p.supersededBy||!t||t.customerId!==l.customerId||(l.tripId!==null&&l.tripId!==t.id)||rows.some(x=>x.id!==id&&x.proposalId===proposalId))throw Error('Proposal must belong to this customer and be unused.');
  return rows.map(x=>x.id===id?{...x,proposalId:p.id,tripId:t.id}:x);
 }
 export function moveLead(rows:Lead[],ctx:SalesContext,id:string,to:Stage):Lead[]{
  const l=lead(rows,id);
- if(!transitions[l.stage].includes(to))throw Error('Invalid stage transition.');
+ if(isArchived(l)||!transitions[l.stage].includes(to))throw Error('Invalid stage transition.');
  const p=ctx.proposals.find(x=>x.id===l.proposalId),t=ctx.travel.trips.find(x=>x.id===l.tripId);
  if(to==='proposal'||to==='won'){
   if(!p||p.supersededBy||!t||p.tripId!==t.id||t.customerId!==l.customerId)throw Error('Attach a matching proposal before advancing.');
@@ -39,14 +39,14 @@ export function seedLeads(travel:Travel):Lead[]{
 }
 export function businessMetrics(travel:Travel,leads:Lead[],proposals:Proposal[],links:{netCents:string|null;proposalId:string}[]){
  const total=travel.bookings.reduce((n,b)=>n+b.total,0),paid=travel.bookings.reduce((n,b)=>n+b.paid,0);
- const open=leads.filter(l=>!['won','lost'].includes(l.stage));
+ const open=leads.filter(l=>!['won','lost'].includes(l.stage)&&!isArchived(l));
  const seen=new Set<string>();let estimated=0n,unknown=0;
  for(const link of links){if(seen.has(link.proposalId)||!proposals.some(p=>p.id===link.proposalId&&!p.supersededBy))continue;seen.add(link.proposalId);
   if(link.netCents===null){unknown++;continue;}
   if(!/^\d+$/.test(link.netCents)){unknown++;continue;}
   estimated+=BigInt(link.netCents);
  }
- return {bookingValue:total,paid,outstanding:total-paid,openBudget:open.reduce((n,l)=>n+l.budgetCents,0),openCount:open.length,won:leads.filter(l=>l.stage==='won').length,lost:leads.filter(l=>l.stage==='lost').length,proposalValue:currentProposalValue(proposals,travel),estimatedCommission:estimated.toString(),unknownCommission:unknown,stageCounts:stages.map(stage=>({stage,count:leads.filter(l=>l.stage===stage).length}))};
+ return {bookingValue:total,paid,outstanding:total-paid,openBudget:open.reduce((n,l)=>n+l.budgetCents,0),openCount:open.length,won:leads.filter(l=>l.stage==='won').length,lost:leads.filter(l=>l.stage==='lost').length,proposalValue:currentProposalValue(proposals,travel),estimatedCommission:estimated.toString(),unknownCommission:unknown,stageCounts:stages.map(stage=>({stage,count:leads.filter(l=>l.stage===stage&&!isArchived(l)).length}))};
 }
 
 function validateBrief(b:InquiryBrief):InquiryBrief{
@@ -56,20 +56,20 @@ function validateBrief(b:InquiryBrief):InquiryBrief{
 }
 export function createTripFromInquiry(rows:Lead[],travel:Travel,leadId:string,tripId:string){
  const l=lead(rows,leadId);
- if(l.tripId||!l.brief||!['new','qualified'].includes(l.stage))throw Error('An unlinked open inquiry with travel dates is required.');
+ if(isArchived(l)||l.tripId||!l.brief||!['new','qualified'].includes(l.stage))throw Error('An unlinked open inquiry with travel dates is required.');
  const brief=validateBrief(l.brief);
  const next=addTrip(travel,tripId,l.customerId,l.destination,brief.start,brief.end);
  return {travel:next,leads:rows.map(x=>x.id===l.id?{...x,stage:'qualified' as const,tripId}:x)};
 }
 export function linkNewDraft(rows:Lead[],ctx:SalesContext,tripId:string,proposalId:string,previousId?:string):Lead[]{
- const candidates=rows.filter(l=>l.tripId===tripId&&['qualified','proposal'].includes(l.stage)&&(l.proposalId===null||previousId&&l.proposalId===previousId));
+ const candidates=rows.filter(l=>!isArchived(l)&&l.tripId===tripId&&['qualified','proposal'].includes(l.stage)&&(l.proposalId===null||previousId&&l.proposalId===previousId));
  if(candidates.length!==1)return rows;
  const l=candidates[0],linked=attachProposal(rows,ctx,l.id,proposalId);
  return l.stage==='qualified'?moveLead(linked,ctx,l.id,'proposal'):linked;
 }
 
 export function markRecordedBooking(rows:Lead[],ctx:SalesContext,proposalId:string):Lead[]{
- const candidates=rows.filter(l=>l.proposalId===proposalId&&l.stage==='proposal');
+ const candidates=rows.filter(l=>!isArchived(l)&&l.proposalId===proposalId&&l.stage==='proposal');
  if(candidates.length!==1||!ctx.travel.bookings.some(b=>b.proposalId===proposalId))return rows;
  return moveLead(rows,ctx,candidates[0].id,'won');
 }
@@ -83,4 +83,16 @@ export function currentProposalValue(proposals:Proposal[],travel:Travel){
   groups.set(p.offerGroupId,booked?booked.amountCents:Math.max(groups.get(p.offerGroupId)??0,p.amountCents));
  }
  return standalone+[...groups.values()].reduce((a,b)=>a+b,0);
+}
+
+export function isArchived(l:Lead){return !!l.archive&&!l.archive.restoredAt;}
+export function archiveLead(rows:Lead[],id:string,input:{reason:string;tags:string[];reviewDate:string|null;at:string}):Lead[]{
+ const l=lead(rows,id),reason=input.reason.trim(),tags=[...new Set(input.tags.map(t=>t.trim()).filter(Boolean))];
+ if(isArchived(l)||l.stage==='won'||!reason||reason.length>500||tags.length>10||tags.some(t=>t.length>50)||!Number.isFinite(Date.parse(input.at)))throw Error('Invalid archive request.');
+ if(input.reviewDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(input.reviewDate)||!Number.isFinite(Date.parse(input.reviewDate))||new Date(input.reviewDate).toISOString().slice(0,10)!==input.reviewDate))throw Error('Invalid review date.');
+ return rows.map(x=>x.id===id?{...x,archive:{reason,tags,at:input.at,reviewDate:input.reviewDate,previousStage:x.stage}}:x);
+}
+export function restoreLead(rows:Lead[],id:string,at:string):Lead[]{
+ const l=lead(rows,id);if(!isArchived(l)||!Number.isFinite(Date.parse(at)))throw Error('Archived inquiry not found.');
+ return rows.map(x=>x.id===id?{...x,archive:{...x.archive!,restoredAt:at}}:x);
 }
