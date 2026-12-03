@@ -67,3 +67,4 @@ tr[data-route-source]:focus{outline-offset:-2px}
 .product-checks{display:flex;flex-wrap:wrap;gap:12px}.product-checks label{min-width:110px}
 .candidate-context{list-style:none;padding:0;display:grid;gap:.5rem}
 .candidate-context li{display:grid;gap:.15rem;padding:.5rem .75rem;border:1px solid var(--line,#ddd);border-radius:8px}
+.pre-wrap{white-space:pre-wrap}

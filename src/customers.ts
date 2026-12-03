@@ -3,7 +3,8 @@ import type {Proposal} from './documents.ts';
 import type {Lead} from './sales.ts';
 
 export type CustomerProfile={tags?:string[];firstName:string;lastName:string;email:string;phone:string;country:string;language:string;newsletterConsent:boolean;status:'active'|'archived';notes:string;preferences:string;origin:string};
-export type Communication={id:string;customerId:string;channel:'email'|'whatsapp'|'phone'|'note';summary:string;at:string};
+/** state absent = recorded (older entries). There is never a delivered state: nothing is sent from here. */
+export type Communication={id:string;customerId:string;channel:'email'|'whatsapp'|'phone'|'note';summary:string;at:string;tripId?:string;subject?:string;requestedBy?:string;state?:'prepared'|'opened'|'recorded';recipient?:string;openedAt?:string;recordedAt?:string};
 const clean=(v:string,max:number)=>{if(typeof v!=='string'||v.trim().length>max)throw Error('Invalid profile field.');return v.trim();};
 export function profileOf(c:Customer):CustomerProfile{
  return c.profile??{firstName:c.name,lastName:'',email:'',phone:'',country:'',language:'es',newsletterConsent:false,status:'active',notes:'',preferences:'',origin:''};
