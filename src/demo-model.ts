@@ -1,9 +1,10 @@
+import type {RateScope} from './rate-rules.ts';
 import {publicResearchNames} from './public-research.ts';
 import { validateCatalog, auditCatalog, type Registration } from './catalog.ts';
 import { calculateCommission } from './pricing.ts';
 import { runWorkflow } from './workflow.ts';
 
-export type SupplierRate = {id:string;brand:string|null;product:string;gross:number|null;min:number|null;max:number|null;status:string;sources:string[];context:string;base:string;paymentTerms:string;checkedAt:string;splitApplies:boolean|null};
+export type SupplierRate = {scope?:RateScope;id:string;brand:string|null;product:string;gross:number|null;min:number|null;max:number|null;status:string;sources:string[];context:string;base:string;paymentTerms:string;checkedAt:string;splitApplies:boolean|null};
 export type SupplierResearch = {description:string;products:string[];specialties:string[];destinations:string[];markets:string[];directoryMarkets:string[];website:string;agentPortal:string;registrationUrl:string;requirements:string[];eligibilityNotes:string;benefits:string[];training:string[];advantages:string[];disadvantages:string[];checkedAt:string;confidence:string;sources:{id:string;title:string;url:string;type:string;checkedAt:string}[]};
 export type SupplierDetails = { categoryNames?:string[]; rates?:SupplierRate[]; research?:SupplierResearch; brands:string[]; sourceIds:string[]; pendingFields:string[]; euEligibility:boolean|null; priority:string|null; commissionRows:number; unknownCommissionRows:number };
 export type Supplier = { details?:SupplierDetails; id:string; name:string; category:string; registration:Registration; eligibility:boolean|null; score:number|null; kind:'supplier'|'resource'; origin:'public-name'|'local-research'|'example' };

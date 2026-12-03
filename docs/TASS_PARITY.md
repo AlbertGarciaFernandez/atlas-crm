@@ -35,3 +35,6 @@ Alternative revisions can update validity, inclusions and exclusions without mut
 
 ## Workspace UX
 Travel files and customer profiles use keyboard-accessible contextual tabs. Forms stay mounted while switching tabs within the same record; switching record resets unsaved form state. Payments and services share the reservation tab, quote conversion remains in Quotes. Existing persisted data is unchanged.
+
+## Structured commercial intelligence
+Explicit confirmed local rate rules can be scoped to market, exact brand/product, booking and travel dates, base and retained share, with exception/promotion precedence. Equal-priority ties fail closed. Imported narrative rates remain manual selections; no automatic inference of applicability. Renewal queue and supplier-linked recorded performance included. Rule application requires an explicit click and quote review; no live inventory or automatic booking.

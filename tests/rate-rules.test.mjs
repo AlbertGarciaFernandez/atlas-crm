@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {seedWorkspace} from '../src/demo-model.ts';import {addLocalAgreement} from '../src/supplier-agreements.ts';import {setRateScope,suggestRate,renewalQueue} from '../src/rate-rules.ts';
+const scope={market:'ES',brand:'Example',product:'Cruise',bookFrom:'2026-01-01',bookUntil:'2026-12-31',travelFrom:'2027-01-01',travelUntil:'2027-12-31',priority:'standard',share:'80',base:'manual'};
+const agreement={brand:'Example',product:'Cruise',gross:'17',base:'Fare',paymentTerms:'After travel',checkedAt:'2026-12-03',reference:'Example contract',context:'ES',status:'confirmed'};
+const add=(w,id,priority)=>setRateScope(addLocalAgreement(w,'public-0',{...agreement,id}),'public-0',id,{...scope,priority});
+const ctx={market:'ES',brand:'Example',product:'Cruise',bookingDate:'2026-12-03',travelDate:'2027-05-01'};
+test('exact valid scope selects exception before standard and ambiguity fails closed',()=>{let w=add(seedWorkspace(),'local-a','standard');w=add(w,'local-b','exception');assert.equal(suggestRate(w.suppliers[0],ctx).rate.id,'local-b');assert.equal(suggestRate(w.suppliers[0],{...ctx,market:'NL'}).status,'no-match');w=add(w,'local-c','exception');assert.equal(suggestRate(w.suppliers[0],ctx).status,'ambiguous');assert.equal(renewalQueue(w,'2026-12-03').length,3);});
+test('existing scoped rates cannot be silently edited',()=>{const w=add(seedWorkspace(),'local-a','standard');assert.throws(()=>setRateScope(w,'public-0','local-a',scope));});
