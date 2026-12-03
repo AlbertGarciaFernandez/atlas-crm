@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+test('commission confirmation and receipt remain separate from customer payment',async({page})=>{
+ await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.getByLabel('Quote title',{exact:true}).fill('Commission example');
+ await page.getByLabel('Service 1',{exact:true}).fill('Hotel');
+ await page.getByLabel('Unit EUR 1',{exact:true}).fill('1000');
+ await page.getByRole('button',{name:'Save itemized quote'}).click();
+ const quote=page.getByRole('row').filter({hasText:'Commission example'}).filter({has:page.getByRole('button',{name:'Approve quote'})});
+ page.once('dialog',d=>d.accept());await quote.getByRole('button',{name:'Approve quote'}).click();
+ await page.getByRole('row').filter({hasText:'Commission example'}).getByRole('button',{name:'Review & convert'}).click();
+ await page.getByLabel('Booking supplier',{exact:true}).selectOption('public-0');
+ await page.getByLabel('Supplier confirmation reference').fill('COMMISSION-EXAMPLE');
+ await page.getByLabel('Deposit EUR',{exact:true}).fill('100');
+ await page.getByLabel('Deposit due',{exact:true}).fill('2027-01-01');
+ await page.getByLabel('Balance due',{exact:true}).fill('2027-03-01');
+ await page.getByLabel('I recorded customer acceptance and a simulated supplier confirmation').check();
+ await page.getByRole('button',{name:'Record booking from quote'}).click();
+ await page.getByRole('button',{name:'Commission ledger',exact:true}).click();
+ const row=page.getByRole('row').filter({hasText:'Commission example'});
+ await row.getByRole('button',{name:'Review commission'}).click();
+ await page.getByLabel('Confirmed net EUR').fill('120');await page.getByLabel('Supplier evidence reference').fill('Example statement');await page.getByRole('button',{name:'Record confirmed commission'}).click();
+ await page.getByLabel('Commission receipt EUR').fill('50');await page.getByLabel('Commission receipt reference').fill('EXAMPLE-RECEIPT');await page.getByRole('button',{name:'Record commission receipt'}).click();
+ await expect(row.getByRole('cell',{name:'€70.00',exact:true})).toBeVisible();
+ await expect(page.getByText(/EXAMPLE-RECEIPT/)).toBeVisible();
+});

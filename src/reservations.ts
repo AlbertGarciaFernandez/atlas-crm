@@ -6,7 +6,7 @@ export type Traveler={id:string;tripId:string;firstName:string;lastName:string;t
 const text=(v:string,max=180)=>{const s=v.trim();if(!s||s.length>max)throw Error('Required text is missing or too long.');return s;};
 const validDate=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
 const euros=(c:number)=>(c/100).toFixed(2);
-export function createDetailedProposal(rows:Proposal[],travel:Travel,input:{id:string;tripId:string;title:string;lines:LineInput[];previousId?:string}):Proposal[]{
+export function createDetailedProposal(rows:Proposal[],travel:Travel,input:{id:string;tripId:string;title:string;lines:LineInput[];previousId?:string;validUntil?:string;inclusions?:string;exclusions?:string}):Proposal[]{
  if(!input.lines.length||input.lines.length>50)throw Error('Add 1–50 proposal lines.');
  const ids=new Set<string>();
  const lines:ProposalLine[]=input.lines.map(l=>{if(!l.id||ids.has(l.id)||!Number.isInteger(l.quantity)||l.quantity<1||l.quantity>999)throw Error('Invalid line quantity or ID.');ids.add(l.id);return {id:l.id,description:text(l.description),quantity:l.quantity,unitCents:euroCents(l.unit)};});
@@ -14,8 +14,11 @@ export function createDetailedProposal(rows:Proposal[],travel:Travel,input:{id:s
  if(!Number.isSafeInteger(amount)||amount<=0||amount>999999999)throw Error('Invalid proposal total.');
  const previous=input.previousId?rows.find(p=>p.id===input.previousId):undefined;
  if(input.previousId&&(!previous||previous.tripId!==input.tripId||previous.supersededBy||travel.bookings.some(b=>b.proposalId===previous.id||!!previous.offerGroupId&&rows.some(q=>q.id===b.proposalId&&q.offerGroupId===previous.offerGroupId))))throw Error('Only a current unbooked proposal can be revised.');
+ const trip=travel.trips.find(t=>t.id===input.tripId);
+ if(input.validUntil!==undefined&&(!previous?.offerGroupId||!trip||!validDate(input.validUntil)||input.validUntil>trip.start))throw Error('Invalid alternative validity date.');
+ if((input.inclusions?.length??0)>2000||(input.exclusions?.length??0)>2000)throw Error('Offer terms too long.');
  const next=addProposal(rows,travel.trips.map(t=>t.id),{id:input.id,tripId:input.tripId,title:input.title,amount:euros(amount)});
- return next.map(p=>p.id===input.id?{...p,lines,revision:(previous?.revision??(previous?1:0))+1,...(previous?{supersedes:previous.id,offerGroupId:previous.offerGroupId,optionLabel:previous.optionLabel,validUntil:previous.validUntil,inclusions:previous.inclusions,exclusions:previous.exclusions}:{})}:p.id===previous?.id?{...p,supersededBy:input.id}:p);
+ return next.map(p=>p.id===input.id?{...p,lines,revision:(previous?.revision??(previous?1:0))+1,...(previous?{supersedes:previous.id,offerGroupId:previous.offerGroupId,optionLabel:previous.optionLabel,validUntil:input.validUntil??previous.validUntil,inclusions:input.inclusions?.trim()??previous.inclusions,exclusions:input.exclusions?.trim()??previous.exclusions}:{})}:p.id===previous?.id?{...p,supersededBy:input.id}:p);
 }
 export function convertProposal(travel:Travel,rows:Proposal[],workspace:Workspace,input:{id:string;proposalId:string;supplierId:string;reference:string;deposit:string;depositDue:string;balanceDue:string;accepted:boolean;acceptedAt:string;linkedSupplierId?:string;balanceInstallmentCount?:number}):Travel{
  const p=rows.find(p=>p.id===input.proposalId),trip=travel.trips.find(t=>t.id===p?.tripId);

@@ -30,3 +30,5 @@ F05 / ATL-106: optional 1, 2, 4, 6 or 12 balance installments plus separate depo
 
 The original production repository has additional implementations identified in the archive; this comparison describes the separate public local demo, not production. Do not copy private commercial data or original research into the public repository.
 F11 / ATL-108: local booking-linked commission ledger, separate estimate/confirmed net/received/outstanding, required supplier evidence, partial receipts and duplicate reference prevention. Customer payment balances unchanged. No actual settlement integration, accounting, reversals or statement matching. Unlinked legacy bookings are not presented as commissionable by assumption.
+
+Alternative revisions can update validity, inclusions and exclusions without mutating previous snapshots. Browser coverage includes booking-linked commission confirmation and partial receipt, in addition to the grouped offer/instalment journey.
