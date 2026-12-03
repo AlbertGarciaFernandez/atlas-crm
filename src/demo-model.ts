@@ -2,13 +2,16 @@ import type {RateScope} from './rate-rules.ts';
 import {publicResearchNames} from './public-research.ts';
 import { validateCatalog, auditCatalog, type Registration } from './catalog.ts';
 import { calculateCommission } from './pricing.ts';
+import { parseEurCents, parsePercentBasisPoints } from './money.ts';
 import { runWorkflow } from './workflow.ts';
 
 export type SupplierRate = {scope?:RateScope;id:string;brand:string|null;product:string;gross:number|null;min:number|null;max:number|null;status:string;sources:string[];context:string;base:string;paymentTerms:string;checkedAt:string;splitApplies:boolean|null};
 export type SupplierResearch = {description:string;products:string[];specialties:string[];destinations:string[];markets:string[];directoryMarkets:string[];website:string;agentPortal:string;registrationUrl:string;requirements:string[];eligibilityNotes:string;benefits:string[];training:string[];advantages:string[];disadvantages:string[];checkedAt:string;confidence:string;sources:{id:string;title:string;url:string;type:string;checkedAt:string}[]};
 export type SupplierDetails = { categoryNames?:string[]; rates?:SupplierRate[]; research?:SupplierResearch; brands:string[]; sourceIds:string[]; pendingFields:string[]; euEligibility:boolean|null; priority:string|null; commissionRows:number; unknownCommissionRows:number };
 /** aliases stores the external catalog ids already linked to a local record, so authorized reimports keep supplier identity across renames. */
-export type Supplier = { details?:SupplierDetails; id:string; name:string; category:string; registration:Registration; eligibility:boolean|null; score:number|null; kind:'supplier'|'resource'; origin:'public-name'|'local-research'|'example'; aliases?:string[] };
+export type Supplier = { details?:SupplierDetails; id:string; name:string; category:string; registration:Registration; eligibility:boolean|null; score:number|null; kind:'supplier'|'resource'; origin:'public-name'|'local-research'|'example'; aliases?:string[]; provenance?:SupplierProvenance };
+/** Which external research record a supplier was last imported from and how it was first linked. */
+export type SupplierProvenance={externalId:string;linkedBy:'id'|'alias'|'name'|'new';importedAt:string|null};
 export type Workspace = { version:1; suppliers:Supplier[]; importedAt:string|null; coverage:boolean|null };
 export function seedWorkspace():Workspace {
   return {version:1,importedAt:null,coverage:null,suppliers:publicResearchNames.map(r=>({...r,registration:'pending_verification',eligibility:null,score:null,kind:'supplier',origin:'public-name'}))};
@@ -38,20 +41,11 @@ export function updateRegistration(state:Workspace,id:string,status:Registration
   if(!['registered','not_registered','pending_verification'].includes(status)||!state.suppliers.some(s=>s.id===id)) throw new Error('Invalid supplier or registration.');
   return {...state,suppliers:state.suppliers.map(s=>s.id===id?{...s,registration:status}:s)};
 }
-function amount(s:string):bigint {
-  if(!/^\d{1,9}(\.\d{1,2})?$/.test(s)) throw new Error('Use a positive EUR amount with up to two decimals.');
-  const [whole,fraction='']=s.split('.');
-  return BigInt(whole)*100n+BigInt(fraction.padEnd(2,'0'));
-}
-function rate(s:string):number {
-  const b=amount(s);
-  if(b>10000n) throw new Error('Rates must be between 0 and 100%.');
-  return Number(b);
-}
+const amount=(s:string,positive=false)=>BigInt(parseEurCents(s,{positive}));
 export function exampleQuote(price:string,base:string,gross:string,share:string) {
-  const total=amount(price),commissionable=amount(base);
+  const total=amount(price,true),commissionable=amount(base);
   if(commissionable>total) throw new Error('Commissionable base exceeds total price.');
-  const agreement=gross.trim()===''?null:{grossBasisPoints:rate(gross),atlasShareBasisPoints:rate(share),verified:true as const,currency:'EUR',reference:'synthetic-demo-scenario'};
+  const agreement=gross.trim()===''?null:{grossBasisPoints:parsePercentBasisPoints(gross),atlasShareBasisPoints:parsePercentBasisPoints(share),verified:true as const,currency:'EUR',reference:'synthetic-demo-scenario'};
   const result=calculateCommission({cents:commissionable,currency:'EUR'},agreement);
   return {priceCents:total,grossCents:result.gross?.cents??null,netCents:result.net?.cents??null};
 }

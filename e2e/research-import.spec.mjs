@@ -1,0 +1,20 @@
+import {test,expect} from '@playwright/test';
+const rec=(id,name)=>({research_id:id,disposition:'review_for_operational_supplier',research:{supplier_id:id,official_name:name,category_ids:['hotels'],brand_ids:[],source_ids:['src'],registration_status:'registered',spain_eligible:null,eu_eligible:null,pending_fields:['commission']},registration:{supplier_id:id,status:'registered',source_id:'src'},recommendation:{supplier_id:id,score:null,priority:null,source_ids:[]},commissions:[],brand_links:[]});
+const catalog=recs=>Buffer.from(JSON.stringify({format_version:'1.0.0',coverage:{full_catalog_verified:false},counts:{catalog:recs.length,ordinary:recs.length,research_only:0,registered:recs.length},categories:[{category_id:'hotels',name:'Hotels'}],brands:[],sources:[{source_id:'src',title:'Synthetic source'}],catalog:recs}));
+const open=async page=>{await page.goto('/');await page.getByRole('button',{name:'Supplier intelligence',exact:true}).click();};
+test('a research import shows its summary first and a conflicting file changes nothing',async({page})=>{
+ await open(page);
+ const prompts=[];page.on('dialog',d=>{prompts.push(d.message());void d.accept();});
+ await page.getByLabel('Research JSON').setInputFiles({name:'conflict.json',mimeType:'application/json',buffer:catalog([rec('ext-civ','Civitatis'),rec('ext-civ-2','Civitatis')])});
+ await expect(page.getByRole('status')).toContainText('import blocked by 1 conflict');
+ await expect(page.getByRole('status')).toContainText('ext-civ-2');
+ expect(prompts).toEqual([]);
+ await expect(page.getByText('134 of 134 records')).toBeVisible();
+ await page.getByLabel('Research JSON').setInputFiles({name:'ok.json',mimeType:'application/json',buffer:catalog([rec('ext-civ','Civitatis'),rec('ext-new','Synthetic Harbour Hotels')])});
+ await expect(page.getByRole('status')).toContainText('1 new, 1 updated, 133 kept unchanged');
+ expect(prompts[0]).toContain('1 new, 1 updated, 133 kept unchanged');
+ await page.reload();await open(page);
+ await expect(page.getByText('135 of 135 records')).toBeVisible();
+ await page.getByLabel('Search suppliers').fill('Civitatis');
+ await expect(page.getByText('1 of 135 records')).toBeVisible();
+});

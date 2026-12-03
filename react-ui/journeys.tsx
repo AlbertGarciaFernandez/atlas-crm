@@ -25,7 +25,8 @@ function Timeline({travel,trip,edit,remove}:{travel:Travel;trip:Trip;edit?:(i:It
 }
 export function Journeys(props:Props){
  const trips=travelOf(props.state).trips;
- const trip=props.route.entityId?props.state.travel?.trips.find(x=>x.id===props.route.entityId):trips[0];
+ // Resolve links against the same trip list the picker shows, including the sample fallback.
+ const trip=props.route.entityId?trips.find(x=>x.id===props.route.entityId):trips[0];
  return <JourneyScreen key={trip?.id??'missing'} {...props} trip={trip}/>;
 }
 function JourneyScreen({state,change,portal=false,route,go,trip}:Props&{trip?:Trip}){

@@ -1,26 +1,29 @@
 import {suggestRate,type RateContext} from './rate-rules.ts';
 import {exampleQuote,type Workspace,type SupplierRate} from './demo-model.ts';
+import {basisPointsOf,basisPointsText,parseEurCents,parsePercentBasisPoints} from './money.ts';
 export type SourcingOption={terms?:{cancellation:'unknown'|'refundable'|'nonrefundable';deposit:string;paymentTerms:string};supplierId:string;rateId:string;price:string;base:string;share:string;manualGross:string;comparable:boolean};
 export type SourcingRow={terms?:{cancellation:string;depositCents:string|null;paymentTerms:string};supplierId:string;name:string;rateLabel:string;status:string;sourceIds:string[];priceCents:string;grossCents:string|null;netCents:string|null;withinBudget:boolean;comparable:boolean;warnings:string[];highestEstimate:boolean;lowestPrice:boolean};
-const pct=(v:number)=>Number.isInteger(v*100+0.00000001)?v.toFixed(2):String(v);
 const rateValue=(r:SupplierRate)=>r.gross!==null&&['confirmed','estimated'].includes(r.status)?r.gross:null;
 const label=(r:SupplierRate)=>[r.brand,r.product].filter(Boolean).join(' · ')||'Supplier rate';
 export function compareSourcing(w:Workspace,options:SourcingOption[],budget:string,context?:RateContext):SourcingRow[]{
  if(options.length<2||options.length>5||new Set(options.map(x=>x.supplierId)).size!==options.length)throw Error('Compare 2–5 distinct suppliers.');
- const cap=exampleQuote(budget,budget,'','100').priceCents;if(cap<=0n)throw Error('Budget must be positive.');
+ const cap=BigInt(parseEurCents(budget,{positive:true}));
  const rows:SourcingRow[]=options.map(o=>{
   const s=w.suppliers.find(x=>x.id===o.supplierId&&x.kind==='supplier');if(!s)throw Error('Select an operational supplier.');
   const r=o.rateId?s.details?.rates?.find(x=>x.id===o.rateId):undefined;
   if(o.rateId&&(!r||r.status==='archived'))throw Error('Selected commission record is no longer available.');
-  if(r?.scope){if(!context||suggestRate(s,context).rate?.id!==r.id)throw Error('Structured agreement is not the unique applicable rate for this quote.');if(Number(o.share)!==Number(r.scope.share)||r.scope.base==='total'&&Number(o.base)!==Number(o.price))throw Error('Retained share or commission base conflicts with the structured agreement.');}
+  if(r?.scope){if(!context||suggestRate(s,context).rate?.id!==r.id)throw Error('Structured agreement is not the unique applicable rate for this quote.');if(parsePercentBasisPoints(o.share)!==parsePercentBasisPoints(r.scope.share)||r.scope.base==='total'&&parseEurCents(o.base)!==parseEurCents(o.price))throw Error('Retained share or commission base conflicts with the structured agreement.');}
   if(r&&o.manualGross.trim())throw Error('Choose a research rate or a manual estimate, not both.');
   const gross=r?rateValue(r):null;
-  const rate=r?(gross===null?'':pct(gross)):o.manualGross;
+  // A stored rate finer than a basis point stays as evidence; it is never rounded into a calculation.
+  const grossBp=gross===null?null:basisPointsOf(gross);
+  const rate=r?(grossBp===null?'':basisPointsText(grossBp)):o.manualGross;
   const result=exampleQuote(o.price,o.base,rate,o.share);
   const warnings:string[]=[];
-  let terms:SourcingRow['terms'];if(o.terms){const d=o.terms.deposit.trim()?exampleQuote(o.terms.deposit,o.terms.deposit,'','100').priceCents:null;if(d!==null&&d>result.priceCents)throw Error('Deposit cannot exceed quote price.');if(!['unknown','refundable','nonrefundable'].includes(o.terms.cancellation)||o.terms.paymentTerms.length>1000)throw Error('Invalid quote conditions.');terms={cancellation:o.terms.cancellation,depositCents:d?.toString()??null,paymentTerms:o.terms.paymentTerms.trim()};if(terms.cancellation==='unknown'||d===null)warnings.push('Cancellation or deposit terms need confirmation.');}
+  let terms:SourcingRow['terms'];if(o.terms){const d=o.terms.deposit.trim()?BigInt(parseEurCents(o.terms.deposit)):null;if(d!==null&&d>result.priceCents)throw Error('Deposit cannot exceed quote price.');if(!['unknown','refundable','nonrefundable'].includes(o.terms.cancellation)||o.terms.paymentTerms.length>1000)throw Error('Invalid quote conditions.');terms={cancellation:o.terms.cancellation,depositCents:d?.toString()??null,paymentTerms:o.terms.paymentTerms.trim()};if(terms.cancellation==='unknown'||d===null)warnings.push('Cancellation or deposit terms need confirmation.');}
   if(s.eligibility!==true)warnings.push(s.eligibility===false?'Spain eligibility marked negative.':'Spain eligibility not independently verified.');
   if(s.registration!=='registered')warnings.push('Registration not confirmed.');
+  if(gross!==null&&grossBp===null)warnings.push(`Research rate ${gross}% is finer than a basis point; it is kept as evidence and not applied. Enter a reviewed manual estimate if needed.`);
   if(r)warnings.push('Research rate: '+r.status+'. Verify itinerary, dates, terms and commissionable base.');
   else if(rate.trim())warnings.push('Manually entered illustrative estimate.');
   if(!rate.trim())warnings.push('Commission unknown; ranges are not converted to a point estimate.');

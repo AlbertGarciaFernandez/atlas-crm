@@ -16,29 +16,56 @@ export function archiveLocalAgreement(w:Workspace,supplierId:string,rateId:strin
  return {...w,suppliers:w.suppliers.map(s=>s.id===supplierId&&s.details?{...s,details:{...s.details,rates:s.details.rates?.map(r=>r.id===rateId?{...r,status:'archived'}:r)}}:s)};
 }
 const norm=(s:string)=>s.normalize('NFKC').trim().toLowerCase();
-export function reconcileResearch(current:Workspace,incoming:Workspace):Workspace{
+export type ImportMatch='id'|'alias'|'name';
+export type ImportConflict={externalId:string;name:string;reason:string};
+export type ImportPlanSummary={added:{id:string;name:string}[];updated:{id:string;externalId:string;name:string;matchedBy:ImportMatch;previousName:string|null}[];retained:number;conflicts:ImportConflict[]};
+/** Resolve every incoming research record against the current workspace without writing anything. */
+export function planResearchImport(current:Workspace,incoming:Workspace):{workspace:Workspace;summary:ImportPlanSummary}{
  // The local- rate namespace is reserved for manually entered agreements and never importable.
  for(const s of incoming.suppliers)for(const r of s.details?.rates??[])if(r.id.startsWith('local-'))throw Error('Reserved local agreement ID: '+r.id);
- const seen=new Set<string>();
- const suppliers=incoming.suppliers.map(s=>{
+ const summary:ImportPlanSummary={added:[],updated:[],retained:0,conflicts:[]};
+ const conflict=(s:Supplier,reason:string)=>{summary.conflicts.push({externalId:s.id,name:s.name,reason});};
+ const claimed=new Map<string,string>();
+ const suppliers:Supplier[]=[];
+ for(const s of incoming.suppliers){
   // Identity resolution: exact id, then previously linked external ids, then a unique same-kind name match.
+  // Any ambiguity is a conflict: guessing would either duplicate a supplier or attach evidence to the wrong one.
   const exact=current.suppliers.find(x=>x.id===s.id);
   const linked=exact?[]:current.suppliers.filter(x=>x.aliases?.includes(s.id));
-  const names=current.suppliers.filter(x=>norm(x.name)===norm(s.name)&&x.kind===s.kind);
-  const old=exact??(linked.length===1?linked[0]:undefined)??(names.length===1?names[0]:undefined);
-  if(!old||seen.has(old.id)){if(seen.has(s.id))throw Error('Catalog identity collision.');seen.add(s.id);return s;}
-  seen.add(old.id);
-  // An id match must never silently reclassify a supplier already linked to local agreements or earlier provenance.
-  if(s.kind!==old.kind&&((old.details?.rates??[]).some(r=>r.id.startsWith('local-'))||(old.aliases?.length??0)>0))throw Error('Linked supplier changed kind: '+old.id);
+  const names=exact||linked.length?[]:current.suppliers.filter(x=>norm(x.name)===norm(s.name)&&x.kind===s.kind);
+  if(linked.length>1){conflict(s,`External ID is linked to ${linked.length} existing suppliers (${linked.map(x=>x.id).join(', ')}). Remove the duplicate link before importing.`);continue;}
+  if(names.length>1){conflict(s,`${names.length} existing suppliers are named "${s.name}" (${names.map(x=>x.id).join(', ')}). Rename or merge them before importing.`);continue;}
+  const old=exact??linked[0]??names[0];
+  const matchedBy:ImportMatch|null=exact?'id':linked.length?'alias':names.length?'name':null;
+  const target=old?.id??s.id;
+  if(claimed.has(target)){conflict(s,`Resolves to supplier ${target}, already claimed by external record ${claimed.get(target)}. Keep one record per supplier in the research file.`);continue;}
+  claimed.set(target,s.id);
+  const provenance=(by:ImportMatch|'new')=>old?.provenance?.externalId===s.id?{...old.provenance,importedAt:incoming.importedAt}:{externalId:s.id,linkedBy:by,importedAt:incoming.importedAt};
+  if(!old||!matchedBy){suppliers.push({...s,provenance:provenance('new')});summary.added.push({id:s.id,name:s.name});continue;}
+  // A match must never silently reclassify a supplier already linked to local agreements or earlier provenance.
+  if(s.kind!==old.kind&&((old.details?.rates??[]).some(r=>r.id.startsWith('local-'))||(old.aliases?.length??0)>0)){conflict(s,'Linked supplier changed kind: '+old.id+'. Review the research record before importing.');continue;}
   const local=(old.details?.rates??[]).filter(r=>r.id.startsWith('local-'));
   const detail=s.details;
   const aliases=[...new Set([...(old.aliases??[]),...(s.id!==old.id?[s.id]:[])])];
-  return {...s,id:old.id,...(aliases.length?{aliases}:{}),registration:old.origin==='public-name'&&old.registration==='pending_verification'?s.registration:old.registration,details:detail?{...detail,brands:[...new Set([...detail.brands,...local.flatMap(r=>r.brand?[r.brand]:[])])],rates:[...(detail.rates??[]),...local],commissionRows:detail.commissionRows+local.length}:old.details};
- });
+  suppliers.push({...s,id:old.id,...(aliases.length?{aliases}:{}),provenance:provenance(matchedBy),registration:old.origin==='public-name'&&old.registration==='pending_verification'?s.registration:old.registration,details:detail?{...detail,brands:[...new Set([...detail.brands,...local.flatMap(r=>r.brand?[r.brand]:[])])],rates:[...(detail.rates??[]),...local],commissionRows:detail.commissionRows+local.length}:old.details});
+  summary.updated.push({id:old.id,externalId:s.id,name:s.name,matchedBy,previousName:old.name===s.name?null:old.name});
+ }
  // Keep nonmatching records to avoid invalidating existing foreign keys.
- for(const s of current.suppliers)if(!seen.has(s.id))suppliers.push(s);
+ for(const s of current.suppliers)if(!claimed.has(s.id)){suppliers.push(s);summary.retained++;}
  if(new Set(suppliers.map(s=>s.id)).size!==suppliers.length)throw Error('Catalog identity collision.');
- return {...incoming,suppliers};
+ return {workspace:{...incoming,suppliers},summary};
+}
+/** Apply a research import only when every record resolves unambiguously. */
+export function reconcileResearch(current:Workspace,incoming:Workspace):Workspace{
+ const {workspace,summary}=planResearchImport(current,incoming);
+ if(summary.conflicts.length)throw Error('Import blocked, nothing was changed. '+summary.conflicts.map(c=>`${c.name} (${c.externalId}): ${c.reason}`).join(' '));
+ return workspace;
+}
+export function describeImportPlan(s:ImportPlanSummary){
+ const head=`${s.added.length} new, ${s.updated.length} updated, ${s.retained} kept unchanged`;
+ if(s.conflicts.length)return `${head}; import blocked by ${s.conflicts.length} conflict${s.conflicts.length===1?'':'s'}: `+s.conflicts.map(c=>`${c.name} (${c.externalId}): ${c.reason}`).join(' ');
+ const renamed=s.updated.filter(u=>u.previousName).length;
+ return head+(renamed?`; ${renamed} renamed, existing IDs kept`:'')+'. Local agreements are kept.';
 }
 export function findCandidates(suppliers:Supplier[],category:string,query:string){
  const terms=norm(query).split(/\s+/).filter(Boolean);

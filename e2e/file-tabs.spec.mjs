@@ -32,3 +32,17 @@ test('direct tab links reload; Back and Forward retain the in-session draft',asy
  await expect(activity).toHaveAttribute('aria-selected','true');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+test('a workspace first created by the legacy UI still opens sample travel files by link',async({page})=>{
+ await page.goto('/legacy.html');
+ // Wait until legacy has stored its initial snapshot (it seeds suppliers only, without travel).
+ await expect.poll(()=>page.evaluate(()=>new Promise(resolve=>{const r=indexedDB.open('atlas-crm-demo-v1');r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains('workspace')){db.close();resolve(false);return;}const g=db.transaction('workspace').objectStore('workspace').get('current');g.onsuccess=()=>{db.close();resolve(!!g.result&&g.result.travel===undefined);};};r.onerror=()=>resolve(false);}))).toBe(true);
+ await page.goto('/');
+ await expect(page.getByRole('link',{name:'Explore sample data'})).toBeVisible();
+ await page.getByRole('link',{name:'Open the Orlando travel file'}).click();
+ await expect(page.getByRole('heading',{name:'Orlando',level:2})).toBeVisible();
+ await expect(page.getByText('Travel file not found')).toHaveCount(0);
+ await page.getByLabel('Trip').selectOption({label:'Japan · Tokyo & Kyoto · 2027-05-10'});
+ await expect(page.getByRole('heading',{name:'Japan · Tokyo & Kyoto',level:2})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Japan · Tokyo & Kyoto',level:2})).toBeVisible();
+});
