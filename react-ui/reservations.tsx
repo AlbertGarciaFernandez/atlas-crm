@@ -7,9 +7,9 @@ import {CopyCompanion} from './companions.tsx';
 import {Offers} from './offers.tsx';
 import {acceptAndBook,bookingsWithoutAcceptance,type AcceptOutcome} from '../src/application/booking.ts';
 import {useState,type FormEvent} from 'react';
-import {installments,addTraveler,paymentCalendar,paymentHistory,type LineInput,type Traveler} from '../src/reservations.ts';
+import {adjustSchedule,installments,addTraveler,paymentCalendar,paymentHistory,type LineInput,type Traveler} from '../src/reservations.ts';
 import {approveProposal,proposalText,type Proposal} from '../src/documents.ts';
-import {recordPayment,type Trip,type Booking} from '../src/travel.ts';
+import {recordPayment,recordRefund,type Trip,type Booking} from '../src/travel.ts';
 import {travelOf,type AppWorkspace} from './workspace.ts';
 import {installmentToken} from './app/route.ts';
 const money=(n:number)=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(n/100);
@@ -62,12 +62,56 @@ export function TripFile({state,trip,change,section}:Props){
  {proposal&&!proposal.supersededBy&&proposal.status==='approved'&&!bookings.some(b=>b.proposalId===proposal.id)&&<form key={proposal.id} onSubmit={convert}><fieldset disabled={busy}><legend>Record accepted quote as booking</legend><p>{proposal.title} · {money(proposal.amountCents)}</p><SelectedQuote proposal={proposal} state={state}/><p>Record a fictional supplier confirmation. This does not book with a supplier, send a message or process payment.</p>{bookings.length>0&&<p>Existing bookings in this trip: {bookings.length}. Do not duplicate an existing booking.</p>}<label>Booking supplier<select aria-label="Booking supplier" name="supplier" required defaultValue={link?.supplierId??''}><option value="">Select…</option>{state.suppliers.filter(s=>s.kind==='supplier'&&s.eligibility!==false&&(!link||s.id===link.supplierId)).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Supplier confirmation reference<input name="reference" required maxLength={100}/></label><div className="fields"><label>Deposit EUR<input name="deposit" required defaultValue={depositDefault(selectionFor(state,proposal))}/></label><label>Deposit due<input type="date" name="depositDue" required max={trip.start}/></label><label>Balance due<input type="date" name="balanceDue" required max={trip.start}/></label><label>Balance installments<select name="installmentCount" aria-label="Balance installments" defaultValue="1">{[1,2,4,6,12].map(n=><option key={n}>{n}</option>)}</select></label></div><p>Deposit is separate. Balance installments are spread over the chosen dates with exact cent rounding. Confirm supplier payment terms before recording.</p><div className="fields"><label>Acceptance source<select name="acceptanceSource" aria-label="Acceptance source" required defaultValue=""><option value="">Select…</option><option value="email">Email</option><option value="phone">Phone</option><option value="in-person">In person</option><option value="signed-document">Signed document</option><option value="other">Other</option></select></label><label>Acceptance date (if known)<input type="date" name="acceptanceDate" max={new Date().toISOString().slice(0,10)}/></label></div><p>Leave the date empty if you don’t know when the customer accepted; Atlas will not guess it.</p><label className="check"><input type="checkbox" name="accepted" required/>I recorded customer acceptance and a simulated supplier confirmation</label><button>Record booking from quote</button></fieldset></form>}
  {convertNote&&<p role="status">{convertNote}</p>}
  {preview&&<details><summary>Approved proposal text</summary><pre className="quote-preview">{preview}</pre></details>}</section></>}
- {(!section||section==="payments")&&<section className="panel"><h2>Reservation records & payment deadlines</h2>{bookingsWithoutAcceptance({...t,bookings},state.acceptances??[]).length>0&&<p className="small-note">Recorded before acceptance details existed: {bookingsWithoutAcceptance({...t,bookings},state.acceptances??[]).map(b=>b.reference??b.title).join(', ')}. Review the acceptance outside Atlas; it is not inferred.</p>}{bookings.map(b=><div className="reservation-record" key={b.id}><h3 tabIndex={-1} data-route-source={'booking/'+b.id}>{b.title}</h3><p>{b.supplierName??'Supplier not recorded'} · {b.reference??'No reference'} · {money(b.total-b.paid)} outstanding</p><PaymentSchedule booking={b}/><PaymentHistory booking={b}/>{b.paid<b.total&&<form className="fields" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget,g=read(form);if(await save(s=>({...s,travel:recordPayment(travelOf(s),b.id,g('paid'),new Date().toISOString(),g('receipt'))})))form.reset();}}><label>Payment EUR<input name="paid" required/></label><label>Receipt reference<input name="receipt" required maxLength={100}/></label><button disabled={busy}>Record payment for {b.title}</button></form>}</div>)}</section>}</>;
+ {(!section||section==="payments")&&<section className="panel"><h2>Reservation records & payment deadlines</h2>{bookingsWithoutAcceptance({...t,bookings},state.acceptances??[]).length>0&&<p className="small-note">Recorded before acceptance details existed: {bookingsWithoutAcceptance({...t,bookings},state.acceptances??[]).map(b=>b.reference??b.title).join(', ')}. Review the acceptance outside Atlas; it is not inferred.</p>}{bookings.map(b=><div className="reservation-record" key={b.id}><h3 tabIndex={-1} data-route-source={'booking/'+b.id}>{b.title}</h3><p>{b.supplierName??'Supplier not recorded'} · {b.reference??'No reference'} · {money(b.total-b.paid)} outstanding</p><PaymentSchedule booking={b}/><PaymentHistory booking={b}/>{b.paid<b.total&&<form className="fields" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget,g=read(form);if(await save(s=>({...s,travel:recordPayment(travelOf(s),b.id,g('paid'),new Date().toISOString(),g('receipt'))})))form.reset();}}><label>Payment EUR<input name="paid" required/></label><label>Receipt reference<input name="receipt" required maxLength={100}/></label><button disabled={busy}>Record payment for {b.title}</button></form>}<AdjustPlan booking={b} busy={busy} save={save}/><RecordRefund booking={b} busy={busy} save={save}/></div>)}</section>}</>;
 }
 
+type Save=(fn:(s:AppWorkspace)=>AppWorkspace)=>Promise<boolean>;
+const planText=(b:Booking)=>(b.schedule?.balanceInstallments??(b.schedule?[{due:b.schedule.balanceDue,amount:b.total-b.schedule.depositCents}]:[])).map(r=>r.due+' '+(r.amount/100).toFixed(2)).join('\n');
+/** Parse "YYYY-MM-DD amount" lines with the shared EUR contract. */
+function parsePlan(text:string){
+ return text.split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>{const m=/^(\S+)\s+(\S+)$/.exec(l);if(!m)throw Error(`Line ${i+1}: write a due date and an amount, e.g. 2027-02-01 500,00.`);return {due:m[1],amount:parseEurCents(m[2],{positive:true})};});
+}
+/** Adjust the balance installments with a reason. Covered installments stay as they are. */
+function AdjustPlan({booking,busy,save}:{booking:Booking;busy:boolean;save:Save}){
+ const [error,setError]=useState('');
+ if(!booking.schedule)return null;
+ async function submit(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();const g=read(e.currentTarget);setError('');
+  let message='';
+  const ok=await save(s=>{try{return {...s,travel:adjustSchedule(travelOf(s),booking.id,{installments:parsePlan(g('plan')),reason:g('planReason'),at:new Date().toISOString()})};}catch(x){message=x instanceof Error?x.message:String(x);throw x;}});
+  if(!ok&&message)setError(message);
+ }
+ return <details><summary>Adjust payment plan</summary><form className="fields" onSubmit={submit}>
+  <label>Balance installments (one per line: due date and EUR amount)<textarea name="plan" rows={4} defaultValue={planText(booking)} key={planText(booking)}/></label>
+  <label>Plan change reason<input name="planReason" maxLength={500}/></label>
+  <button disabled={busy}>Save payment plan for {booking.title}</button>
+  {error&&<p role="alert">{error}</p>}
+  {!!booking.scheduleHistory?.length&&<p className="small-note">{booking.scheduleHistory.length} earlier plan(s) kept · last change: {booking.scheduleHistory.at(-1)!.reason}</p>}
+ </form></details>;
+}
+/** Record a refund adjustment against one original receipt. No money is moved. */
+function RecordRefund({booking,busy,save}:{booking:Booking;busy:boolean;save:Save}){
+ const receipts=(booking.payments??[]).filter(p=>p.reference);
+ const [error,setError]=useState('');
+ if(!receipts.length)return null;
+ async function submit(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();const form=e.currentTarget,g=read(form);setError('');
+  let message='';
+  const ok=await save(s=>{try{return {...s,travel:recordRefund(travelOf(s),booking.id,{amount:g('refundAmount'),reference:g('refundReference'),originalReference:g('original'),reason:g('refundReason'),recordedAt:new Date().toISOString()})};}catch(x){message=x instanceof Error?x.message:String(x);throw x;}});
+  if(ok)form.reset();else if(message)setError(message);
+ }
+ return <details><summary>Record refund adjustment</summary><p className="small-note">A refund is a new movement that points at the original receipt. The original payment stays in the history. No money is moved.</p><form className="fields" onSubmit={submit}>
+  <label>Original receipt<select name="original" aria-label="Original receipt" required>{receipts.map(p=><option key={p.reference} value={p.reference}>{p.reference} · {money(p.amount)}</option>)}</select></label>
+  <label>Refund EUR<input name="refundAmount" required/></label>
+  <label>Refund reference<input name="refundReference" required maxLength={100}/></label>
+  <label>Refund reason<input name="refundReason" maxLength={500}/></label>
+  <button disabled={busy}>Record refund for {booking.title}</button>
+  {error&&<p role="alert">{error}</p>}
+ </form></details>;
+}
 export function PaymentHistory({booking}:{booking:Booking}){
  const h=paymentHistory(booking);
- return <details><summary>Recorded payment history</summary>{h.openingPaid>0&&<p>{money(h.openingPaid)} opening paid balance (transaction dates not recorded).</p>}{h.entries.map((p,i)=><div className="customer-trip" key={i}><strong>{money(p.amount)}</strong><small>{new Date(p.recordedAt).toLocaleString()} {p.reference?' · '+p.reference:''}</small></div>)}{!h.entries.length&&!h.openingPaid&&<p>No payments recorded.</p>}</details>;
+ return <details><summary>Recorded payment history</summary>{h.openingPaid>0&&<p>{money(h.openingPaid)} opening paid balance (transaction dates not recorded).</p>}{h.entries.map((p,i)=><div className="customer-trip" key={i}><strong>{money(p.amount)}</strong><small>{new Date(p.recordedAt).toLocaleString()} {p.reference?' · '+p.reference:''}</small></div>)}{h.refunds.map(r=><div className="customer-trip" key={r.reference}><strong>−{money(r.amount)} refund</strong><small>{new Date(r.recordedAt).toLocaleString()} · {r.reference} · against {r.originalReference} · {r.reason}</small></div>)}{!h.entries.length&&!h.openingPaid&&<p>No payments recorded.</p>}</details>;
 }
 export function GlobalPayments({state,openTrip}:{state:AppWorkspace;openTrip:(id:string)=>void}){
  const travel=travelOf(state),[date,setDate]=useState(today()),[filter,setFilter]=useState('open');

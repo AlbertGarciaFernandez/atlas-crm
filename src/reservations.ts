@@ -54,8 +54,37 @@ export function paymentCalendar(travel:Travel,today:string){
  return travel.bookings.flatMap(b=>installments(b,today).map(r=>({...r,bookingId:b.id,tripId:b.tripId,title:b.title}))).sort((a,b)=>a.due.localeCompare(b.due));
 }
 export function paymentHistory(b:Booking){
- const entries=b.payments??[],logged=entries.reduce((n,p)=>n+p.amount,0);
- return {openingPaid:b.paid-logged,entries};
+ const entries=b.payments??[],refunds=b.refunds??[],logged=entries.reduce((n,p)=>n+p.amount,0)-refunds.reduce((n,r)=>n+r.amount,0);
+ return {openingPaid:b.paid-logged,entries,refunds};
+}
+
+/**
+ * Replace the balance installments of a booking plan. Needs a reason, valid ordered due dates on or
+ * after the deposit, and amounts that add up exactly to the balance. Installments already covered by
+ * payments cannot be moved or reduced; the previous plan is kept in scheduleHistory.
+ */
+export function adjustSchedule(travel:Travel,bookingId:string,input:{installments:{due:string;amount:number}[];reason:string;at:string}):Travel{
+ const b=travel.bookings.find(x=>x.id===bookingId);
+ if(!b?.schedule)throw Error('This booking has no payment plan to adjust.');
+ const s=b.schedule,reason=input.reason.trim(),rows=input.installments;
+ if(!reason||reason.length>500)throw Error('Record why the payment plan changes.');
+ if(!Number.isFinite(Date.parse(input.at)))throw Error('Invalid change time.');
+ if(!rows.length||rows.length>24)throw Error('Enter between 1 and 24 balance installments.');
+ for(const [i,r] of rows.entries()){
+  if(!validDate(r.due)||r.due<s.depositDue||(i>0&&r.due<rows[i-1].due))throw Error('Due dates must be valid, in order and not before the deposit.');
+  if(!Number.isSafeInteger(r.amount)||r.amount<=0)throw Error('Each installment must be a positive amount.');
+ }
+ const balance=b.total-s.depositCents,sum=rows.reduce((n,r)=>n+r.amount,0);
+ if(sum!==balance)throw Error(`Installments must add up exactly to the balance (${(balance/100).toFixed(2)} EUR); they add up to ${(sum/100).toFixed(2)} EUR.`);
+ // Payments allocate deposit first, then installments in order: covered rows are reconciled.
+ const old=installments(b,s.depositDue).filter(r=>r.label!=='Deposit');
+ for(const [i,r] of old.entries()){
+  if(r.paid===0)continue;
+  const next=rows[i];
+  if(!next||next.due!==r.due||next.amount<r.paid||(r.status==='paid'&&next.amount!==r.amount))throw Error(`${r.label} already has payments applied; it cannot be moved or reduced.`);
+ }
+ const schedule={...s,balanceDue:rows.at(-1)!.due,balanceInstallments:rows.map(r=>({due:r.due,amount:r.amount}))};
+ return {...travel,bookings:travel.bookings.map(x=>x.id===bookingId?{...x,schedule,scheduleHistory:[...(x.scheduleHistory??[]),{at:input.at,reason,previous:s}]}:x)};
 }
 
 /** Divide balance into exact cents and spread due dates over the explicit window.

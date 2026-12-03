@@ -4,7 +4,11 @@ export type Customer={id:string;name:string;profile?:CustomerProfile};
 export type Trip={id:string;customerId:string;destination:string;start:string;end:string};
 export type BookingSchedule={balanceInstallments?:{due:string;amount:number}[];depositCents:number;depositDue:string;balanceDue:string};
 export type PaymentEntry={amount:number;recordedAt:string;reference?:string};
-export type Booking={payments?:PaymentEntry[];proposalId?:string;acceptanceId?:string;supplierId?:string;supplierName?:string;reference?:string;schedule?:BookingSchedule;acceptedAt?:string;id:string;tripId:string;title:string;total:number;paid:number};
+/** A refund adjustment: a movement that points at the original receipt. Collected payments are never deleted. */
+export type RefundEntry={amount:number;recordedAt:string;reference:string;originalReference:string;reason:string};
+/** An earlier payment plan kept when the plan is adjusted. */
+export type ScheduleChange={at:string;reason:string;previous:BookingSchedule};
+export type Booking={payments?:PaymentEntry[];refunds?:RefundEntry[];scheduleHistory?:ScheduleChange[];proposalId?:string;acceptanceId?:string;supplierId?:string;supplierName?:string;reference?:string;schedule?:BookingSchedule;acceptedAt?:string;id:string;tripId:string;title:string;total:number;paid:number};
 export type ItemDetails={time:string;location:string;transport:string;notes:string};
 export type Item={details?:ItemDetails;id:string;tripId:string;date:string;title:string};
 export type Travel={customers:Customer[];trips:Trip[];bookings:Booking[];items:Item[]};
@@ -21,7 +25,25 @@ export function addTrip(t:Travel,id:string,customerId:string,destination:string,
 export function addBooking(t:Travel,id:string,tripId:string,title:string,total:string,paid:string):Travel{unique(t,id);findTrip(t,tripId);const a=parseEurCents(total,{positive:true}),b=cents(paid);if(b>a)throw Error('Paid amount exceeds total.');return {...t,bookings:[...t.bookings,{id,tripId,title:required(title),total:a,paid:b}]};}
 /** Record a customer payment. A receipt reference is required: repeating the same receipt for the same
  *  booking and amount is a no-op; reusing it for anything else is rejected. References are trimmed, case kept. */
-export function recordPayment(t:Travel,id:string,value:string,recordedAt:string,reference:string):Travel{const b=t.bookings.find(x=>x.id===id);if(!b)throw Error('Booking not found.');const p=cents(value),ref=typeof reference==='string'?reference.trim():'';if(!ref||ref.length>100)throw Error('Enter a receipt reference (up to 100 characters).');if(ref){const old=t.bookings.flatMap(x=>(x.payments??[]).map(r=>({booking:x.id,...r}))).find(r=>r.reference===ref);if(old){if(old.booking===id&&old.amount===p)return t;throw Error('Receipt reference already used for a different payment.');}}if(!Number.isFinite(Date.parse(recordedAt)))throw Error('Invalid payment date.');if(!p||p>b.total-b.paid)throw Error('Payment must be positive and within outstanding balance.');return {...t,bookings:t.bookings.map(x=>x.id===id?{...x,paid:x.paid+p,payments:[...(x.payments??[]),{amount:p,recordedAt,...(ref?{reference:ref}:{})}]}:x)};}
+export function recordPayment(t:Travel,id:string,value:string,recordedAt:string,reference:string):Travel{const b=t.bookings.find(x=>x.id===id);if(!b)throw Error('Booking not found.');const p=cents(value),ref=typeof reference==='string'?reference.trim():'';if(!ref||ref.length>100)throw Error('Enter a receipt reference (up to 100 characters).');if(ref){if(t.bookings.some(x=>(x.refunds??[]).some(r=>r.reference===ref)))throw Error('Receipt reference already used for a refund.');const old=t.bookings.flatMap(x=>(x.payments??[]).map(r=>({booking:x.id,...r}))).find(r=>r.reference===ref);if(old){if(old.booking===id&&old.amount===p)return t;throw Error('Receipt reference already used for a different payment.');}}if(!Number.isFinite(Date.parse(recordedAt)))throw Error('Invalid payment date.');if(!p||p>b.total-b.paid)throw Error('Payment must be positive and within outstanding balance.');return {...t,bookings:t.bookings.map(x=>x.id===id?{...x,paid:x.paid+p,payments:[...(x.payments??[]),{amount:p,recordedAt,...(ref?{reference:ref}:{})}]}:x)};}
+/** Record a refund against one original receipt of the same booking. Same refund reference, original and
+ *  amount is a no-op; any other reuse is rejected. Net paid goes down; the original payment stays in history. */
+export function recordRefund(t:Travel,id:string,input:{amount:string;reference:string;originalReference:string;reason:string;recordedAt:string}):Travel{
+ const b=t.bookings.find(x=>x.id===id);if(!b)throw Error('Booking not found.');
+ const amount=parseEurCents(input.amount,{positive:true}),reference=input.reference.trim(),originalReference=input.originalReference.trim(),reason=input.reason.trim();
+ if(!reference||reference.length>100)throw Error('Enter a refund reference (up to 100 characters).');
+ if(!reason||reason.length>500)throw Error('Record why the refund is made.');
+ const previous=t.bookings.flatMap(x=>(x.refunds??[]).map(r=>({booking:x.id,...r}))).find(r=>r.reference===reference);
+ if(previous){if(previous.booking===id&&previous.originalReference===originalReference&&previous.amount===amount)return t;throw Error('Refund reference already used for a different refund.');}
+ if(t.bookings.some(x=>(x.payments??[]).some(p=>p.reference===reference)))throw Error('Refund reference already used for a payment.');
+ const original=(b.payments??[]).find(p=>p.reference===originalReference);
+ if(!original)throw Error('Choose a recorded receipt of this booking to refund.');
+ const refunded=(b.refunds??[]).filter(r=>r.originalReference===originalReference).reduce((n,r)=>n+r.amount,0);
+ if(refunded+amount>original.amount)throw Error('Refund exceeds what remains of the original payment.');
+ if(amount>b.paid)throw Error('Refund exceeds the net paid balance.');
+ if(!Number.isFinite(Date.parse(input.recordedAt)))throw Error('Invalid refund date.');
+ return {...t,bookings:t.bookings.map(x=>x.id===id?{...x,paid:x.paid-amount,refunds:[...(x.refunds??[]),{amount,recordedAt:input.recordedAt,reference,originalReference,reason}]}:x)};
+}
 export function addItem(t:Travel,id:string,tripId:string,day:string,title:string,details?:ItemDetails):Travel{unique(t,id);const trip=findTrip(t,tripId);date(day);if(day<trip.start||day>trip.end)throw Error('Activity falls outside the trip.');return {...t,items:[...t.items,{id,tripId,date:day,title:required(title),...(details?{details:validateItemDetails(details)}:{})}]};}
 export function travelerView(t:Travel,tripId:string){const trip=findTrip(t,tripId);const bookings=t.bookings.filter(b=>b.tripId===tripId);return {destination:trip.destination,start:trip.start,end:trip.end,bookings:bookings.map(({title,total,paid})=>({title,total,paid})),items:t.items.filter(i=>i.tripId===tripId).sort((a,b)=>a.date.localeCompare(b.date)||(a.details?.time||'99:99').localeCompare(b.details?.time||'99:99')).map(({date,title})=>({date,title})),outstanding:bookings.reduce((n,b)=>n+b.total-b.paid,0)};}
 export function paymentReminders(t:Travel,today:string,days:number){date(today);if(!Number.isInteger(days)||days<0||days>365)throw Error('Invalid reminder window.');const limit=new Date(Date.parse(today)+days*86400000).toISOString().slice(0,10);return t.trips.filter(x=>x.start>=today&&x.start<=limit).map(x=>({tripId:x.id,destination:x.destination,start:x.start,outstanding:travelerView(t,x.id).outstanding})).filter(x=>x.outstanding>0);}
