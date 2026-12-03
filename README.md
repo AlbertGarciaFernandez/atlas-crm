@@ -26,3 +26,7 @@ Keep private datasets and credentials outside the public repository. The public 
 TypeScript engines → repository contracts → browser-local demo persistence or authenticated production persistence. Optional AI assists with unstructured inputs; calculations, validation and workflow rules remain deterministic.
 
 The initial money model assumes two-decimal currencies; use EUR for the initial demo. Production commission precedence and RPC parity remain to be tested. The workflow runner does not implement sandboxing, transactions, scheduling or persistence.
+
+## Portfolio preview
+
+The React showcase includes supplier research, customers, a validated sales pipeline, journeys and itinerary editing, booking balances, internal proposals, commercial comparison, data audits, visual reminder rules, and a read-only Copilot. Business metrics separate illustrative quotes and opportunities from booked value and collections. The static release requires no API key or database server. For screenshots and a compiled ZIP, open a successful GitHub Actions run. The optional server-only model adapter is documented in [AI_PROVIDER.md](docs/AI_PROVIDER.md); it is not enabled in the browser demo.

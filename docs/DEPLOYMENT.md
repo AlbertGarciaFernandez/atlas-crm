@@ -18,3 +18,7 @@ After merging the reviewed PR, enable Settings > Pages > Build and deployment > 
 - Disclose that the traveler portal is a local preview, not production authentication.
 - Test mobile layout and accessibility before portfolio release. Keep original UI as fallback until React parity.
 - Add a committed dependency lockfile before marking the build reproducible.
+
+## Visual review
+
+CI captures seven screenshots from the actual Chromium preview, using only synthetic and public-name seed data. Download the atlas-crm-screenshots artifact alongside the compiled atlas-crm-preview artifact. The screenshots are evidence of browser rendering, not a complete manual visual or accessibility review.
