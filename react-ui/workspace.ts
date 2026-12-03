@@ -1,3 +1,4 @@
+import type {Task} from '../src/followup.ts';
 import type {Traveler} from '../src/reservations.ts';
 import type {Communication} from '../src/customers.ts';
 import type {Lead} from '../src/sales.ts';
@@ -6,7 +7,7 @@ import {seedWorkspace} from '../src/demo-model.ts';
 import {seedShowcaseTravel as seedTravel,type Travel} from '../src/travel.ts';
 import type {Rule,RuleRun,applyCommercial} from '../src/commercial.ts';
 import type {Proposal} from '../src/documents.ts';
-export type AppWorkspace=Workspace & {travel?:Travel;travelers?:Traveler[];leads?:Lead[];communications?:Communication[];sourcingEvidence?:{proposalId:string;rateLabel:string;status:string;sourceIds:string[];warnings:string[]}[];proposals?:Proposal[]; commercialLinks?:ReturnType<typeof applyCommercial>['commercialLinks'];rules?:Rule[];ruleHistory?:RuleRun[]};
+export type AppWorkspace=Workspace & {travel?:Travel;travelers?:Traveler[];tasks?:Task[];leads?:Lead[];communications?:Communication[];sourcingEvidence?:{proposalId:string;rateLabel:string;status:string;sourceIds:string[];warnings:string[]}[];proposals?:Proposal[]; commercialLinks?:ReturnType<typeof applyCommercial>['commercialLinks'];rules?:Rule[];ruleHistory?:RuleRun[]};
 export function initialWorkspace():AppWorkspace{return {...seedWorkspace(),travel:seedTravel()};}
 export function normalizeWorkspace(raw:unknown):AppWorkspace{
  if(raw===null||raw===undefined)return initialWorkspace();

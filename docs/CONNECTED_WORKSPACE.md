@@ -12,3 +12,6 @@ Supplier profiles now also retain locally imported descriptions, product/special
 
 ## Quote-to-booking increment
 Itemized EUR quotes, immutable superseded versions, internal approval, explicit local acceptance/confirmation recording, supplier reference and deposit/balance deadlines, trip-scoped travelers and payments. Payments allocate to deposit then balance; deadlines derive from existing booking totals, avoiding a second payment balance. Revised quotes do not inherit commission estimates. Existing manually created bookings are not automatically reconciled. The current workflow records synthetic confirmations only, not supplier transactions. Multiple competing itemized quotes can exist, but no grouped package option selection yet. No identity documents or real customer records seeded.
+
+## Follow-up and communication templates
+Customer/trip-scoped tasks, due dates, priorities, completion and reopening, and a global task center. The template composer prepares localized (Spanish/English) trip follow-up, approved proposal or outstanding-balance messages from selected customer data, with editable text and encoded mailto/WhatsApp links. No sending, synchronization, delivery tracking or scheduled jobs. No automatic history creation; log actual communications manually. Use fictional contacts only.
