@@ -2,7 +2,7 @@ import {selectBookedAlternative} from '../src/offers.ts';
 import {Offers} from './offers.tsx';
 import {linkNewDraft,seedLeads,markRecordedBooking} from '../src/sales.ts';
 import {useState,type FormEvent} from 'react';
-import {createDetailedProposal,convertProposal,installments,addTraveler,paymentCalendar,paymentHistory,buildBalancePlan,type LineInput,type Traveler} from '../src/reservations.ts';
+import {createDetailedProposal,convertProposal,installments,addTraveler,paymentCalendar,paymentHistory,type LineInput,type Traveler} from '../src/reservations.ts';
 import {approveProposal,proposalText,type Proposal} from '../src/documents.ts';
 import {recordPayment,type Trip,type Booking} from '../src/travel.ts';
 import {travelOf,type AppWorkspace} from './workspace.ts';

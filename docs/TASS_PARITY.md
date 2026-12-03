@@ -10,3 +10,22 @@ F04/ATL-103: separate typed service records, trip-scoped booking reference, date
 F08/F09 / ATL-102: reversible inquiry archive with reason, tags and optional review date. Original customer, trip and proposal links remain. Archived inquiries excluded from active pipeline and open budget; reactivation restores the same record. Last archive metadata retained (not a full event history). Existing tasks remain visible; agent decides whether to complete or reschedule. Travel-file section shortcuts provide contextual navigation without opening a different journey. No marketing eligibility inferred from archive.
 
 F05 / ATL-106: optional 1, 2, 4, 6 or 12 balance installments plus separate deposit, generated from explicitly chosen start/end deadlines with integer-cent allocation and ordered dates. This differs deliberately from the ambiguous TASS installment-count semantics. The trip payment form requires a unique receipt reference; repeating the same reference/booking/amount is idempotent, mismatches rejected. Older generic/legacy payment forms still support unreferenced payments. No reversals, actual bank reconciliation or supplier payment-plan validation.
+
+
+## Workflow-by-workflow comparison (local public showcase)
+
+| Source | Current local scope | Outstanding |
+|---|---|---|
+| F01 / ATL-101 | Manual/customer-linked inquiry, date and pax counts, one trip per inquiry | public conditional multi-product intake and ambiguous contact matching |
+| F02 / ATL-003 | itemized alternatives, presets, validity, explicit approval, print preview | private PDF delivery and shared revision envelope |
+| F03 / ATL-003 | accepted option to recorded reservation, duplicate conversion blocked | independent acceptance record, real supplier confirmation |
+| F04 / ATL-103 | service types, booking linkage, deadlines and confirmation reference | typed flight/hotel/cruise fields, traveler-level assignments |
+| F05 / ATL-106 | deposit, balance installments, partial payments, receipt duplicate prevention on trip form | reversal, arbitrary due-date editing, reconciliation, currencies |
+| F06 / ATL-105 | scoped editable itinerary, local read-only preview and print | authenticated grants, publication snapshots and revocation |
+| F07 / ATL-104 | local PDF/TXT attachments, download, scope | verification/publication workflow, private storage, OCR |
+| F08/F09 / ATL-102 | linked tasks, messages prepared, reversible inquiry archive | full audit log, automated follow-up and scheduled reactivation |
+| F10 / ATL-202 | no campaign execution | consent-specific audience, frozen draft and outbox |
+| F11 / ATL-108 | commission research and quote estimate | realized commission ledger and settlement |
+| F12 / ATL-107 | derived attention inbox, read/unread, snooze, source resolution | owners, rules, event history and external delivery |
+
+The original production repository has additional implementations identified in the archive; this comparison describes the separate public local demo, not production. Do not copy private commercial data or original research into the public repository.
