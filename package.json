@@ -12,7 +12,8 @@
     "audit:catalog": "node --experimental-strip-types scripts/audit-catalog.mjs",
     "inventory:atlas": "node scripts/inventory-atlas.mjs",
     "build": "node scripts/build-demo.mjs && node scripts/build-react.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "ai:demo": "node --experimental-strip-types scripts/ai-route.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",
