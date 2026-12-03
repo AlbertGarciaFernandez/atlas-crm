@@ -2,7 +2,7 @@ import {addProposal,euroCents,type Proposal,type ProposalLine} from './documents
 import {addBooking,type Travel,type Booking} from './travel.ts';
 import type {Workspace} from './demo-model.ts';
 export type LineInput={id:string;description:string;quantity:number;unit:string};
-export type Traveler={id:string;tripId:string;firstName:string;lastName:string;type:'adult'|'child'|'infant'};
+export type Traveler={companionId?:string;id:string;tripId:string;firstName:string;lastName:string;type:'adult'|'child'|'infant'};
 const text=(v:string,max=180)=>{const s=v.trim();if(!s||s.length>max)throw Error('Required text is missing or too long.');return s;};
 const validDate=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
 const euros=(c:number)=>(c/100).toFixed(2);
