@@ -32,3 +32,6 @@ The original production repository has additional implementations identified in 
 F11 / ATL-108: local booking-linked commission ledger, separate estimate/confirmed net/received/outstanding, required supplier evidence, partial receipts and duplicate reference prevention. Customer payment balances unchanged. No actual settlement integration, accounting, reversals or statement matching. Unlinked legacy bookings are not presented as commissionable by assumption.
 
 Alternative revisions can update validity, inclusions and exclusions without mutating previous snapshots. Browser coverage includes booking-linked commission confirmation and partial receipt, in addition to the grouped offer/instalment journey.
+
+## Workspace UX
+Travel files and customer profiles use keyboard-accessible contextual tabs. Forms stay mounted while switching tabs within the same record; switching record resets unsaved form state. Payments and services share the reservation tab, quote conversion remains in Quotes. Existing persisted data is unchanged.

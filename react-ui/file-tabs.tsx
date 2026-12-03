@@ -1,0 +1,6 @@
+import {useState,useRef,type ReactNode} from 'react';
+export type FileTab={id:string;label:string;content:ReactNode};
+export function FileTabs({tabs,initial='overview',label}:{tabs:FileTab[];initial?:string;label:string}){
+ const [active,setActive]=useState(initial);const bar=useRef<HTMLDivElement>(null);
+ return <><div className="file-tabs" role="tablist" aria-label={label} ref={bar}>{tabs.map((t,i)=><button type="button" key={t.id} role="tab" id={label.replace(/\W/g,'')+'-tab-'+t.id} aria-controls={label.replace(/\W/g,'')+'-pane-'+t.id} aria-selected={active===t.id} tabIndex={active===t.id?0:-1} className={active===t.id?'active':''} onClick={()=>setActive(t.id)} onKeyDown={e=>{let next=-1;if(e.key==='ArrowRight')next=(i+1)%tabs.length;if(e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;if(e.key==='Home')next=0;if(e.key==='End')next=tabs.length-1;if(next>=0){e.preventDefault();setActive(tabs[next].id);(bar.current?.querySelectorAll<HTMLButtonElement>('[role=tab]')[next])?.focus();}}}>{t.label}</button>)}</div>{tabs.map(t=><div role="tabpanel" key={t.id} id={label.replace(/\W/g,'')+'-pane-'+t.id} aria-labelledby={label.replace(/\W/g,'')+'-tab-'+t.id} hidden={active!==t.id}>{t.content}</div>)}</>;
+}

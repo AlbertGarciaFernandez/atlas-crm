@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('commission confirmation and receipt remain separate from customer payment',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.getByRole('tab',{name:'Quotes',exact:true}).click();
  await page.getByLabel('Quote title',{exact:true}).fill('Commission example');
  await page.getByLabel('Service 1',{exact:true}).fill('Hotel');
  await page.getByLabel('Unit EUR 1',{exact:true}).fill('1000');

@@ -14,7 +14,9 @@ test('capture verified local showcase screens',async({page})=>{
  await expect(page.getByRole('heading',{name:'Business intelligence'})).toBeVisible();
  await page.screenshot({path:dir+'/03-business-intelligence.png',fullPage:true,animations:'disabled'});
  await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.getByRole('tab',{name:'Itinerary',exact:true}).click();
  await page.getByLabel('Trip',{exact:true}).selectOption('t2');
+ await page.getByRole('tab',{name:'Itinerary',exact:true}).click();
  await expect(page.getByText('Tokyo neighborhood discovery (planned)',{exact:true})).toBeVisible();
  await page.screenshot({path:dir+'/04-itinerary.png',fullPage:true,animations:'disabled'});
  await page.getByRole('button',{name:'Atlas Copilot',exact:true}).click();

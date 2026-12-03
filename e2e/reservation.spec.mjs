@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('itemized quote becomes one recorded booking with payment schedule',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.getByRole('tab',{name:'Quotes',exact:true}).click();
  await page.getByLabel('Quote title',{exact:true}).fill('Demo cruise package');
  await page.getByLabel('Service 1',{exact:true}).fill('Cabin');
  await page.getByLabel('Quantity 1',{exact:true}).fill('2');
@@ -17,6 +18,7 @@ test('itemized quote becomes one recorded booking with payment schedule',async({
  await page.getByLabel('I recorded customer acceptance and a simulated supplier confirmation').check();
  await page.getByRole('button',{name:'Record booking from quote'}).click();
  await expect(row.getByText('Recorded booking',{exact:true})).toBeVisible();
+ await page.getByRole('tab',{name:'Reservations & payments',exact:true}).click();
  await expect(page.getByText(/DEMO-EXAMPLE-001/)).toBeVisible();
  await expect(page.getByRole('cell',{name:'Deposit',exact:true})).toBeVisible();
 });

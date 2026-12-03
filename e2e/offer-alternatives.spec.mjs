@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('approved alternatives compare and one selected option is recorded with installments',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.getByRole('tab',{name:'Quotes',exact:true}).click();
  await page.getByLabel('Offer title',{exact:true}).fill('Demo cruise alternatives');
  await page.getByLabel('Offer valid through',{exact:true}).fill('2027-04-02');
  await page.getByLabel('Option 1 service 1',{exact:true}).fill('Inside cabin');
@@ -25,5 +26,6 @@ test('approved alternatives compare and one selected option is recorded with ins
  await page.getByRole('button',{name:'Record booking from quote'}).click();
  await expect(row.getByText('Recorded booking',{exact:true})).toBeVisible();
  await expect(page.getByRole('row').filter({hasText:'Demo cruise alternatives · Standard'}).getByText('Alternative not selected',{exact:true})).toBeVisible();
+ await page.getByRole('tab',{name:'Reservations & payments',exact:true}).click();
  await expect(page.getByRole('cell',{name:'Balance 4',exact:true})).toBeVisible();
 });

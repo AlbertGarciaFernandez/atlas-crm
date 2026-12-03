@@ -47,3 +47,5 @@ textarea{width:100%;display:block;min-width:0;font:inherit;border:1px solid #b7c
 .offer-line{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,.65fr) minmax(0,1fr);gap:8px;margin:10px 0}.offer-line input{width:100%;min-width:0}.offer-line button{grid-column:1/-1;justify-self:start}@media(max-width:650px){.offer-line{grid-template-columns:1fr}}
 
 .archive-form{display:grid;gap:8px}.file-shortcuts{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 18px}.file-shortcuts button{font-size:12px;padding:7px 10px}.panel h2{scroll-margin-top:16px}
+
+.file-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:18px 0 12px;scrollbar-width:thin}.file-tabs button{flex:0 0 auto;color:var(--muted);background:transparent;border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;white-space:nowrap;padding:11px 15px}.file-tabs button.active{border-bottom-color:var(--accent);color:var(--accent);background:#087b8210;font-weight:700}[role=tabpanel][hidden]{display:none!important}[data-theme=dark] .file-tabs button{color:var(--muted)!important}[data-theme=dark] .file-tabs button.active{color:var(--accent)!important}
