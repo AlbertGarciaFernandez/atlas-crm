@@ -4,7 +4,8 @@ export type Trip={id:string;customerId:string;destination:string;start:string;en
 export type BookingSchedule={balanceInstallments?:{due:string;amount:number}[];depositCents:number;depositDue:string;balanceDue:string};
 export type PaymentEntry={amount:number;recordedAt:string;reference?:string};
 export type Booking={payments?:PaymentEntry[];proposalId?:string;supplierId?:string;supplierName?:string;reference?:string;schedule?:BookingSchedule;acceptedAt?:string;id:string;tripId:string;title:string;total:number;paid:number};
-export type Item={id:string;tripId:string;date:string;title:string};
+export type ItemDetails={time:string;location:string;transport:string;notes:string};
+export type Item={details?:ItemDetails;id:string;tripId:string;date:string;title:string};
 export type Travel={customers:Customer[];trips:Trip[];bookings:Booking[];items:Item[]};
 export function seedTravel():Travel {
  return {customers:[{id:'c1',name:'Morgan Family (demo)'}],trips:[{id:'t1',customerId:'c1',destination:'Orlando',start:'2027-04-03',end:'2027-04-12'}],bookings:[{id:'b1',tripId:'t1',title:'Example hotel package',total:240000,paid:60000}],items:[{id:'i1',tripId:'t1',date:'2027-04-04',title:'Disney park day (planned)'}]};
@@ -18,8 +19,8 @@ export function addCustomer(t:Travel,id:string,name:string):Travel{unique(t,id);
 export function addTrip(t:Travel,id:string,customerId:string,destination:string,start:string,end:string):Travel{unique(t,id);if(!t.customers.some(c=>c.id===customerId))throw Error('Customer not found.');date(start);date(end);if(end<start)throw Error('End precedes start.');return {...t,trips:[...t.trips,{id,customerId,destination:required(destination),start,end}]};}
 export function addBooking(t:Travel,id:string,tripId:string,title:string,total:string,paid:string):Travel{unique(t,id);findTrip(t,tripId);const a=cents(total),b=cents(paid);if(b>a)throw Error('Paid amount exceeds total.');return {...t,bookings:[...t.bookings,{id,tripId,title:required(title),total:a,paid:b}]};}
 export function recordPayment(t:Travel,id:string,value:string,recordedAt=new Date().toISOString(),reference?:string):Travel{const b=t.bookings.find(x=>x.id===id);if(!b)throw Error('Booking not found.');const p=cents(value),ref=reference?.trim();if(reference!==undefined&&(!ref||ref.length>100))throw Error('Enter a receipt reference.');if(ref){const old=t.bookings.flatMap(x=>(x.payments??[]).map(r=>({booking:x.id,...r}))).find(r=>r.reference===ref);if(old){if(old.booking===id&&old.amount===p)return t;throw Error('Receipt reference already used for a different payment.');}}if(!Number.isFinite(Date.parse(recordedAt)))throw Error('Invalid payment date.');if(!p||p>b.total-b.paid)throw Error('Payment must be positive and within outstanding balance.');return {...t,bookings:t.bookings.map(x=>x.id===id?{...x,paid:x.paid+p,payments:[...(x.payments??[]),{amount:p,recordedAt,...(ref?{reference:ref}:{})}]}:x)};}
-export function addItem(t:Travel,id:string,tripId:string,day:string,title:string):Travel{unique(t,id);const trip=findTrip(t,tripId);date(day);if(day<trip.start||day>trip.end)throw Error('Activity falls outside the trip.');return {...t,items:[...t.items,{id,tripId,date:day,title:required(title)}]};}
-export function travelerView(t:Travel,tripId:string){const trip=findTrip(t,tripId);const bookings=t.bookings.filter(b=>b.tripId===tripId);return {destination:trip.destination,start:trip.start,end:trip.end,bookings:bookings.map(({title,total,paid})=>({title,total,paid})),items:t.items.filter(i=>i.tripId===tripId).sort((a,b)=>a.date.localeCompare(b.date)).map(({date,title})=>({date,title})),outstanding:bookings.reduce((n,b)=>n+b.total-b.paid,0)};}
+export function addItem(t:Travel,id:string,tripId:string,day:string,title:string,details?:ItemDetails):Travel{unique(t,id);const trip=findTrip(t,tripId);date(day);if(day<trip.start||day>trip.end)throw Error('Activity falls outside the trip.');return {...t,items:[...t.items,{id,tripId,date:day,title:required(title),...(details?{details:validateItemDetails(details)}:{})}]};}
+export function travelerView(t:Travel,tripId:string){const trip=findTrip(t,tripId);const bookings=t.bookings.filter(b=>b.tripId===tripId);return {destination:trip.destination,start:trip.start,end:trip.end,bookings:bookings.map(({title,total,paid})=>({title,total,paid})),items:t.items.filter(i=>i.tripId===tripId).sort((a,b)=>a.date.localeCompare(b.date)||(a.details?.time||'99:99').localeCompare(b.details?.time||'99:99')).map(({date,title})=>({date,title})),outstanding:bookings.reduce((n,b)=>n+b.total-b.paid,0)};}
 export function paymentReminders(t:Travel,today:string,days:number){date(today);if(!Number.isInteger(days)||days<0||days>365)throw Error('Invalid reminder window.');const limit=new Date(Date.parse(today)+days*86400000).toISOString().slice(0,10);return t.trips.filter(x=>x.start>=today&&x.start<=limit).map(x=>({tripId:x.id,destination:x.destination,start:x.start,outstanding:travelerView(t,x.id).outstanding})).filter(x=>x.outstanding>0);}
 
 /** Synthetic showcase; the small unit-test fixture remains unchanged. */
@@ -46,11 +47,11 @@ export function seedShowcaseTravel():Travel {
 }
 
 /** Edit only an item belonging to the selected trip. All dates remain validated. */
-export function editItem(t:Travel,tripId:string,itemId:string,day:string,title:string):Travel{
+export function editItem(t:Travel,tripId:string,itemId:string,day:string,title:string,details?:ItemDetails):Travel{
  const trip=findTrip(t,tripId);
  if(!t.items.some(i=>i.id===itemId&&i.tripId===tripId))throw Error('Activity not found in selected trip.');
  date(day);if(day<trip.start||day>trip.end)throw Error('Activity falls outside the trip.');
- return {...t,items:t.items.map(i=>i.id===itemId?{...i,date:day,title:required(title)}:i)};
+ return {...t,items:t.items.map(i=>i.id===itemId?{...i,date:day,title:required(title),...(details?{details:validateItemDetails(details)}:{})}:i)};
 }
 export function removeItem(t:Travel,tripId:string,itemId:string):Travel{
  findTrip(t,tripId);if(!t.items.some(i=>i.id===itemId&&i.tripId===tripId))throw Error('Activity not found in selected trip.');
@@ -59,8 +60,15 @@ export function removeItem(t:Travel,tripId:string,itemId:string):Travel{
 export function itineraryDays(t:Travel,tripId:string){
  const trip=findTrip(t,tripId);
  const groups=new Map<string,Item[]>();
- for(const item of t.items.filter(i=>i.tripId===tripId).sort((a,b)=>a.date.localeCompare(b.date))){
+ for(const item of t.items.filter(i=>i.tripId===tripId).sort((a,b)=>a.date.localeCompare(b.date)||(a.details?.time||'99:99').localeCompare(b.details?.time||'99:99'))){
   const rows=groups.get(item.date)??[];rows.push(item);groups.set(item.date,rows);
  }
  return [...groups].map(([day,items])=>({date:day,dayNumber:Math.floor((Date.parse(day)-Date.parse(trip.start))/86400000)+1,items}));
+}
+
+export function validateItemDetails(d:ItemDetails):ItemDetails{
+ if(d.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.time))throw Error('Use a valid local activity time.');
+ const location=d.location.trim(),transport=d.transport.trim(),notes=d.notes.trim();
+ if(location.length>250||transport.length>250||notes.length>1000)throw Error('Activity details exceed length limits.');
+ return {time:d.time,location,transport,notes};
 }
