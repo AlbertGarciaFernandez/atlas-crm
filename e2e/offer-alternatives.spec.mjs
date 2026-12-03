@@ -22,7 +22,7 @@ test('approved alternatives compare and one selected option is recorded with ins
  await page.getByLabel('Deposit due',{exact:true}).fill('2027-01-01');
  await page.getByLabel('Balance due',{exact:true}).fill('2027-03-01');
  await page.getByLabel('Balance installments',{exact:true}).selectOption('4');
- await page.getByLabel('I recorded customer acceptance and a simulated supplier confirmation').check();
+ await page.getByLabel('Acceptance source').selectOption('email');await page.getByLabel('I recorded customer acceptance and a simulated supplier confirmation').check();
  await page.getByRole('button',{name:'Record booking from quote'}).click();
  await expect(row.getByText('Recorded booking',{exact:true})).toBeVisible();
  await expect(page.getByRole('row').filter({hasText:'Demo cruise alternatives · Standard'}).getByText('Alternative not selected',{exact:true})).toBeVisible();

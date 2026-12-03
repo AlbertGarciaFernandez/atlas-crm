@@ -15,9 +15,12 @@ test('itemized quote becomes one recorded booking with payment schedule',async({
  await page.getByLabel('Deposit EUR',{exact:true}).fill('300');
  await page.getByLabel('Deposit due',{exact:true}).fill('2027-01-01');
  await page.getByLabel('Balance due',{exact:true}).fill('2027-03-01');
- await page.getByLabel('I recorded customer acceptance and a simulated supplier confirmation').check();
+ await page.getByLabel('Acceptance source').selectOption('email');await page.getByLabel('I recorded customer acceptance and a simulated supplier confirmation').check();
  await page.getByRole('button',{name:'Record booking from quote'}).click();
  await expect(row.getByText('Recorded booking',{exact:true})).toBeVisible();
+ await expect(page.getByText(/^Booking recorded/)).toBeVisible();
+ const acceptance=await page.evaluate(()=>new Promise(resolve=>{const r=indexedDB.open('atlas-crm-demo-v1');r.onsuccess=()=>{const db=r.result,g=db.transaction('workspace').objectStore('workspace').get('current');g.onsuccess=()=>{db.close();const w=g.result,a=w.acceptances?.[0],b=w.travel.bookings.find(x=>x.acceptanceId===a?.id);resolve(a&&{source:a.source,effectiveDate:a.effectiveDate,simulated:a.simulated,linked:b?.reference});};};}));
+ expect(acceptance).toEqual({source:'email',effectiveDate:null,simulated:true,linked:'DEMO-EXAMPLE-001'});
  await page.getByRole('tab',{name:'Reservations & payments',exact:true}).click();
  await expect(page.getByText(/DEMO-EXAMPLE-001/)).toBeVisible();
  await expect(page.getByRole('cell',{name:'Deposit',exact:true})).toBeVisible();

@@ -14,7 +14,7 @@ test('commission confirmation and receipt remain separate from customer payment'
  await page.getByLabel('Deposit EUR',{exact:true}).fill('100');
  await page.getByLabel('Deposit due',{exact:true}).fill('2027-01-01');
  await page.getByLabel('Balance due',{exact:true}).fill('2027-03-01');
- await page.getByLabel('I recorded customer acceptance and a simulated supplier confirmation').check();
+ await page.getByLabel('Acceptance source').selectOption('email');await page.getByLabel('I recorded customer acceptance and a simulated supplier confirmation').check();
  await page.getByRole('button',{name:'Record booking from quote'}).click();
  await page.getByRole('button',{name:'Commission ledger',exact:true}).click();
  const row=page.getByRole('row').filter({hasText:'Commission example'});
