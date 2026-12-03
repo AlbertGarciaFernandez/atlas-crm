@@ -1,21 +1,24 @@
-import type {Travel} from './travel.ts';
+import {addTrip,type Travel} from './travel.ts';
 import type {Proposal} from './documents.ts';
 import {euroCents} from './documents.ts';
 export const stages=['new','qualified','proposal','won','lost'] as const;
 export type Stage=typeof stages[number];
-export type Lead={id:string;customerId:string;destination:string;budgetCents:number;stage:Stage;tripId:string|null;proposalId:string|null};
+export const travelTypes=['cruise','theme-parks','tailor-made','accommodation','other'] as const;
+export type InquiryBrief={type:typeof travelTypes[number];start:string;end:string;adults:number;children:number;departure:string;preferences:string};
+export type Lead={brief?:InquiryBrief;id:string;customerId:string;destination:string;budgetCents:number;stage:Stage;tripId:string|null;proposalId:string|null};
 export type SalesContext={travel:Travel;proposals:Proposal[]};
 const transitions:Record<Stage,Stage[]>={new:['qualified','lost'],qualified:['proposal','lost'],proposal:['qualified','won','lost'],won:[],lost:['qualified']};
 function lead(rows:Lead[],id:string){const r=rows.find(x=>x.id===id);if(!r)throw Error('Lead not found.');return r;}
-export function createLead(rows:Lead[],ctx:SalesContext,input:{id:string;customerId:string;destination:string;budget:string}):Lead[]{
+export function createLead(rows:Lead[],ctx:SalesContext,input:{id:string;customerId:string;destination:string;budget:string;brief?:InquiryBrief}):Lead[]{
  const destination=input.destination.trim();
  if(!input.id||rows.some(l=>l.id===input.id)||!ctx.travel.customers.some(c=>c.id===input.customerId)||!destination||destination.length>180)throw Error('Invalid lead.');
  const budgetCents=euroCents(input.budget);if(budgetCents<=0)throw Error('Budget must be positive.');
- return [...rows,{id:input.id,customerId:input.customerId,destination,budgetCents,stage:'new',tripId:null,proposalId:null}];
+ const brief=input.brief?validateBrief(input.brief):undefined;
+ return [...rows,{id:input.id,customerId:input.customerId,destination,budgetCents,stage:'new',tripId:null,proposalId:null,...(brief?{brief}:{})}];
 }
 export function attachProposal(rows:Lead[],ctx:SalesContext,id:string,proposalId:string):Lead[]{
  const l=lead(rows,id),p=ctx.proposals.find(x=>x.id===proposalId),t=ctx.travel.trips.find(x=>x.id===p?.tripId);
- if(!['qualified','proposal'].includes(l.stage)||!p||p.supersededBy||!t||t.customerId!==l.customerId||rows.some(x=>x.id!==id&&x.proposalId===proposalId))throw Error('Proposal must belong to this customer and be unused.');
+ if(!['qualified','proposal'].includes(l.stage)||!p||p.supersededBy||!t||t.customerId!==l.customerId||(l.tripId!==null&&l.tripId!==t.id)||rows.some(x=>x.id!==id&&x.proposalId===proposalId))throw Error('Proposal must belong to this customer and be unused.');
  return rows.map(x=>x.id===id?{...x,proposalId:p.id,tripId:t.id}:x);
 }
 export function moveLead(rows:Lead[],ctx:SalesContext,id:string,to:Stage):Lead[]{
@@ -44,4 +47,23 @@ export function businessMetrics(travel:Travel,leads:Lead[],proposals:Proposal[],
   estimated+=BigInt(link.netCents);
  }
  return {bookingValue:total,paid,outstanding:total-paid,openBudget:open.reduce((n,l)=>n+l.budgetCents,0),openCount:open.length,won:leads.filter(l=>l.stage==='won').length,lost:leads.filter(l=>l.stage==='lost').length,proposalValue:proposals.filter(p=>!p.supersededBy).reduce((n,p)=>n+p.amountCents,0),estimatedCommission:estimated.toString(),unknownCommission:unknown,stageCounts:stages.map(stage=>({stage,count:leads.filter(l=>l.stage===stage).length}))};
+}
+
+function validateBrief(b:InquiryBrief):InquiryBrief{
+ const date=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+ if(!travelTypes.includes(b.type)||!date(b.start)||!date(b.end)||b.end<b.start||!Number.isInteger(b.adults)||b.adults<1||b.adults>99||!Number.isInteger(b.children)||b.children<0||b.children>99||b.departure.trim().length>180||b.preferences.trim().length>2000)throw Error('Invalid inquiry dates, traveler counts or preferences.');
+ return {...b,departure:b.departure.trim(),preferences:b.preferences.trim()};
+}
+export function createTripFromInquiry(rows:Lead[],travel:Travel,leadId:string,tripId:string){
+ const l=lead(rows,leadId);
+ if(l.tripId||!l.brief||!['new','qualified'].includes(l.stage))throw Error('An unlinked open inquiry with travel dates is required.');
+ const brief=validateBrief(l.brief);
+ const next=addTrip(travel,tripId,l.customerId,l.destination,brief.start,brief.end);
+ return {travel:next,leads:rows.map(x=>x.id===l.id?{...x,stage:'qualified' as const,tripId}:x)};
+}
+export function linkNewDraft(rows:Lead[],ctx:SalesContext,tripId:string,proposalId:string,previousId?:string):Lead[]{
+ const candidates=rows.filter(l=>l.tripId===tripId&&['qualified','proposal'].includes(l.stage)&&(l.proposalId===null||previousId&&l.proposalId===previousId));
+ if(candidates.length!==1)return rows;
+ const l=candidates[0],linked=attachProposal(rows,ctx,l.id,proposalId);
+ return l.stage==='qualified'?moveLead(linked,ctx,l.id,'proposal'):linked;
 }

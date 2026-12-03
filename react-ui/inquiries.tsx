@@ -1,0 +1,16 @@
+import {useState,type FormEvent} from 'react';
+import {createLead,createTripFromInquiry,seedLeads,travelTypes,type InquiryBrief,type Lead} from '../src/sales.ts';
+import {travelOf,type AppWorkspace} from './workspace.ts';
+const labels:Record<InquiryBrief['type'],string>={cruise:'Cruise','theme-parks':'Theme parks','tailor-made':'Tailor-made travel',accommodation:'Accommodation',other:'Other'};
+type Props={state:AppWorkspace;change:(fn:(s:AppWorkspace)=>AppWorkspace)=>Promise<boolean>;customerId?:string;openTrip:(id:string)=>void};
+export function InquiryForm({state,change,customerId}:Props){
+ const [busy,setBusy]=useState(false),t=travelOf(state);
+ async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget,f=new FormData(form),g=(k:string)=>String(f.get(k)??'');setBusy(true);try{
+ if(await change(s=>({...s,leads:createLead(s.leads??seedLeads(travelOf(s)),{travel:travelOf(s),proposals:s.proposals??[]},{id:crypto.randomUUID(),customerId:customerId??g('customer'),destination:g('destination'),budget:g('budget'),brief:{type:g('type') as InquiryBrief['type'],start:g('start'),end:g('end'),adults:Number(g('adults')),children:Number(g('children')),departure:g('departure'),preferences:g('preferences')}})})))form.reset();
+ }finally{setBusy(false);}}
+ return <form className="customer-form" onSubmit={submit}><div className="fields">{!customerId&&<label>Customer<select aria-label="Inquiry customer" name="customer" required defaultValue=""><option value="">Select…</option>{t.customers.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}<label>Inquiry destination<input name="destination" required maxLength={180}/></label><label>Travel type<select aria-label="Travel type" name="type">{travelTypes.map(x=><option key={x} value={x}>{labels[x]}</option>)}</select></label><label>Budget EUR<input name="budget" required/></label><label>Preferred start<input name="start" type="date" required/></label><label>Preferred end<input name="end" type="date" required/></label><label>Adults<input name="adults" type="number" min={1} max={99} defaultValue={2} required/></label><label>Children<input name="children" type="number" min={0} max={99} defaultValue={0} required/></label><label>Departure city<input name="departure" maxLength={180}/></label></div><label>Inquiry preferences<textarea name="preferences" rows={3} maxLength={2000}/></label><button disabled={busy}>Add inquiry</button></form>;
+}
+export function InquiryActions({lead,state,change,openTrip}:Props&{lead:Lead}){
+ const [busy,setBusy]=useState(false),b=lead.brief;
+ return <div className="inquiry-context">{b&&<small>{labels[b.type]} · {b.start} to {b.end} · {b.adults} adult(s), {b.children} child(ren){b.departure?' · From '+b.departure:''}{b.preferences?' · '+b.preferences:''}</small>}{lead.tripId?<button className="secondary" onClick={()=>openTrip(lead.tripId!)}>Open inquiry trip</button>:b&&['new','qualified'].includes(lead.stage)&&<button disabled={busy} className="secondary" onClick={async()=>{setBusy(true);const id=crypto.randomUUID();try{if(await change(s=>({...s,...createTripFromInquiry(s.leads??seedLeads(travelOf(s)),travelOf(s),lead.id,id)})))openTrip(id);}finally{setBusy(false);}}}>Create trip from inquiry</button>}</div>;
+}

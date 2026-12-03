@@ -1,3 +1,4 @@
+import {linkNewDraft,seedLeads} from '../src/sales.ts';
 import {useState,type FormEvent} from 'react';
 import {createDetailedProposal,convertProposal,installments,addTraveler,type LineInput,type Traveler} from '../src/reservations.ts';
 import {approveProposal,proposalText,type Proposal} from '../src/documents.ts';
@@ -18,7 +19,7 @@ export function TripFile({state,trip,change}:Props){
  const [title,setTitle]=useState(''),[lines,setLines]=useState<LineInput[]>([blank()]),[previous,setPrevious]=useState(''),[selected,setSelected]=useState(''),[busy,setBusy]=useState(false),[preview,setPreview]=useState('');
  const proposal=rows.find(p=>p.id===selected),link=state.commercialLinks?.find(l=>l.proposalId===selected);
  const save=async(fn:(s:AppWorkspace)=>AppWorkspace)=>{setBusy(true);try{return await change(fn);}finally{setBusy(false);}};
- async function create(e:FormEvent<HTMLFormElement>){e.preventDefault();const id=crypto.randomUUID();if(await save(s=>({...s,proposals:createDetailedProposal(s.proposals??[],travelOf(s),{id,tripId:trip.id,title,lines,previousId:previous||undefined})}))){setTitle('');setLines([blank()]);setPrevious('');setSelected(id);}}
+ async function create(e:FormEvent<HTMLFormElement>){e.preventDefault();const id=crypto.randomUUID();if(await save(s=>{const proposals=createDetailedProposal(s.proposals??[],travelOf(s),{id,tripId:trip.id,title,lines,previousId:previous||undefined});return {...s,proposals,leads:linkNewDraft(s.leads??seedLeads(travelOf(s)),{travel:travelOf(s),proposals},trip.id,id,previous||undefined)};})){setTitle('');setLines([blank()]);setPrevious('');setSelected(id);}}
  function revise(p:Proposal){setPrevious(p.id);setTitle(p.title);setLines(p.lines?.length?p.lines.map(l=>({...l,unit:(l.unitCents/100).toFixed(2)})):[{...blank(),description:p.title,unit:(p.amountCents/100).toFixed(2)}]);setPreview('');}
  async function convert(e:FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget),g=(k:string)=>String(f.get(k)??'');if(await save(s=>({...s,travel:convertProposal(travelOf(s),s.proposals??[],s,{id:crypto.randomUUID(),proposalId:selected,supplierId:g('supplier'),reference:g('reference'),deposit:g('deposit'),depositDue:g('depositDue'),balanceDue:g('balanceDue'),accepted:f.has('accepted'),acceptedAt:new Date().toISOString(),linkedSupplierId:s.commercialLinks?.find(l=>l.proposalId===selected)?.supplierId})})))setSelected('');}
  async function traveler(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget,g=read(form);if(await save(s=>({...s,travelers:addTraveler(s.travelers??[],travelOf(s),{id:crypto.randomUUID(),tripId:trip.id,firstName:g('first'),lastName:g('last'),type:g('type') as Traveler['type']})})))form.reset();}
