@@ -45,3 +45,5 @@ Manual per-trip destination guide with sourced and dated entries, editorial bran
 Quote comparison now rejects out-of-scope structured agreements and mismatched retained share/total commission base. Manual cancellation/deposit/payment terms appear beside price and net commission and are preserved with the reviewed quote. Terms are not independently validated by a supplier.
 
 Client packs additionally export a genuine multi-page PDF locally using pinned pdf-lib 1.17.1, with optional agent-provided cover photograph resized in-browser. No external requests or font downloads; standard PDF fonts support Latin text, HTML print remains fallback for other scripts. Cover photograph is explicit and part of the reviewed snapshot. PDF and HTML exports are not remotely revocable.
+
+Supplier profile now separates overview, products/markets, agreements and evidence. Browser tests include the scoped agreement workflow and the real client-pack PDF download. The visual review artifact includes a sample PDF and screenshot generated from fictional records.
