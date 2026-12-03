@@ -13,6 +13,7 @@ test('guide and reviewed snapshot persist and revoke locally',async({page})=>{
  await page.getByRole('button',{name:'Show approved local snapshot'}).click();
  await expect(page.getByRole('heading',{name:'Example walking tour',exact:true})).toBeVisible();
  const download=page.waitForEvent('download');await page.getByRole('button',{name:/Download branded travel pack/}).click();expect((await download).suggestedFilename()).toBe('atlas-travel-pack-v1.html');
+ const pdfDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Download travel pack PDF',exact:true}).click();expect((await pdfDownload).suggestedFilename()).toBe('atlas-travel-pack-v1.pdf');
  await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();await page.getByRole('tab',{name:'Client pack',exact:true}).click();
  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Revoke local snapshot'}).click();await expect(page.getByText('Local snapshot revoked. Create a new reviewed version to show it again.')).toBeVisible();
 });
