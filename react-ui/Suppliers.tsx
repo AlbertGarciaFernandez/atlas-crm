@@ -145,7 +145,7 @@ export function Suppliers({
     <>
       <Heading
         title="Supplier intelligence"
-        description="Your partner suppliers with their agreements and results, and the supplier directory to find new ones. Directory entries have no commercial terms until you record an agreement."
+        description="Your partner suppliers with their agreements and results, and the supplier directory to find new ones. Commissions marked “est.” are your own planning figures, not supplier terms."
       />
       <SupplierFinder suppliers={state.suppliers} open={setSelected} />
       <Panel title="Partner suppliers" label="Partner suppliers">

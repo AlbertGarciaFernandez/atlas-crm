@@ -9,9 +9,9 @@ const names = (f) => suppliers.filter((s) => matchesTerms(s, {...noTermsFilter, 
 
 test('product, market and commission filters', () => {
   assert.equal(names({}).length, suppliers.length);
-  assert.deepEqual(names({product: 'cruise'}), ['Nautilia Cruise Partners']);
+  assert.deepEqual(names({product: 'cruise'}), ['Nautilia Cruise Partners', 'Bahia Azul Cruises']);
   assert.equal(names({commission: 'recorded'}).length, suppliers.filter((s) => s.kind === 'supplier').length);
   assert.equal(names({commission: 'none'}).length, suppliers.filter((s) => s.kind !== 'supplier').length);
-  assert.equal(names({market: 'es'}).length, 5);
+  assert.equal(names({market: 'es'}).length, 6);
   assert.deepEqual(names({brand: 'zzz'}), []);
 });

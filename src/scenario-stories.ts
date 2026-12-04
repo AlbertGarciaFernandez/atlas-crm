@@ -193,6 +193,20 @@ export const fictionalSuppliers = [
       ref: 'Rate card received by email',
     },
   },
+  {
+    key: 'sailings',
+    name: 'Bahia Azul Cruises',
+    category: 'Cruise',
+    score: 76,
+    agreement: {
+      product: 'Cruise fares',
+      gross: '11',
+      share: '80',
+      until: 200,
+      terms: 'Paid 30 days after disembarkation',
+      ref: 'BAC-ES-11',
+    },
+  },
 ] as const;
 type PartnerKey = (typeof fictionalSuppliers)[number]['key'];
 
@@ -209,6 +223,12 @@ const partnerProfiles: Record<PartnerKey, [string, string[], string[], string[]]
     ['Cruise fares', 'Shore excursions', 'Pre and post stays'],
     ['Mediterranean', 'Norway', 'Caribbean'],
     ['Family cruises', 'Honeymoons'],
+  ],
+  sailings: [
+    'Cruise agency specialised in family sailings with flexible deposits.',
+    ['Cruise fares', 'Family cabins', 'Drinks packages'],
+    ['Mediterranean', 'Canary Islands', 'Norway'],
+    ['Family cruises', 'First-time cruisers'],
   ],
   tours: [
     'Tour operator for escorted and tailor-made itineraries.',

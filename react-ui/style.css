@@ -2517,3 +2517,15 @@ dialog.drawer {
 dialog.drawer td + td {
   white-space: nowrap;
 }
+
+/* Cells wrap between words only and row actions stay on one line; a wide table scrolls instead. */
+.table-scroll :is(th, td) {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.table-scroll td button {
+  white-space: nowrap;
+}
+.ledger-table :is(th, td) {
+  padding-inline: 8px;
+}

@@ -1,3 +1,4 @@
+import {eurString} from '../src/sourcing.ts';
 import {createQuote, linkQuote} from '../src/application/quotes.ts';
 import {Panel, Heading as SharedHeading, Field} from './ui/layout.tsx';
 import {Table} from './ui/table.tsx';
@@ -657,7 +658,7 @@ function Proposals({state, change, notice}: Props) {
 }
 const pct = (n: number | null) =>
   n === null ? '—' : `${n.toLocaleString('en-IE', {maximumFractionDigits: 2})}%`;
-function Pricing({state, notice}: Props) {
+function Pricing({state, change, notice}: Props) {
   const [result, setResult] = useState<ReturnType<typeof exampleQuote>[] | null>(null);
   // Start from a realistic comparison: the supplier sent by the finder, then the best-placed ones with a rate.
   const [presets] = useState<Preset[]>(() => {
@@ -684,7 +685,8 @@ function Pricing({state, notice}: Props) {
         ];
   });
   useEffect(() => sessionStorage.removeItem(QUOTE_SUPPLIER_KEY), []);
-  const [names, setNames] = useState<string[]>([]);
+  const [names, setNames] = useState<string[]>([]),
+    [compared, setCompared] = useState<Quote[]>([]);
   const travel = travelOf(state),
     partners = partnerSuppliers({...state, travel}, localDate());
   const terms = partners.flatMap((p) => p.agreements.map((a) => ({supplier: p.name, ...a})));
@@ -812,6 +814,7 @@ function Pricing({state, notice}: Props) {
             e.preventDefault();
             try {
               const quotes = getQuotes(read(e.currentTarget));
+              setCompared(quotes);
               setNames(
                 quotes.map(
                   (q, i) =>
@@ -866,10 +869,113 @@ function Pricing({state, notice}: Props) {
                 ? 'Commission comparison incomplete.'
                 : 'Customer suitability is not determined by commission.'}
             </p>
+            <SaveComparison
+              key={JSON.stringify(compared)}
+              state={state}
+              change={change}
+              notice={notice}
+              options={compared.flatMap((q, i) => {
+                const supplier = state.suppliers.find((s) => s.id === q.supplierId);
+                return supplier ? [{supplier, result: result[i]}] : [];
+              })}
+            />
           </>
         )}
       </Panel>
     </>
+  );
+}
+/** Turn the chosen side of a comparison into a quote in a travel file, keeping the supplier and commission. */
+function SaveComparison({
+  state,
+  change,
+  notice,
+  options,
+}: Props & {options: {supplier: Supplier; result: ReturnType<typeof exampleQuote>}[]}) {
+  const trips = travelOf(state).trips;
+  const [supplierId, setSupplierId] = useState(options[0]?.supplier.id ?? ''),
+    [tripId, setTripId] = useState(''),
+    [title, setTitle] = useState(''),
+    [lead, setLead] = useState(''),
+    [saved, setSaved] = useState('');
+  if (!options.length)
+    return <p className="small-note">Choose a supplier to save a side as a trip quote.</p>;
+  return (
+    <form
+      className="fields"
+      aria-label="Save as trip quote"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const chosen = options.find((o) => o.supplier.id === supplierId);
+        if (!chosen) return;
+        const id = crypto.randomUUID(),
+          cents = String(chosen.result.priceCents);
+        const ok = await change((s) => ({
+          ...s,
+          ...createQuote(
+            s,
+            travelOf(s),
+            {kind: 'quick', id, tripId, title: title.trim(), amount: eurString(cents)},
+            leadChoice(lead),
+          ),
+          commercialLinks: [
+            ...(s.commercialLinks ?? []),
+            {
+              proposalId: id,
+              supplierId: chosen.supplier.id,
+              supplierName: chosen.supplier.name,
+              priceCents: cents,
+              netCents: chosen.result.netCents === null ? null : String(chosen.result.netCents),
+            },
+          ],
+        }));
+        if (ok) {
+          setSaved(tripId);
+          notice('Quote saved in the travel file with ' + chosen.supplier.name + '.');
+        }
+      }}
+    >
+      <label>
+        Save which option
+        <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+          {options.map((o) => (
+            <option key={o.supplier.id} value={o.supplier.id}>
+              {o.supplier.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Travel file
+        <select
+          required
+          value={tripId}
+          onChange={(e) => {
+            setTripId(e.target.value);
+            setLead('');
+            setSaved('');
+          }}
+        >
+          <option value="">Choose a trip…</option>
+          {trips.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.destination} · {t.start}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Quote title
+        <input required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      {tripId && <QuoteLeadPicker state={state} tripId={tripId} value={lead} onChange={setLead} />}
+      <button disabled={!!saved}>Save as trip quote</button>
+      {saved && (
+        <a href={routeHash({module: 'trips', entityId: saved, panel: 'quotes'})}>
+          Open the travel file
+        </a>
+      )}
+    </form>
   );
 }
 function Commercial({state, change, notice}: Props) {

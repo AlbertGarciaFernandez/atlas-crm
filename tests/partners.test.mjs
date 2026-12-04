@@ -24,6 +24,7 @@ test('agreement state, net percentage and booking totals', () => {
       ['Nautilia Cruise Partners', 'current'],
       ['Altamar Hotels Collection', 'current'],
       ['Caminara Tours', 'renewal due'],
+      ['Bahia Azul Cruises', 'current'],
       ['Brisa Transfers', 'unsigned'],
     ],
   );

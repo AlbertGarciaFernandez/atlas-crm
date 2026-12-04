@@ -164,7 +164,7 @@ export function CommissionLedger({state, change, tripId, openTrip}: Props) {
             </button>
           ))}
         </div>
-        <div className="table-scroll">
+        <div className="table-scroll ledger-table">
           <table>
             <thead>
               <tr>
@@ -208,8 +208,12 @@ export function CommissionLedger({state, change, tripId, openTrip}: Props) {
                   <td className="nowrap">{statusLabels[r.status]}</td>
                   <td>
                     <div className="rule-actions">
-                      <button className="secondary" onClick={() => setSelected(r.bookingId)}>
-                        Review commission
+                      <button
+                        className="secondary"
+                        aria-label="Review commission"
+                        onClick={() => setSelected(r.bookingId)}
+                      >
+                        Review
                       </button>
                       {openTrip && (
                         <button className="secondary" onClick={() => openTrip(r.tripId)}>
