@@ -173,3 +173,56 @@ test('DEMO-02 the Full scenario loads twelve stories dated from the reference da
   await expect(files.getByRole('row', {name: /^Lisbon and Porto/})).toContainText('Completed');
   await expect(files.getByRole('row', {name: /^Mexico & Caribbean/})).toContainText('Quoting');
 });
+
+test('DEMO-04 the demo PDF downloads, is read locally and confirms the hotel only after review', async ({
+  page,
+}) => {
+  await page.goto('/#/settings');
+  await panel(page)
+    .getByRole('radio', {name: /Full agency/})
+    .check();
+  await panel(page).getByLabel('Reference date').fill('2026-12-04');
+  await panel(page).getByRole('button', {name: 'Preview replacement'}).click();
+  await expect(flow(page).getByRole('row', {name: /^Attachments/})).toHaveText(
+    /Attachments\s*0\s*1/,
+  );
+  await flow(page).getByLabel('Replace without keeping a copy').check();
+  await flow(page)
+    .getByLabel(/I understand that the current workspace/)
+    .check();
+  await flow(page).getByRole('button', {name: 'Replace workspace'}).click();
+  await expect(page.getByRole('status', {name: 'Workspace notice'})).toContainText('replaced');
+
+  await openModule(page, 'Trips & itineraries');
+  await page
+    .getByRole('region', {name: 'Trip files'})
+    .getByRole('link', {name: 'Seville and Granada'})
+    .click();
+  await page.getByRole('tab', {name: 'Documents', exact: true}).click();
+  const title = 'Seville hotel confirmation (demo)';
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', {name: 'Download ' + title}).click();
+  expect((await download).suggestedFilename()).toBe('seville-hotel-confirmation-demo.pdf');
+
+  await page.getByRole('button', {name: `Review ${title} as confirmation`}).click();
+  const values = page.getByRole('table', {name: 'Extracted values'});
+  await expect(values.getByRole('row').filter({hasText: 'Reference'})).toContainText(
+    'page 1, line 6: Booking reference: DEMO-SEV-4821',
+    {timeout: 20000},
+  );
+  await expect(values.getByRole('row').filter({hasText: 'Supplier'})).toContainText(
+    'Example Tour Operator (fictional)',
+  );
+  const confirm = page.getByRole('button', {name: 'Confirm service from attachment'});
+  await page
+    .getByLabel('Service to confirm')
+    .selectOption({label: 'Hotel in Seville · 2027-01-13'});
+  await expect(confirm).toBeDisabled();
+  await page.getByLabel(/I checked these values/).check();
+  await confirm.click();
+  await expect(page.getByText(/Reviewed confirmation recorded from this attachment/)).toBeVisible();
+  const ws = await readStoredWorkspace(page);
+  const hotel = ws.services.find((s) => s.title === 'Hotel in Seville');
+  expect(hotel).toMatchObject({status: 'confirmed', reference: 'DEMO-SEV-4821'});
+  expect(hotel.confirmationEvidence.source.documentId).toBe(ws.tripDocuments[0].id);
+});

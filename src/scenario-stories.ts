@@ -41,6 +41,8 @@ import {
   type ClientPacket,
   type GuideEntry,
 } from './client-experience.ts';
+import {attachDocument, type TripDocument} from './trip-documents.ts';
+import {syntheticPdf} from './synthetic-pdf.ts';
 
 export const storyKeys = [
   'orlando',
@@ -84,6 +86,7 @@ export type StoryWorkspace = Workspace & {
   commissionLedger: CommissionRecord[];
   guideEntries: GuideEntry[];
   clientPackets: ClientPacket[];
+  tripDocuments: TripDocument[];
 };
 
 /** A stable UUID (version 4 layout) from a name: two FNV-1a lanes stretched to 128 bits. */
@@ -996,6 +999,31 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
         room: 'Double',
         board: 'Breakfast',
       },
+    });
+    // DEMO-04 · The supplier's confirmation arrives as a real PDF attachment. Attaching is not
+    // verification: the service stays reserved until a person reviews this file in the trip.
+    const pdf = syntheticPdf({
+      title: 'Hotel booking confirmation - DEMO, fictional',
+      lines: [
+        'Synthetic document for the Atlas demo. Not a real booking.',
+        '',
+        'Service: Hotel in Seville',
+        `Date: ${c.day(40)}`,
+        'Booking reference: DEMO-SEV-4821',
+        `Supplier: ${fictionalSuppliers[2].name}`,
+        'Guest: Teresa Blanco (demo)',
+        `Check-in: ${c.day(40)}   Check-out: ${c.day(43)}`,
+        'Room: Double, breakfast included',
+      ],
+    });
+    c.ws.tripDocuments = attachDocument(c.ws.tripDocuments, c.ws.travel, {
+      id: c.id('document-confirmation-hotel'),
+      tripId: trip,
+      title: 'Seville hotel confirmation (demo)',
+      kind: 'confirmation',
+      fileName: 'seville-hotel-confirmation-demo.pdf',
+      file: new Blob([pdf], {type: 'application/pdf'}),
+      createdAt: c.at(-1, '16:00'),
     });
     task(
       c,

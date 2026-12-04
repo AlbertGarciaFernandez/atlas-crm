@@ -43,6 +43,17 @@ Fixed dates are not moved to the reference date; the preview says so. Operationa
 
 Scenarios: **Full** (all 12), **Disney & Universal** (Orlando, Paris), **Cruise specialist** (Mediterranean, Virgin, Greek islands, Lisbon commission), **Tailor-made** (Japan, Australia, Mexico). Invariants are in `tests/scenario-stories.test.mjs` (unique UUIDs, stage coverage, fictional data, whole cents, dates across a month and year change, seeds); `e2e/scenarios.spec.mjs` loads Full through Settings and checks the board and trip statuses.
 
+## Synthetic PDF attachment (DEMO-04)
+
+The Seville story stores the supplier's hotel confirmation as a real trip attachment (`attachDocument`, kind `confirmation`, `seville-hotel-confirmation-demo.pdf`). `src/synthetic-pdf.ts` writes it synchronously, so scenarios stay pure:
+
+- **The file:** one A4 page, standard Helvetica, one text object per line (selectable and extractable), printable ASCII only. The writer allows up to 40 lines of 90 characters, and the attachment's 5 MB and 30-page limits still apply.
+- **No dates or IDs inside the file:** the same input gives the same bytes.
+- **Content:** labelled synthetic and "Not a real booking". The service, date (R+40), reference `DEMO-SEV-4821` and supplier match the reserved service and its booking.
+- **Not pre-applied:** attaching is not verification, so the service stays reserved until a person reviews this file in the trip's Documents tab.
+- **Tests:** `tests/synthetic-pdf.test.mjs` loads the file with pdf-lib and extracts it with PDF.js. It covers confirmation only with review, refusal for another service, and refusal for a shifted date. The e2e test downloads the file, extracts it in the browser under the CSP, and confirms the service with the file's evidence and fingerprint.
+- **No OCR.** The writer is used instead of pdf-lib only because pdf-lib saves asynchronously.
+
 ## Replacement (DEMO-03, UX-08)
 
 Settings → Demo scenarios (load) and Local data → Reset demo (the `original` scenario) share `ReplaceWorkspace`:
@@ -57,4 +68,3 @@ If the selected scenario, generator version, reference date and seed match the l
 ## Pending
 
 - DEMO-02 (rest): grow Full toward the target volumes, and add companions, campaign drafts and rule runs, still through domain commands.
-- DEMO-04: valid synthetic PDF fixture as a real attachment.
