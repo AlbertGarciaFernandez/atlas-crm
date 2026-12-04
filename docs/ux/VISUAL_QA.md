@@ -40,3 +40,7 @@ Ocho capturas en `preview-screenshots/ux-customer-modal/`: directorio y modal a 
 ## Después — F2 / Settings
 
 `e2e/settings.spec.mjs` genera `preview-screenshots/ux-settings/` a 1440×900 y 390×844, claro y oscuro, y comprueba que la página no desborda horizontalmente. Settings no existía en el baseline; comparar la retirada de acciones del encabezado con las capturas originales de Overview. Las capturas son de un workspace sintético y no contienen ningún archivo importado.
+
+## Después — F3 / Pipeline inicial
+
+Comparar `ux-baseline/1440x900-light-sales.png` con `ux-pipeline/1440x900-light-board.png`: el tablero y la primera tarjeta ya entran en la primera pantalla. `ux-pipeline/390x844-dark-inquiry.png` muestra el formulario bajo demanda con foco visible y acciones al pie. Ambas capturas se inspeccionaron en Chromium. La prueba `e2e/sales.spec.mjs` reproduce el alta, comprueba los datos tras recargar y conserva las pruebas de transición y analítica. No se ha implementado el arrastre en este incremento.

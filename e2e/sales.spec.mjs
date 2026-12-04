@@ -1,5 +1,42 @@
 import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
+import {mkdir} from 'node:fs/promises';
+
+test('pipeline shows the board first and creates a multiproduct inquiry under demand', async ({page}) => {
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto('/#/sales');
+ const firstCard=page.getByRole('heading',{name:'Orlando',exact:true});
+ await expect(firstCard).toBeInViewport();
+ await expect(page.getByLabel('Inquiry destination')).toHaveCount(0);
+ const trigger=page.getByRole('button',{name:'New inquiry',exact:true});
+ await mkdir('preview-screenshots/ux-pipeline',{recursive:true});
+ await page.screenshot({path:'preview-screenshots/ux-pipeline/1440x900-light-board.png'});
+ await trigger.press('Enter');
+ const dialog=page.getByRole('dialog',{name:'New inquiry'});
+ await expect(dialog.getByLabel('Inquiry customer')).toBeFocused();
+ await dialog.getByLabel('Inquiry customer').selectOption('c1');
+ await dialog.getByLabel('Inquiry destination').fill('Adventure parks and cruise');
+ await dialog.getByLabel('Budget EUR').fill('0');
+ await dialog.getByLabel('Preferred start').fill('2027-07-01');
+ await dialog.getByLabel('Preferred end').fill('2027-07-10');
+ await dialog.getByRole('checkbox',{name:'disney',exact:true}).check();
+ await dialog.getByRole('checkbox',{name:'cruise',exact:true}).check();
+ await page.keyboard.press('Escape');
+ await dialog.getByRole('button',{name:'Keep editing'}).click();
+ await dialog.getByRole('button',{name:'Add inquiry'}).click();
+ await expect(dialog.getByRole('alert')).toContainText('Budget must be positive');
+ await expect(dialog.getByLabel('Inquiry destination')).toHaveValue('Adventure parks and cruise');
+ await dialog.getByLabel('Budget EUR').fill('4500');
+ await dialog.getByRole('button',{name:'Add inquiry'}).click();
+ await expect(dialog).toHaveCount(0);
+ await expect(trigger).toBeFocused();
+ await page.reload();
+ const card=page.locator('.lead-card').filter({has:page.getByRole('heading',{name:'Adventure parks and cruise',exact:true})});
+ await expect(card).toBeVisible();
+ await card.getByRole('button',{name:'Edit brief'}).click();
+ await expect(card.getByRole('checkbox',{name:'disney',exact:true})).toBeChecked();
+ await expect(card.getByRole('checkbox',{name:'cruise',exact:true})).toBeChecked();
+});
 test('sales pipeline persists qualification and blocks unlinked proposal',async({page})=>{
  await page.goto('/');await openModule(page,'Sales pipeline');
  await page.getByLabel('Move Orlando',{exact:true}).selectOption('qualified');

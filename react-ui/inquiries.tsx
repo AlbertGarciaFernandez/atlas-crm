@@ -11,7 +11,7 @@ import {
   type InquiryBrief,
   type Lead,
 } from '../src/sales.ts';
-import {travelOf, type AppWorkspace} from './workspace.ts';
+import {travelOf, type AppWorkspace, type WorkspaceChange} from './workspace.ts';
 const labels: Record<InquiryBrief['type'], string> = {
   cruise: 'Cruise',
   'theme-parks': 'Theme parks',
@@ -21,7 +21,7 @@ const labels: Record<InquiryBrief['type'], string> = {
 };
 type Props = {
   state: AppWorkspace;
-  change: (fn: (s: AppWorkspace) => AppWorkspace) => Promise<boolean>;
+  change: WorkspaceChange;
   customerId?: string;
   openTrip: (id: string) => void;
 };
@@ -31,16 +31,25 @@ export function InquiryForm({
   customerId,
   lead,
   onClose,
+  onSaved,
+  onEdit,
+  onBusyChange,
+  onFailure,
 }: Pick<Props, 'state' | 'change' | 'customerId'> & {
   openTrip?: Props['openTrip'];
   lead?: Lead;
   onClose?: () => void;
+  onSaved?: () => void;
+  onEdit?: () => void;
+  onBusyChange?: (busy: boolean) => void;
+  onFailure?: (message: string) => void;
 }) {
   const [busy, setBusy] = useState(false),
     t = travelOf(state),
     b = lead?.brief;
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const form = e.currentTarget,
       f = new FormData(form),
       g = (k: string) => String(f.get(k) ?? '');
@@ -62,6 +71,7 @@ export function InquiryForm({
       },
     };
     setBusy(true);
+    onBusyChange?.(true);
     try {
       const saved = await change((s) => {
         const travel = travelOf(s),
@@ -76,17 +86,19 @@ export function InquiryForm({
               source: g('source') || 'Manual',
             });
         return {...s, leads};
-      });
+      }, onFailure);
       if (saved) {
         if (lead) onClose?.();
         else form.reset();
+        onSaved?.();
       }
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
   return (
-    <form className="customer-form" onSubmit={submit}>
+    <form className="customer-form" onSubmit={submit} onChange={onEdit} aria-busy={busy}>
       {lead?.tripId && (
         <p className="small-note">
           These edits apply only to the inquiry. The linked trip will stay unchanged.
@@ -96,7 +108,13 @@ export function InquiryForm({
         {!customerId && !lead && (
           <label>
             Customer
-            <select aria-label="Inquiry customer" name="customer" required defaultValue="">
+            <select
+              aria-label="Inquiry customer"
+              name="customer"
+              required
+              defaultValue=""
+              data-initial-focus=""
+            >
               <option value="">Select…</option>
               {t.customers.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -214,9 +232,9 @@ export function InquiryForm({
           maxLength={inquiryBriefLimits.nextAction}
         />
       </label>
-      <div className="actions">
-        <button disabled={busy}>{lead ? 'Save brief' : 'Add inquiry'}</button>
-        {lead && (
+      <div className={onSaved ? 'actions customer-form-actions' : 'actions'}>
+        <button disabled={busy}>{busy ? 'Saving…' : lead ? 'Save brief' : 'Add inquiry'}</button>
+        {onClose && (
           <button type="button" className="secondary" disabled={busy} onClick={onClose}>
             Cancel
           </button>

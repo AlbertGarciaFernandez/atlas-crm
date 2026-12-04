@@ -8,3 +8,7 @@
 - Recarga o salida del documento con borrador usa el aviso estándar del navegador cuando está disponible. **Pendiente para el shell:** protección del historial de hash (Back/Forward dentro del mismo documento). No se promete protección para ese gesto todavía.
 
 Pruebas: `e2e/customer-modal.spec.mjs`, `e2e/customer-details.spec.mjs`, `e2e/demo-connected.spec.mjs`, `e2e/react.spec.mjs`.
+
+## Alta multiproducto desde el Pipeline
+
+**New inquiry** abre el mismo formulario de dominio que usa Inbox. No se monta al consultar el tablero. Escape o Cancel revisan el descarte de un borrador editado; un error de dominio o escritura se anuncia dentro del diálogo y mantiene los datos. Solo un guardado confirmado cierra el alta y devuelve el foco. La limitación de navegación Back/Forward también aplica a este diálogo.

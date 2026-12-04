@@ -8,6 +8,7 @@ import {CommissionLedger} from '../commission-ledger.tsx';
 import {Copilot} from '../copilot.tsx';
 import {Customers} from '../customers.tsx';
 import {Overview} from '../features/demo/Overview.tsx';
+import {SalesAnalytics} from '../features/sales/SalesAnalytics.tsx';
 import {Tasks} from '../followup.tsx';
 import {Journeys} from '../journeys.tsx';
 import {Sales} from '../sales.tsx';
@@ -57,16 +58,9 @@ export function WorkspacePage({
     case 'suppliers':
       return <Suppliers state={state} change={change} notice={notice} />;
     case 'sales':
+      return <Sales state={state} change={change} openTrip={openTrip} />;
     case 'analytics':
-      return (
-        <Sales
-          key={page}
-          state={state}
-          change={change}
-          analytics={page === 'analytics'}
-          openTrip={openTrip}
-        />
-      );
+      return <SalesAnalytics state={state} />;
     case 'agency-automation':
       return <AgencyAutomation state={state} change={change} />;
     case 'communications':
