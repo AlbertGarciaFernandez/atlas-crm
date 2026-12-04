@@ -25,6 +25,11 @@ A future trial must check relative assets under a sub-path, the PDF worker, down
 
 Run `npm run build && npm run check:artifact`. It prints JS, worker and CSS sizes against the audited baseline (1,377,899 / 1,271,915 / 27,915 bytes, 15 % budget) and fails on source maps, AI adapter files, private keys, real-looking emails or a weakened CSP. CI runs it after the build. December 2026: `app.js` 1,471,334 bytes (+6.8 %), worker unchanged, CSS 28,932 bytes (+3.6 %); startup and save timings are recorded as annotations in `e2e/release.spec.mjs` (limits 5 s and 2 s on the small fixture).
 
+**Code splitting (4 December 2026).** The React build splits its code: `dist/react/app.js` holds what the first screen needs, and PDF reading (pdfjs-dist) and PDF writing (pdf-lib for the client pack) load on first use from same-origin `chunk-*.js` files next to it. They sit next to it because the PDF.js worker URL is resolved relative to the chunk. The CSP is unchanged (`script-src 'self'`).
+- **Budget:** the app.js budget now covers all application JavaScript (app.js plus every chunk), so moving code into a chunk never hides growth.
+- **Measured at this change:** all JS 1,539,305 bytes (+11.7 % on the 1,377,899 baseline), first load 636,990 bytes (−54 % against the single-file build), CSS 34,952 bytes (+4.6 % on its 33,427 re-baseline).
+- **Where the growth came from:** most of the +11.7 % predates the UX work. Since commit `b92ee94` the application code grew about 28 KB, of which the demo stories are 18 KB.
+
 ## Acceptance
 
 - CI green on exact deployed commit.

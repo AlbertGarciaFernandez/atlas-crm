@@ -1,4 +1,3 @@
-import {buildClientPdf} from '../src/client-pdf.ts';
 import {useState, type FormEvent} from 'react';
 import {localDate} from '../src/dates.ts';
 import {
@@ -372,6 +371,8 @@ export function ClientSheet({packet, preview = false}: {packet: ClientPacket; pr
                 setPdfBusy(true);
                 setPdfError('');
                 try {
+                  // pdf-lib loads only when a PDF is exported (a separate same-origin chunk).
+                  const {buildClientPdf} = await import('../src/client-pdf.ts');
                   const bytes = await buildClientPdf(packet);
                   download(
                     new Blob([new Uint8Array(bytes)], {type: 'application/pdf'}),

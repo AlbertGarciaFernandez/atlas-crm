@@ -33,6 +33,14 @@ for(const [rel,base] of Object.entries(baseline)){
  console.log(rel.padEnd(24),String(size).padStart(10),String(base).padStart(10),(change.startsWith('-')?'':'+')+change+' %');
  if(size>base*budget)problems.push(`${rel} is ${size} bytes, over the ${Math.round((budget-1)*100)} % budget on ${base}.`);
 }
+// Code splitting: the app.js budget covers all application JavaScript (app.js plus its lazy chunks), so
+// moving code into a chunk never hides growth. The first-load size is reported on its own.
+const chunks=files.filter(f=>/^react\/chunk-[A-Z0-9]+\.js$/.test(relative(dist,f)));
+const chunkBytes=(await Promise.all(chunks.map(f=>stat(f)))).reduce((n,s)=>n+s.size,0);
+const appBytes=(await stat(join(dist,'react/app.js')).catch(()=>null))?.size??0,allJs=appBytes+chunkBytes;
+const jsChange=((allJs/baseline['react/app.js']-1)*100).toFixed(1);
+console.log('all app JS'.padEnd(24),String(allJs).padStart(10),String(baseline['react/app.js']).padStart(10),(jsChange.startsWith('-')?'':'+')+jsChange+' %',`(first load ${appBytes}, ${chunks.length} lazy chunks ${chunkBytes})`);
+if(allJs>baseline['react/app.js']*budget)problems.push(`Application JavaScript is ${allJs} bytes, over the ${Math.round((budget-1)*100)} % budget on ${baseline['react/app.js']}.`);
 const total=(await Promise.all(files.map(f=>stat(f)))).reduce((n,s)=>n+s.size,0);
 console.log(`Artifact: ${files.length} files, ${total} bytes.`);
 if(problems.length){console.error(problems.map(p=>'✗ '+p).join('\n'));process.exit(1);}
