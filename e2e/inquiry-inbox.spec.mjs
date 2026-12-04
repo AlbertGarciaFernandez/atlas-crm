@@ -1,0 +1,47 @@
+import {openModule} from './workspace-navigation.mjs';
+import {test,expect} from '@playwright/test';
+test('inbox captures combined products and filters requests',async({page})=>{
+ await page.goto('/');await openModule(page,'Inquiry inbox');
+ await page.getByRole('button',{name:'New inquiry',exact:true}).click();
+ await page.getByLabel('Inquiry customer').selectOption('c1');
+ await page.getByLabel('Inquiry destination').fill('Example combined holiday');await page.getByLabel('Budget EUR',{exact:true}).fill('4000');
+ await page.getByLabel('Preferred start').fill('2027-07-01');await page.getByLabel('Preferred end').fill('2027-07-14');
+ await page.getByRole('checkbox',{name:'disney',exact:true}).check();await page.getByRole('checkbox',{name:'cruise',exact:true}).check();
+ await page.getByRole('button',{name:'Add inquiry'}).click();await page.getByLabel('Requested product',{exact:true}).selectOption('disney');
+ await expect(page.getByRole('cell',{name:'Example combined holiday',exact:true})).toBeVisible();
+});
+
+test('inbox edits products, date flexibility and next action and keeps them after reloading',async({page})=>{
+ await page.goto('/');
+ await openModule(page,'Inquiry inbox');
+ await page.getByRole('button',{name:'New inquiry',exact:true}).click();
+ await page.getByLabel('Inquiry customer').selectOption('c1');
+ await page.getByLabel('Inquiry destination',{exact:true}).fill('Example flexible request');
+ await page.getByLabel('Budget EUR',{exact:true}).fill('4000');
+ await page.getByLabel('Preferred start',{exact:true}).fill('2027-07-01');
+ await page.getByLabel('Preferred end',{exact:true}).fill('2027-07-14');
+ await page.getByRole('checkbox',{name:'disney',exact:true}).check();
+ await page.getByRole('button',{name:'Add inquiry',exact:true}).click();
+ await page.getByRole('button',{name:'Close intake',exact:true}).click();
+ await page.getByRole('row').filter({hasText:'Example flexible request'}).getByRole('button',{name:'Open',exact:true}).click();const row=page.getByRole('dialog');
+ await row.getByRole('button',{name:'Edit brief',exact:true}).click();
+ await expect(row.getByRole('checkbox',{name:'disney',exact:true})).toBeChecked();
+ await row.getByRole('checkbox',{name:'disney',exact:true}).uncheck();
+ await row.getByRole('checkbox',{name:'hotel',exact:true}).check();
+ await row.getByLabel('Date flexibility',{exact:true}).fill('Up to 3 days earlier');
+ await row.getByLabel('Next action',{exact:true}).fill('Call to confirm dates');
+ await row.getByLabel('Preferred end',{exact:true}).fill('2027-06-30');
+ await row.getByRole('button',{name:'Save brief',exact:true}).click();
+ await expect(page.getByText(/Invalid inquiry dates/)).toBeVisible();
+ await expect(row.getByLabel('Next action',{exact:true})).toHaveValue('Call to confirm dates');
+ await row.getByLabel('Preferred end',{exact:true}).fill('2027-07-14');
+ await row.getByRole('button',{name:'Save brief',exact:true}).click();
+ await expect(row.getByText('Next action: Call to confirm dates',{exact:true})).toBeVisible();
+ await page.reload();
+ await page.getByLabel('Requested product',{exact:true}).selectOption('disney');
+ const listed=page.getByRole('row').filter({hasText:'Example flexible request'});await expect(listed).toHaveCount(0);
+ await page.getByLabel('Requested product',{exact:true}).selectOption('hotel');
+ await listed.getByRole('button',{name:'Open',exact:true}).click();
+ await expect(row.getByText('Date flexibility: Up to 3 days earlier',{exact:true})).toBeVisible();
+ await expect(row.getByText('Next action: Call to confirm dates',{exact:true})).toBeVisible();
+});

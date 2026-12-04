@@ -1,0 +1,48 @@
+import {openModule} from './workspace-navigation.mjs';
+import {test,expect} from '@playwright/test';
+test('confirmed scoped agreement can be selected in trip sourcing',async({page})=>{
+ await page.goto('/');await openModule(page,'Supplier intelligence');
+ await page.getByLabel('Search suppliers').fill('Civitatis');await page.getByRole('button',{name:'Civitatis',exact:true}).click();
+ await page.getByRole('tab',{name:'Commission agreements',exact:true}).click();
+ await page.getByRole('button',{name:'Add local agreement'}).click();
+ await page.getByLabel('Agreement brand').fill('Example Brand');
+ await page.getByLabel('Agreement product').fill('Example Activity');
+ await page.getByLabel('Gross commission %').fill('17');
+ await page.getByLabel('Commissionable base terms').fill('Entire total');
+ await page.getByLabel('Checked date').fill('2026-12-03');
+ await page.getByLabel('Private source reference').fill('Fictional agreement');
+ await page.getByLabel('Market / applicability').fill('Spain demo');
+ await page.getByLabel('Evidence status').selectOption('confirmed');
+ await page.getByRole('button',{name:'Save local agreement'}).click();
+ await page.getByRole('button',{name:'Define applicability rule'}).click();
+ await page.getByLabel('Booking from',{exact:true}).fill('2026-01-01');
+ await page.getByLabel('Booking until',{exact:true}).fill('2027-01-01');
+ await page.getByLabel('Travel from',{exact:true}).fill('2027-01-01');
+ await page.getByLabel('Travel until',{exact:true}).fill('2027-12-31');
+ await page.getByLabel('Atlas retained share %').fill('80');
+ await page.getByLabel('Commission base',{exact:true}).selectOption('total');
+ await page.getByRole('button',{name:'Save applicability rule'}).click();
+ await expect(page.getByText(/Structured rule · ES/)).toBeVisible();
+ await page.getByRole('button',{name:'Close profile'}).click();
+ await openModule(page,'Trips & itineraries');await page.getByRole('tab',{name:'Suppliers',exact:true}).click();
+ await page.getByLabel('Agreement brand (exact)').fill('Example Brand');await page.getByLabel('Agreement product (exact)').fill('Example Activity');await page.getByLabel('Quote booking date').fill('2026-12-03');
+ await page.getByLabel('Sourcing supplier 1').selectOption('public-0');
+ await page.getByRole('button',{name:/Apply matching rate/}).click();
+ const first=page.getByLabel('Sourcing supplier 1').locator('xpath=ancestor::fieldset[1]');
+ await first.getByLabel('Total price EUR',{exact:true}).fill('1000');
+ await expect(first.getByLabel('Commissionable amount EUR',{exact:true})).toHaveValue('1000');
+});
+
+test('CAT-02 sourcing explains each candidate: matched field, rate and source, with no availability claim',async({page})=>{
+ await page.goto('/');await openModule(page,'Trips & itineraries');
+ await page.getByRole('tab',{name:'Suppliers',exact:true}).click();
+ const panel=page.locator('section.panel').filter({has:page.getByRole('heading',{name:'Supplier sourcing & commissions'})});
+ await panel.getByLabel('Sourcing search').fill('Civitatis');
+ await panel.getByText(/^Why these candidates \(/).click();
+ const ctx=panel.locator('.candidate-context li').filter({has:page.getByText('Civitatis',{exact:true})});
+ await expect(ctx).toContainText('Matched name “Civitatis”');
+ await expect(ctx).not.toContainText(/Spain: /);
+ await expect(ctx).toContainText('Rate: No confirmed commission rate on record.');
+ await expect(ctx).toContainText(/Source: /);
+ await expect(ctx).not.toContainText(/available/i);
+});

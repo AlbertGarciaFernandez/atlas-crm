@@ -1,0 +1,38 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {seedShowcaseTravel} from '../src/travel.ts';import {commissionRows,confirmCommission,recordCommissionReceipt} from '../src/commission-ledger.ts';
+const seed=seedShowcaseTravel(),t={...seed,bookings:seed.bookings.map(b=>b.id==='b1'?{...b,proposalId:'p1',supplierId:'s1',supplierName:'Example supplier'}:b)},links=[{proposalId:'p1',supplierId:'s1',netCents:'12000'}];
+test('customer balance is independent of estimate and confirmed commission',()=>{let r=commissionRows(t,links,[])[0];assert.equal(r.estimate,12000);assert.equal(r.confirmed,null);assert.equal(r.received,0);const l=confirmCommission(t,[],{bookingId:'b1',amount:'115',evidence:'Example supplier statement',at:'2026-12-03T10:00:00Z'});r=commissionRows(t,links,l)[0];assert.equal(r.confirmed,11500);assert.equal(r.outstanding,11500);assert.equal(t.bookings[0].paid,60000);});
+test('commission receipt cannot overpay or duplicate',()=>{const l=confirmCommission(t,[],{bookingId:'b1',amount:'100',evidence:'Example',at:'2026-12-03T10:00:00Z'}),input={bookingId:'b1',amount:'40',reference:'DEMO-1',at:'2026-12-03T11:00:00Z'};const n=recordCommissionReceipt(l,input);assert.equal(recordCommissionReceipt(n,input),n);assert.throws(()=>recordCommissionReceipt(n,{...input,amount:'70',reference:'DEMO-2'}));assert.throws(()=>confirmCommission(t,n,{bookingId:'b1',amount:'120',evidence:'Changed',at:input.at}));assert.equal(commissionRows(t,links,n)[0].outstanding,6000);});
+import {compareStatement,recordCommissionAdjustment,reverseCommissionReceipt,reconcileCommission} from '../src/commission-ledger.ts';
+const at='2026-12-03T12:00:00Z';
+const confirmed=()=>confirmCommission(t,[],{bookingId:'b1',amount:'100',evidence:'Example statement',at,expectedAt:'2027-05-01'});
+test('FIN-03 expected date, adjustment and reversal keep receipts and never touch the customer balance',()=>{
+ let l=confirmed();assert.equal(commissionRows(t,links,l)[0].expectedAt,'2027-05-01');assert.equal(commissionRows(t,links,l)[0].status,'confirmed');
+ assert.throws(()=>confirmCommission(t,[],{bookingId:'b1',amount:'1',evidence:'x',at,expectedAt:'2027-02-30'}),/expected payment date/);
+ l=recordCommissionReceipt(l,{bookingId:'b1',amount:'60',reference:'C-1',at});assert.equal(commissionRows(t,links,l)[0].status,'partial');
+ const adj={bookingId:'b1',amount:'-20',reference:'ADJ-1',reason:'Supplier lowered rate',at};
+ l=recordCommissionAdjustment(l,adj);assert.equal(recordCommissionAdjustment(l,adj),l);
+ assert.throws(()=>recordCommissionAdjustment(l,{...adj,reference:'ADJ-2',amount:'-30'}),/below what was already received/);
+ assert.throws(()=>recordCommissionAdjustment(l,{...adj,reference:'C-1'}),/already used/);
+ let r=commissionRows(t,links,l)[0];assert.equal(r.confirmed,8000);assert.equal(r.outstanding,2000);
+ const rev={bookingId:'b1',amount:'10',reference:'REV-1',originalReference:'C-1',reason:'Bounced',at};
+ l=reverseCommissionReceipt(l,rev);assert.equal(reverseCommissionReceipt(l,rev),l);
+ assert.throws(()=>reverseCommissionReceipt(l,{...rev,reference:'REV-2',amount:'51'}),/remains of the original/);
+ r=commissionRows(t,links,l)[0];assert.equal(r.received,5000);assert.equal(r.outstanding,3000);assert.equal(r.entry.receipts.length,1);
+ assert.equal(t.bookings.find(b=>b.id==='b1').paid,60000);
+});
+test('FIN-03 statement comparison is read-only and reconciliation needs review, full receipt and a match',()=>{
+ let l=recordCommissionReceipt(confirmed(),{bookingId:'b1',amount:'40',reference:'C-1',at});
+ const cmp=compareStatement(l,'C-1;40,00\nC-9;10\nbroken line');
+ assert.deepEqual(cmp.lines.map(x=>x.status),['matched','not-in-ledger','invalid']);assert.deepEqual(cmp.missing,[]);
+ assert.deepEqual(compareStatement(l,'C-1;41').lines[0].status,'amount-differs');
+ const input={bookingId:'b1',statementReference:'ST-2027-01',statement:'C-1;40\nC-2;60',reviewed:true,at};
+ assert.throws(()=>reconcileCommission(l,input),/fully received/);
+ l=recordCommissionReceipt(l,{bookingId:'b1',amount:'60',reference:'C-2',at});
+ assert.throws(()=>reconcileCommission(l,{...input,reviewed:false}),/reviewed/);
+ assert.throws(()=>reconcileCommission(l,{...input,statement:'C-1;40\nC-2;59'}),/C-2/);
+ const done=reconcileCommission(l,input);assert.equal(commissionRows(t,links,done)[0].status,'reconciled');
+ assert.equal(reconcileCommission(done,input),done,'retry is a no-op');
+ assert.throws(()=>recordCommissionReceipt(done,{bookingId:'b1',amount:'1',reference:'C-3',at}),/reconciled|exceeds/);
+ assert.throws(()=>recordCommissionAdjustment(done,{bookingId:'b1',amount:'5',reference:'ADJ',reason:'late',at}),/reconciled/);
+ assert.equal(commissionRows(t,[{proposalId:'p1',supplierId:'s1',netCents:null}],done)[0].estimate,null,'unknown estimate stays unknown');
+});

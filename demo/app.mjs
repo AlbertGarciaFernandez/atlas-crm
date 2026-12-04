@@ -1,10 +1,12 @@
+import {reconcileResearch,planResearchImport,describeImportPlan} from './core/supplier-agreements.js';
 import {renderSupplierDetails} from './supplier-details.mjs';
 import {renderCommercial} from './commercial.mjs';
 import {renderDocuments} from './documents.mjs';
 import {seedShowcaseTravel as seedTravel} from './core/travel.js';
 import {renderTravel} from './travel.mjs';
 import {seedWorkspace,importResearch,filterSuppliers,addSupplier,updateRegistration,exampleQuote,auditWorkflow} from './core/demo-model.js';
-import {openWorkspace,readWorkspace,changeWorkspace} from './store.mjs';
+import {openWorkspace,readWorkspace,initializeWorkspace,commitWorkspace,watchWorkspace,workspaceVersion} from './store.mjs';
+import {requireWorkspaceSnapshot} from './core/workspace-integrity.js';
 const $=id=>document.getElementById(id);
 const view=$('view'),notice=$('notice');
 let db,state,page='overview',busy=false;
@@ -13,7 +15,7 @@ const labels={registered:'Registered',not_registered:'Not registered',pending_ve
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const metric=(label,value)=>'<div class="card"><div class="muted">'+esc(label)+'</div><div class="metric">'+esc(value)+'</div></div>';
 function say(message,error=false){notice.textContent=message;notice.className=error?'notice-error':'';}
-async function change(fn){if(busy)return false;busy=true;try{state=await changeWorkspace(db,current=>fn(current??{...seedWorkspace(),travel:seedTravel()}));return true;}catch(e){say(e instanceof Error?e.message:'Could not save workspace.',true);return false;}finally{busy=false;}}
+async function change(fn){if(busy)return false;busy=true;try{state=await commitWorkspace(db,workspaceVersion(state),current=>requireWorkspaceSnapshot(fn(requireWorkspaceSnapshot(current))));return true;}catch(e){say(e instanceof Error?e.message:'Could not save workspace.',true);return false;}finally{busy=false;}}
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.dataset.page===page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(page==='supplier-details'){renderSupplierDetails(view,state);return;}
@@ -30,7 +32,7 @@ function render(){
     for(const id of ['search','status','kind']) $(id).addEventListener('input',draw);
     $('rows').onchange=async e=>{const el=e.target;if(!(el instanceof HTMLSelectElement))return;const ok=await change(s=>updateRegistration(s,el.dataset.id,el.value));if(page==='suppliers'){draw();if(ok)say('Registration saved locally.');}};
     $('add').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);if(await change(s=>addSupplier(s,String(f.get('name')),String(f.get('category')),crypto.randomUUID()))){if(page==='suppliers'){e.target.reset();draw();}say('Example supplier added.');}};
-    $('import').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>10*1024*1024)throw new Error('File exceeds 10 MB.');const result=importResearch(JSON.parse(await file.text()),new Date().toISOString());if(!confirm('Replace the local supplier catalog with '+result.report.total+' research records?'))return;if(await change(s=>({...s,...result.workspace}))){render();say('Imported '+result.report.total+' records. '+result.report.researchOnly+' are research-only.');}}catch(e){say(e instanceof Error?e.message:'Invalid catalog.',true);}finally{e.target.value='';}};
+    $('import').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>10*1024*1024)throw new Error('File exceeds 10 MB.');const result=importResearch(JSON.parse(await file.text()),new Date().toISOString());const plan=planResearchImport(state,result.workspace);if(plan.summary.conflicts.length){say(describeImportPlan(plan.summary),true);return;}if(!confirm('Merge '+result.report.total+' research records? '+describeImportPlan(plan.summary)))return;if(await change(s=>({...s,...reconcileResearch(s,result.workspace)}))){render();say('Imported '+result.report.total+' records. '+result.report.researchOnly+' are research-only.');}}catch(e){say(e instanceof Error?e.message:'Invalid catalog.',true);}finally{e.target.value='';}};
     draw();
   }else if(page==='pricing'){
     const fields=(n,p,b,g)=>'<fieldset><legend>Example option '+n+'</legend><label>Total price (EUR)<input name="p'+n+'" value="'+p+'" required inputmode="decimal"></label><label>Commissionable base (EUR)<input name="b'+n+'" value="'+b+'" required inputmode="decimal"></label><label>Gross commission (%) — blank if unknown<input name="g'+n+'" value="'+g+'" inputmode="decimal"></label><label>Atlas share (%)<input name="s'+n+'" value="80" inputmode="decimal"></label></fieldset>';
@@ -45,4 +47,4 @@ function navigate(next){page=next;say('');render();view.querySelector('h1')?.foc
 document.querySelectorAll('nav button').forEach(b=>{b.disabled=true;b.onclick=()=>navigate(b.dataset.page);});
 $('reset').disabled=true;
 $('reset').onclick=async()=>{if(confirm('Reset all local demo records and remove imported research?')&&await change(()=>({...seedWorkspace(),travel:seedTravel()}))){render();say('Demo reset.');}};
-try{db=await openWorkspace();state=await readWorkspace(db)??await changeWorkspace(db,old=>old??seedWorkspace());if(state.version!==1)throw new Error('Unsupported local workspace version.');document.querySelectorAll('nav button').forEach(b=>b.disabled=false);$('reset').disabled=false;render();}catch(e){view.textContent='Local storage unavailable. Enable IndexedDB and reload.';say(e instanceof Error?e.message:'Could not open database.',true);}
+try{db=await openWorkspace();state=requireWorkspaceSnapshot((await readWorkspace(db))??await initializeWorkspace(db,seedWorkspace));const warning=document.createElement('p');warning.hidden=true;warning.setAttribute('role','alert');warning.textContent='Another tab changed this workspace. Copy any unsaved fields before reloading. Atlas will not overwrite the newer copy.';notice.after(warning);watchWorkspace(db,()=>workspaceVersion(state),()=>{warning.hidden=false;});document.querySelectorAll('nav button').forEach(b=>b.disabled=false);$('reset').disabled=false;render();}catch(e){view.textContent='Local storage unavailable. No data was changed.';say(e instanceof Error?e.message:'Could not open database.',true);}

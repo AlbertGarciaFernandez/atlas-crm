@@ -15,11 +15,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      # No lockfile yet. Keep dependencies pinned; replace with npm ci once committed.
-      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run check:artifact
       - name: Check browser module syntax
         run: |
           for f in dist/*.mjs dist/core/*.js dist/react/*.js; do node --check "$f"; done

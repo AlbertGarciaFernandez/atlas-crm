@@ -1,18 +1,207 @@
-import {useState,type FormEvent} from 'react';
-import {stages,seedLeads,createLead,attachProposal,moveLead,nextStages,businessMetrics,type Stage} from '../src/sales.ts';
-import {travelOf,type AppWorkspace} from './workspace.ts';
-import {Icon} from './icons.tsx';
-type Props={state:AppWorkspace;change:(fn:(s:AppWorkspace)=>AppWorkspace)=>Promise<boolean>;analytics?:boolean};
-const labels:Record<Stage,string>={new:'New inquiry',qualified:'Qualified',proposal:'Proposal',won:'Won (demo)',lost:'Lost'};
-const money=(n:number|string)=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(Number(n)/100);
-const rowsOf=(s:AppWorkspace)=>s.leads??seedLeads(travelOf(s));
-const context=(s:AppWorkspace)=>({travel:travelOf(s),proposals:s.proposals??[]});
-export function Sales({state,change,analytics=false}:Props){
- const t=travelOf(state),rows=rowsOf(state),ctx=context(state),[busy,setBusy]=useState(false),[search,setSearch]=useState('');
- const filtered=rows.filter(l=>(l.destination+' '+(t.customers.find(c=>c.id===l.customerId)?.name??'')).toLowerCase().includes(search.toLowerCase()));
- const m=businessMetrics(t,rows,ctx.proposals,state.commercialLinks??[]);
- const save=async(fn:(s:AppWorkspace)=>AppWorkspace)=>{setBusy(true);try{return await change(fn);}finally{setBusy(false);}};
- async function create(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget,f=new FormData(form),g=(k:string)=>String(f.get(k)??'');if(await save(s=>({...s,leads:createLead(rowsOf(s),context(s),{id:crypto.randomUUID(),customerId:g('customer'),destination:g('destination'),budget:g('budget')})})))form.reset();}
- if(analytics)return <><div className="heading"><p>ATLAS · BUSINESS INTELLIGENCE</p><h1 tabIndex={-1}>Business intelligence</h1><div>Separate operational balances, open opportunities and illustrative commission estimates.</div></div><div className="metrics">{[['Booking value',money(m.bookingValue)],['Collected',money(m.paid)],['Outstanding',money(m.outstanding)],['Open opportunity budget',money(m.openBudget)],['Proposal value',money(m.proposalValue)],['Estimated quote commission',money(m.estimatedCommission)]].map(([label,value])=><div className="metric-card" key={label}><span>{label}</span><strong>{value}</strong><small>Local demo records</small></div>)}</div><div className="split"><section className="panel"><h2>Booking collections</h2><p>{money(m.paid)} collected of {money(m.bookingValue)}</p><progress className="wide-progress" aria-label="Booking collections" max={m.bookingValue||1} value={m.paid}/><p>{money(m.outstanding)} outstanding</p><h2>Bookings by journey</h2>{t.trips.map(tr=>{const b=t.bookings.filter(x=>x.tripId===tr.id);const v=b.reduce((n,x)=>n+x.total,0);return <div className="chart-row" key={tr.id}><span>{tr.destination}</span><strong>{money(v)}</strong><progress aria-label={tr.destination+' booking value'} max={m.bookingValue||1} value={v}/></div>;})}</section><section className="panel"><h2>Sales pipeline</h2>{m.stageCounts.map(s=><div className="chart-row" key={s.stage}><span>{labels[s.stage]}</span><strong>{s.count}</strong><progress aria-label={labels[s.stage]+' count'} max={rows.length||1} value={s.count}/></div>)}<p>{m.openCount} open · {m.won} won · {m.lost} lost</p><p>{m.unknownCommission} linked quote(s) with unknown commission. Estimates are not earned income; opportunity budgets and proposal totals are not bookings.</p></section></div></>;
- return <><div className="heading"><p>ATLAS · COMMERCIAL OPERATIONS</p><h1 tabIndex={-1}>Sales pipeline</h1><div>Track customer inquiries and progress through reviewed proposals. No real booking is created by moving a card.</div></div><div className="metrics"><div className="metric-card"><span>Open opportunities</span><strong>{m.openCount}</strong></div><div className="metric-card"><span>Open budget</span><strong>{money(m.openBudget)}</strong></div><div className="metric-card"><span>Won (demo)</span><strong>{m.won}</strong></div></div><section className="panel"><h2>New inquiry</h2><form className="fields" onSubmit={create}><label>Customer<select aria-label="Customer" name="customer" required defaultValue=""><option value="">Select…</option>{t.customers.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></label><label>Destination<input name="destination" required maxLength={180}/></label><label>Budget EUR<input name="budget" required/></label><button disabled={busy}>Add inquiry</button></form></section><label className="pipeline-search">Search opportunities<input value={search} onChange={e=>setSearch(e.target.value)}/></label><div className="kanban" aria-label="Sales stages">{stages.map(stage=><section className="kanban-column" key={stage}><h2>{labels[stage]} <span>{filtered.filter(x=>x.stage===stage).length}</span></h2>{filtered.filter(x=>x.stage===stage).map(l=><article className="lead-card" key={l.id}><h3>{l.destination}</h3><small>{t.customers.find(c=>c.id===l.customerId)?.name??'Unknown'}</small><strong>{money(l.budgetCents)}</strong>{['qualified','proposal'].includes(stage)&&<label>Linked proposal<select aria-label={'Proposal for '+l.destination} disabled={busy} value={l.proposalId??''} onChange={e=>{const id=e.target.value;if(id)void save(s=>({...s,leads:attachProposal(rowsOf(s),context(s),l.id,id)}));}}><option value="">Select proposal…</option>{ctx.proposals.filter(p=>t.trips.some(tr=>tr.id===p.tripId&&tr.customerId===l.customerId)).map(p=><option key={p.id} value={p.id}>{p.title} · {p.status}</option>)}</select></label>}{nextStages(stage).length>0&&<label>Move stage<select aria-label={'Move '+l.destination} disabled={busy} value="" onChange={e=>{const next=e.target.value as Stage;if(next)void save(s=>({...s,leads:moveLead(rowsOf(s),context(s),l.id,next)}));}}><option value="">Choose stage…</option>{nextStages(stage).map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label>}</article>)}{!filtered.some(x=>x.stage===stage)&&<p className="kanban-empty">No opportunities</p>}</section>)}</div></>;
+import {OpportunityCard} from './features/sales/OpportunityCard.tsx';
+import {NewInquiryDialog} from './features/sales/NewInquiryDialog.tsx';
+import {context, labels, money, rowsOf} from './features/sales/presentation.ts';
+import {isArchived} from '../src/sales.ts';
+import {useState} from 'react';
+import {stages, attachProposal, businessMetrics, type Stage} from '../src/sales.ts';
+import {changeStage, checkStageMove, type StageRemedy} from '../src/application/pipeline.ts';
+import {StageSelect} from './features/sales/StageSelect.tsx';
+import {Table} from './ui/table.tsx';
+import {useStageDrag} from './features/sales/useStageDrag.ts';
+import {travelOf, type AppWorkspace, type WorkspaceChange} from './workspace.ts';
+type Props = {
+  state: AppWorkspace;
+  change: WorkspaceChange;
+  openTrip: (id: string) => void;
+};
+export function Sales({state, change, openTrip}: Props) {
+  const t = travelOf(state),
+    rows = rowsOf(state),
+    ctx = context(state),
+    [busy, setBusy] = useState(false),
+    [search, setSearch] = useState(''),
+    [refusals, setRefusals] = useState<Record<string, {reason: string; remedy: StageRemedy}>>({}),
+    [announce, setAnnounce] = useState(''),
+    [view, setView] = useState<'board' | 'table'>('board');
+  const filtered = rows
+    .filter((l) => !isArchived(l))
+    .filter((l) =>
+      (l.destination + ' ' + (t.customers.find((c) => c.id === l.customerId)?.name ?? ''))
+        .toLowerCase()
+        .includes(search.toLowerCase()),
+    );
+  const m = businessMetrics(t, rows, ctx.proposals, state.commercialLinks ?? []);
+  const save = async (fn: (s: AppWorkspace) => AppWorkspace) => {
+    setBusy(true);
+    try {
+      return await change(fn);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  function attach(leadId: string, proposalId: string) {
+    void save((snapshot) => ({
+      ...snapshot,
+      leads: attachProposal(rowsOf(snapshot), context(snapshot), leadId, proposalId),
+    }));
+  }
+
+  /** Every stage change (selector, drag and drop) goes through the same checked command. */
+  async function move(leadId: string, stage: Stage): Promise<boolean> {
+    const lead = rows.find((l) => l.id === leadId);
+    const check = checkStageMove(state, t, leadId, stage);
+    if (!check.ok) {
+      setRefusals((r) => ({...r, [leadId]: {reason: check.reason, remedy: check.remedy}}));
+      setAnnounce(`${lead?.destination ?? 'Inquiry'} was not moved. ${check.reason}`);
+      return false;
+    }
+    if (
+      stage === 'lost' &&
+      !confirm(
+        `Mark ${lead?.destination ?? 'this inquiry'} as lost? It can be moved back to Qualified later.`,
+      )
+    )
+      return false;
+    setRefusals(({[leadId]: _, ...rest}) => rest);
+    const ok = await save((snapshot) => ({
+      ...snapshot,
+      ...changeStage(snapshot, travelOf(snapshot), leadId, stage),
+    }));
+    setAnnounce(
+      ok
+        ? `${lead?.destination ?? 'Inquiry'} moved to ${labels[stage]}.`
+        : `${lead?.destination ?? 'Inquiry'} was not moved.`,
+    );
+    return ok;
+  }
+  const {drag, handleProps} = useStageDrag(move, busy);
+  // While dragging, each column says whether the drop would be accepted (same check as the drop).
+  const dropState = (stage: Stage) => {
+    if (!drag || stage === drag.from) return undefined;
+    return checkStageMove(state, t, drag.leadId, stage).ok ? 'drop-allowed' : 'drop-refused';
+  };
+
+  return (
+    <>
+      <div className="heading">
+        <p>ATLAS · COMMERCIAL OPERATIONS</p>
+        <h1 tabIndex={-1}>Sales pipeline</h1>
+        <div>
+          Track customer inquiries and progress through reviewed proposals. No real booking is
+          created by moving a card.
+        </div>
+      </div>
+      <div className="metrics">
+        <div className="metric-card">
+          <span>Open opportunities</span>
+          <strong>{m.openCount}</strong>
+        </div>
+        <div className="metric-card">
+          <span>Open budget</span>
+          <strong>{money(m.openBudget)}</strong>
+        </div>
+        <div className="metric-card">
+          <span>Won</span>
+          <strong>{m.won}</strong>
+        </div>
+      </div>
+      <div className="journey-toolbar">
+        <label className="pipeline-search">
+          Search opportunities
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
+        <div className="view-switch" role="group" aria-label="Pipeline view">
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={view === 'board'}
+            onClick={() => setView('board')}
+          >
+            Board
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={view === 'table'}
+            onClick={() => setView('table')}
+          >
+            Table
+          </button>
+        </div>
+        <NewInquiryDialog state={state} change={change} />
+      </div>
+      <p className="visually-hidden" aria-live="polite">
+        {announce}
+      </p>
+      {drag && (
+        <p className="small-note" role="status">
+          Drop on a highlighted stage, or press Escape to cancel.
+        </p>
+      )}
+      {view === 'board' && (
+        <div className="kanban" aria-label="Sales stages">
+          {stages.map((stage) => {
+            const opportunities = filtered.filter((lead) => lead.stage === stage);
+            return (
+              <section
+                className={['kanban-column', dropState(stage), drag?.over === stage && 'drop-over']
+                  .filter(Boolean)
+                  .join(' ')}
+                data-stage={stage}
+                key={stage}
+              >
+                <h2>
+                  {labels[stage]} <span>{opportunities.length}</span>
+                </h2>
+                {opportunities.map((lead) => (
+                  <OpportunityCard
+                    key={lead.id}
+                    lead={lead}
+                    state={state}
+                    busy={busy}
+                    change={change}
+                    openTrip={openTrip}
+                    onAttach={attach}
+                    onMove={move}
+                    refusal={refusals[lead.id]}
+                    dragging={drag?.leadId === lead.id}
+                    dragHandle={handleProps(lead.id, lead.stage)}
+                  />
+                ))}
+                {opportunities.length === 0 && <p className="kanban-empty">No opportunities</p>}
+              </section>
+            );
+          })}
+        </div>
+      )}
+      {view === 'table' && (
+        <div className="pipeline-table">
+          {/* Each row is one inquiry; no totals, so alternative options of one offer are never added up. */}
+          <Table
+            heads={['Destination', 'Customer', 'Stage', 'Budget', 'Quote', 'Received', 'Move']}
+            rows={filtered.map((lead) => {
+              const quote = ctx.proposals.find((p) => p.id === lead.proposalId);
+              return [
+                <strong key="d">{lead.destination}</strong>,
+                t.customers.find((c) => c.id === lead.customerId)?.name ?? 'Unknown',
+                labels[lead.stage],
+                money(lead.budgetCents),
+                quote ? `${quote.title} · ${quote.status}` : '—',
+                lead.receivedAt ? new Date(lead.receivedAt).toLocaleDateString() : '—',
+                <div key="m">
+                  <StageSelect lead={lead} busy={busy} onMove={move} />
+                  {refusals[lead.id] && (
+                    <p className="stage-refusal" role="alert">
+                      {refusals[lead.id].reason}
+                    </p>
+                  )}
+                </div>,
+              ];
+            })}
+          />
+        </div>
+      )}
+    </>
+  );
 }

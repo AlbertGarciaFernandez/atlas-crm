@@ -4,3 +4,17 @@ const ctx=()=>({travel:seedShowcaseTravel(),proposals:[{id:'p1',tripId:'t1',titl
 test('lead advances with explicit same-customer proposal and approved booking',()=>{const c=ctx();let rows=createLead([],c,{id:'l1',customerId:'c1',destination:'Orlando',budget:'100.01'});assert.equal(rows[0].budgetCents,10001);assert.throws(()=>moveLead(rows,c,'l1','won'));rows=moveLead(rows,c,'l1','qualified');assert.throws(()=>attachProposal(rows,c,'l1','p2'));assert.throws(()=>moveLead(rows,c,'l1','proposal'));rows=attachProposal(rows,c,'l1','p1');rows=moveLead(rows,c,'l1','proposal');assert.equal(moveLead(rows,c,'l1','won')[0].stage,'won');});
 test('draft proposal cannot mark a lead won',()=>{const c=ctx();let r=createLead([],c,{id:'l',customerId:'c2',destination:'Japan',budget:'50'});r=moveLead(r,c,'l','qualified');r=attachProposal(r,c,'l','p2');r=moveLead(r,c,'l','proposal');assert.throws(()=>moveLead(r,c,'l','won'),/approved/);});
 test('metrics distinguish booked value, pipeline budget, and quote commission',()=>{const c=ctx();const m=businessMetrics(c.travel,seedLeads(c.travel),c.proposals,[{proposalId:'p1',netCents:'720'},{proposalId:'p1',netCents:'720'},{proposalId:'p2',netCents:null}]);assert.equal(m.bookingValue,1225000);assert.equal(m.paid,445000);assert.equal(m.outstanding,780000);assert.equal(m.openBudget,1800000);assert.equal(m.proposalValue,32000);assert.equal(m.estimatedCommission,'720');assert.equal(m.unknownCommission,1);});
+import {explainMetrics} from '../src/metrics.ts';
+test('BI-01 metrics state their scope: alternatives once, archived apart, unlinked flagged and unknown commission counted',()=>{
+ const c=ctx(),travel={...c.travel,bookings:[...c.travel.bookings,{id:'bk',tripId:'t1',title:'Booked option A',total:30000,paid:5000,proposalId:'oa',supplierId:'s1',supplierName:'Demo'}]};
+ const proposals=[...c.proposals,{id:'oa',tripId:'t1',title:'Offer',amountCents:30000,status:'approved',offerGroupId:'g',optionLabel:'A'},{id:'ob',tripId:'t1',title:'Offer',amountCents:45000,status:'approved',offerGroupId:'g',optionLabel:'B'}];
+ const leads=[{id:'a',customerId:'c1',destination:'Active won',budgetCents:1,stage:'won',tripId:'t1',proposalId:'oa'},{id:'z',customerId:'c1',destination:'Old won',budgetCents:1,stage:'won',tripId:'t1',proposalId:null,archive:{reason:'old',tags:[],at:'2026-01-01T00:00:00Z',reviewDate:null,previousStage:'won'}}];
+ const m=Object.fromEntries(explainMetrics(travel,leads,proposals,[],[]).map(x=>[x.key,x]));
+ assert.equal(m['proposal-value'].value,12000+20000+30000,'offer counted once, with the booked option');
+ assert.equal(m['proposal-value'].records.find(r=>r.label.startsWith('Offer')).note.includes('no inquiry linked'),false);
+ assert.ok(m['proposal-value'].records.find(r=>r.label==='Quote').note.includes('no inquiry linked'));
+ assert.equal(m.won.value,1);assert.match(m.won.definition,/1 archived/);
+ assert.equal(m['confirmed-commission'].value,0);assert.equal(m['confirmed-commission'].unknown.count,1);
+ assert.equal(m.collected.value,travel.bookings.reduce((n,b)=>n+b.paid,0));
+ assert.equal(m['booking-value'].records.length,travel.bookings.length,'drill-down lists every record behind the number');
+});
