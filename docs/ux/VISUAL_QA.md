@@ -1,0 +1,26 @@
+# Atlas CRM — Evidencia visual
+
+## Antes (`cfb37ca`)
+
+En el worktree de UX, artefactos locales ignorados en `preview-screenshots/ux-baseline/`. `report.json` es el índice de rutas, tamaños, heading, consola, desborde y sondas de interacción. 184 capturas de superficies + tres interacciones. Los binarios no se versionan.
+
+```sh
+npm ci
+npm run build
+python3 scripts/serve-e2e.py 43188
+```
+
+En otra terminal, sobre el mismo checkout: `node scripts/capture-ux-baseline.mjs http://127.0.0.1:43188`. Correr sobre build del SHA de referencia para conservar el «antes»; usar un directorio de salida distinto (tercer argumento) para no sobrescribirlo. Fixtures iniciales, locale `en-GB`, zona `Europe/Madrid`, primeros contextos por tamaño y tema; el reloj de alertas no se congela en este harness y sus estados pueden variar con el día. Reprobar con reloj explícito al tomar comparativas de métricas.
+
+| Evidencia | Resultado inspeccionado |
+|---|---|
+| `1440x900-light-overview.png` | Contorno naranja de ancho completo; mucha navegación por defecto; hero y datos ocupan el primer viewport. |
+| `1440x900-light-sales.png` | El formulario tapa la vista de trabajo inicial. Captura lateral abre 25 destinos. |
+| `390x844-dark-file-quotes.png` | Layout cabe sin desborde en `documentElement`, pero la apertura directa enfoca contexto y oculta el header por desplazamiento; tabs necesitan scroll. |
+| `1440x900-light-command-palette.png`, `390x844-*-sidebar-open.png` | Estados alternativos existentes. Escape de paleta y cierre de menú al navegar verificados por script. |
+
+Set automático: 1920×1080, 1440×900, 1280×800, 1024×768, 768×1024, 390×844; claro y oscuro en superficies principales. En el baseline no existe colapso de barra de escritorio, alta modal de cliente, drawer de oportunidad ni overlay de drag; las capturas correspondientes son lista/formulario inline, Pipeline y menú móvil equivalentes, no recreaciones. No se han inspeccionado manualmente todos los PNG ni realizado pruebas con hardware táctil.
+
+## Después — F1 / UX-03
+
+Cuatro capturas en `preview-screenshots/ux-after-focus/`, Dashboard claro/oscuro a 1440×900 y 390×844; inspección directa del par escritorio claro y móvil oscuro. El foco inicial acota el contorno al título: ~300 px en un contenedor de 1110 px en escritorio y ~205 px en un contenedor de 358 px en móvil. El anillo de 2 px sigue visible, no afecta a los demás controles. `e2e/ux-focus.spec.mjs` comprueba el foco inicial y la navegación con Enter/Tab en ambos temas. Esta evidencia no cubre aún los cambios futuros de shell o flujo de alta.
