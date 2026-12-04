@@ -1,6 +1,9 @@
 // TASS-03 · Trip file list with a derived status. The status is never stored or set by hand: it is worked out
 // from the trip's local dates, its bookings and its services, and every row says why it has that status.
 import type {Travel, Trip} from './travel.ts';
+import {deriveAlerts} from './alerts.ts';
+import type {Service} from './services.ts';
+import type {Task} from './followup.ts';
 
 export const tripStatuses = ['quoting', 'upcoming', 'traveling', 'completed', 'cancelled'] as const;
 export type TripStatus = (typeof tripStatuses)[number];
@@ -73,4 +76,35 @@ export function tripFiles(
         (f.trip.destination + ' ' + f.customerName).toLowerCase().includes(q),
     )
     .sort((a, b) => a.trip.start.localeCompare(b.trip.start) || a.trip.id.localeCompare(b.trip.id));
+}
+
+/**
+ * MOD-03 · What the travel file header shows: the same derived status as the trip list, the booking
+ * balance, and the most urgent open alert of this trip (high first, then earliest due), with a count.
+ * Alerts come from the shared alert derivation, so the header never disagrees with Alerts & deadlines.
+ */
+export function tripHeader(
+  trip: Trip,
+  travel: Travel,
+  services: Service[],
+  tasks: Task[],
+  today: string,
+) {
+  const bookings = travel.bookings.filter((b) => b.tripId === trip.id);
+  const alerts = deriveAlerts(travel, services, tasks, today)
+    .filter((a) => a.tripId === trip.id)
+    .sort(
+      (a, b) =>
+        Number(b.severity === 'high') - Number(a.severity === 'high') ||
+        a.due.localeCompare(b.due) ||
+        a.id.localeCompare(b.id),
+    );
+  return {
+    ...tripStatus(trip, travel, services, today),
+    totalCents: bookings.reduce((n, b) => n + b.total, 0),
+    paidCents: bookings.reduce((n, b) => n + b.paid, 0),
+    outstandingCents: bookings.reduce((n, b) => n + Math.max(0, b.total - b.paid), 0),
+    nextAlert: alerts[0] ?? null,
+    alertCount: alerts.length,
+  };
 }

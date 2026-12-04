@@ -30,7 +30,7 @@ Legend: ✅ implemented and tested · 🟡 partial · ⛔ out of scope by design
 | 18 | Sales | Private PDF and delivery | P0 | 🟡 | Local PDF/HTML from a reviewed, revocable snapshot; no private link or delivery (needs a server) |
 | 19 | Sales | Acceptance and conversion to trip file | P0 | ✅ | ADR-03 `acceptAndBook`: acceptance record and booking per option; the board only marks Won from that record |
 | 20 | Sales | Reusable message templates | P2 | 🟡 | Generated drafts (ES/EN); no editable library with variables → `TASS-04` |
-| 21 | Operations | Trip files, filters and status | P1 | ✅ | Trip file list with derived, explained status (quoting, upcoming, traveling, completed, cancelled), filters and links (`src/trip-status.ts`). The file header still shows its older "file stage" until MOD-03 |
+| 21 | Operations | Trip files, filters and status | P1 | ✅ | Trip file list with derived, explained status (quoting, upcoming, traveling, completed, cancelled), filters and links (`src/trip-status.ts`). The file header shows the same derived status, the balance and the next alert (MOD-03) |
 | 22 | Operations | External bookings | P1 | ✅ | Bookings, linked services, references |
 | 23 | Operations | Travelers and lead traveler | P1 | ✅ | Travelers and companions per trip; `travelerIds` on services |
 | 24 | Operations | Flights and accommodation | P1 | ✅ | Typed services; hotel and cruise have their own fields (flight has none) |

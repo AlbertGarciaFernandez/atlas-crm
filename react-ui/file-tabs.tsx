@@ -1,5 +1,12 @@
 import {useState, useRef, useId, useLayoutEffect, type ReactNode} from 'react';
-export type FileTab<T extends string = string> = {id: T; label: string; content: ReactNode};
+/** group: optional section name. Tabs of one group sit together after a visible group label, and each tab
+ * is described by its group, so the tablist stays one keyboard sequence and every tab keeps its name. */
+export type FileTab<T extends string = string> = {
+  id: T;
+  label: string;
+  content: ReactNode;
+  group?: string;
+};
 export function FileTabs<T extends string>({
   tabs,
   initial = 'overview',
@@ -17,6 +24,12 @@ export function FileTabs<T extends string>({
     active = value ?? local,
     bar = useRef<HTMLDivElement>(null),
     prefix = useId();
+  // The label element of a tab's group: the first tab of that run of tabs renders it.
+  const groupId = (i: number) => {
+    let first = i;
+    while (first > 0 && tabs[first - 1].group === tabs[i].group) first--;
+    return prefix + '-group-' + first;
+  };
   function select(id: T) {
     if (onValueChange) onValueChange(id);
     else setActive(id);
@@ -34,7 +47,12 @@ export function FileTabs<T extends string>({
   return (
     <>
       <div className="file-tabs" role="tablist" aria-label={label} ref={bar}>
-        {tabs.map((t, i) => (
+        {tabs.map((t, i) => [
+          t.group && t.group !== tabs[i - 1]?.group ? (
+            <span key={'group-' + t.group} className="file-tab-group" aria-hidden="true">
+              <span id={prefix + '-group-' + i}>{t.group}</span>
+            </span>
+          ) : null,
           <button
             type="button"
             key={t.id}
@@ -42,6 +60,7 @@ export function FileTabs<T extends string>({
             id={prefix + '-tab-' + t.id}
             aria-controls={prefix + '-pane-' + t.id}
             aria-selected={active === t.id}
+            aria-describedby={t.group ? groupId(i) : undefined}
             tabIndex={active === t.id ? 0 : -1}
             className={active === t.id ? 'active' : ''}
             onClick={() => select(t.id)}
@@ -61,8 +80,8 @@ export function FileTabs<T extends string>({
             }}
           >
             {t.label}
-          </button>
-        ))}
+          </button>,
+        ])}
       </div>
       {tabs.map((t) => (
         <div

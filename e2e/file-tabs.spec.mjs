@@ -5,14 +5,19 @@ test('travel file tabs isolate views and support keyboard navigation',async({pag
  await expect(page.getByRole('tab',{name:'Overview',exact:true})).toHaveAttribute('aria-selected','true');
  await expect(page.getByLabel('Quote title',{exact:true})).not.toBeVisible();
  await page.getByRole('tab',{name:'Overview',exact:true}).focus();await page.keyboard.press('ArrowRight');
- await expect(page.getByRole('tab',{name:'Travelers',exact:true})).toHaveAttribute('aria-selected','true');
+ // MOD-03 groups: Summary · Sales · Operations · Delivery · Activity. One keyboard sequence; each tab is described by its group.
+ const suppliers=page.getByRole('tab',{name:'Suppliers',exact:true});
+ await expect(suppliers).toHaveAttribute('aria-selected','true');
+ await expect(suppliers).toHaveAccessibleDescription('Sales');
+ await expect(page.getByRole('tab',{name:'Travelers',exact:true})).toHaveAccessibleDescription('Operations');
+ await expect(page.getByRole('tab',{name:'Client pack',exact:true})).toHaveAccessibleDescription('Delivery');
  await page.getByRole('tab',{name:'Quotes',exact:true}).click();await expect(page.getByLabel('Quote title',{exact:true})).toBeVisible();
 });
 test('direct tab links reload; Back and Forward retain the in-session draft',async({page})=>{
  await page.setViewportSize({width:320,height:780});
  await page.goto('/#/trips/t2/quotes');
  const quotes=page.getByRole('tab',{name:'Quotes',exact:true});
- const activity=page.getByRole('tab',{name:'Activity',exact:true});
+ const last=page.getByRole('tab',{name:'Copilot',exact:true});
  await expect(page.getByRole('heading',{name:'Japan · Tokyo & Kyoto',exact:true})).toBeFocused();
  await expect(quotes).toHaveAttribute('aria-selected','true');
  await page.reload();
@@ -21,16 +26,16 @@ test('direct tab links reload; Back and Forward retain the in-session draft',asy
  await draft.fill('Unsaved example');
  await quotes.focus();
  await page.keyboard.press('End');
- await expect(activity).toBeFocused();
- await expect(page).toHaveURL(/#\/trips\/t2\/activity$/);
+ await expect(last).toBeFocused();
+ await expect(page).toHaveURL(/#\/trips\/t2\/copilot$/);
  await page.keyboard.press('Home');
  await expect(page.getByRole('tab',{name:'Overview',exact:true})).toBeFocused();
  await page.goBack();
- await expect(activity).toBeFocused();
+ await expect(last).toBeFocused();
  await page.goBack();
  await expect(draft).toHaveValue('Unsaved example');
  await page.goForward();
- await expect(activity).toHaveAttribute('aria-selected','true');
+ await expect(last).toHaveAttribute('aria-selected','true');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 test('a workspace first created by the legacy UI still opens sample travel files by link',async({page})=>{

@@ -1,7 +1,9 @@
 // TASS-03 · derived trip status and trip file filters.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tripStatus,tripFiles} from '../src/trip-status.ts';
+import {tripStatus,tripFiles,tripHeader} from '../src/trip-status.ts';
+import {generateScenario} from '../src/scenarios.ts';
+import {deriveAlerts} from '../src/alerts.ts';
 
 const travel={customers:[{id:'c1',name:'Ana'},{id:'c2',name:'Ben'}],trips:[
  {id:'t1',customerId:'c1',destination:'Orlando',start:'2027-04-01',end:'2027-04-10'},
@@ -29,4 +31,34 @@ test('trip files filter by status, customer and text, sorted by departure',()=>{
  assert.deepEqual(tripFiles(travel,services,'2027-01-06',{status:'upcoming',customerId:'',query:''}).map(f=>f.trip.id),['t1']);
  assert.deepEqual(tripFiles(travel,services,'2027-01-06',{status:'all',customerId:'c2',query:''}).map(f=>f.trip.id),['t2','t4']);
  assert.deepEqual(tripFiles(travel,services,'2027-01-06',{status:'all',customerId:'',query:'ana'}).map(f=>f.trip.id),['t3','t1']);
+});
+
+// MOD-03 · travel file header
+test('the file header agrees with the trip list and the shared alerts', () => {
+  const R = '2026-12-04',
+    s = generateScenario('full', {referenceDate: R}).snapshot,
+    trip = (d) => s.travel.trips.find((t) => t.destination === d),
+    head = (d) => tripHeader(trip(d), s.travel, s.services, s.tasks, R);
+  const greek = head('Greek islands cruise');
+  assert.equal(greek.status, 'upcoming');
+  assert.ok(greek.outstandingCents > 0 && greek.outstandingCents < greek.totalCents);
+  assert.equal(greek.nextAlert.kind, 'payment');
+  assert.ok(greek.nextAlert.due < R, 'the overdue balance comes first');
+  const paris = head('Disneyland Paris');
+  assert.equal(paris.outstandingCents, 0);
+  assert.equal(paris.paidCents, paris.totalCents);
+  const mexico = head('Mexico & Caribbean');
+  assert.equal(mexico.status, 'quoting');
+  assert.equal(mexico.totalCents, 0);
+  assert.equal(head('Lisbon and Porto').status, 'completed');
+  for (const t of s.travel.trips) {
+    const h = tripHeader(t, s.travel, s.services, s.tasks, R),
+      list = tripFiles(s.travel, s.services, R).find((f) => f.trip.id === t.id);
+    assert.equal(h.status, list.status, t.destination);
+    assert.equal(h.outstandingCents, list.outstandingCents, t.destination);
+    assert.equal(
+      h.alertCount,
+      deriveAlerts(s.travel, s.services, s.tasks, R).filter((a) => a.tripId === t.id).length,
+    );
+  }
 });

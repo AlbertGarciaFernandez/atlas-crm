@@ -226,3 +226,41 @@ test('DEMO-04 the demo PDF downloads, is read locally and confirms the hotel onl
   expect(hotel).toMatchObject({status: 'confirmed', reference: 'DEMO-SEV-4821'});
   expect(hotel.confirmationEvidence.source.documentId).toBe(ws.tripDocuments[0].id);
 });
+
+test('MOD-03 the travel file header shows the derived status, balance and next alert', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-04T10:00:00'));
+  await page.setViewportSize({width: 1440, height: 900});
+  await page.goto('/#/settings');
+  await panel(page)
+    .getByRole('radio', {name: /Cruise specialist/})
+    .check();
+  await panel(page).getByLabel('Reference date').fill('2026-12-04');
+  await panel(page).getByRole('button', {name: 'Preview replacement'}).click();
+  await flow(page).getByLabel('Replace without keeping a copy').check();
+  await flow(page)
+    .getByLabel(/I understand that the current workspace/)
+    .check();
+  await flow(page).getByRole('button', {name: 'Replace workspace'}).click();
+  await expect(page.getByRole('status', {name: 'Workspace notice'})).toContainText('replaced');
+
+  await openModule(page, 'Trips & itineraries');
+  await page
+    .getByRole('region', {name: 'Trip files'})
+    .getByRole('link', {name: 'Greek islands cruise'})
+    .click();
+  const status = page.locator('dl[aria-label="Travel file status"]');
+  await expect(status).toContainText('Upcoming');
+  await expect(status).toContainText('departs 2026-12-29');
+  await expect(status).toContainText('outstanding of');
+  await expect(status).toContainText('overdue since 2026-11-29');
+  await expect(page.getByText('File stage')).toHaveCount(0);
+  await mkdir('preview-screenshots/ux-modules', {recursive: true});
+  await page.screenshot({path: 'preview-screenshots/ux-modules/1440x900-light-file-header.png'});
+  await status.getByRole('button', {name: 'Open reservations & payments'}).click();
+  await expect(page).toHaveURL(/\/reservations$/);
+  await expect(
+    page.getByRole('tab', {name: 'Reservations & payments', exact: true}),
+  ).toHaveAttribute('aria-selected', 'true');
+});

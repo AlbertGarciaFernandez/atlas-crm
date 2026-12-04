@@ -1,4 +1,5 @@
 import {TripFileList} from './features/trips/TripFileList.tsx';
+import {TripFileHeader} from './features/trips/TripFileHeader.tsx';
 import {createQuote} from '../src/application/quotes.ts';
 import {QuoteLeadPicker, leadChoiceFrom} from './quote-lead.tsx';
 import {TripCopilot} from './trip-copilot.tsx';
@@ -439,6 +440,7 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
                   {t.customers.find((c) => c.id === trip.customerId)?.name ?? 'Unknown customer'}
                 </p>
               )}
+              {!portal && <TripFileHeader state={state} trip={trip} go={go} />}
             </div>
             <div className="journey-hero-icon">
               <Icon name="globe" size={56} />
@@ -478,6 +480,7 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
               tabs={[
                 {
                   id: 'overview',
+                  group: 'Summary',
                   label: 'Overview',
                   content: (
                     <div className="journey-layout">
@@ -506,14 +509,6 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
                             }{' '}
                             open task(s)
                           </p>
-                          <p>
-                            File stage:{' '}
-                            {bookings.length
-                              ? 'Recorded booking'
-                              : proposals.length
-                                ? 'Quoting'
-                                : 'Planning'}
-                          </p>
                         </Section>
                         {travelNotes}
                       </div>
@@ -521,19 +516,14 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
                   ),
                 },
                 {
-                  id: 'travelers',
-                  label: 'Travelers',
-                  content: (
-                    <TripFile state={state} trip={trip} change={change} section="travelers" />
-                  ),
-                },
-                {
                   id: 'sourcing',
+                  group: 'Sales',
                   label: 'Suppliers',
                   content: <TripSourcing state={state} tripId={trip.id} change={change} />,
                 },
                 {
                   id: 'quotes',
+                  group: 'Sales',
                   label: 'Quotes',
                   content: (
                     <>
@@ -560,7 +550,16 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
                   ),
                 },
                 {
+                  id: 'travelers',
+                  group: 'Operations',
+                  label: 'Travelers',
+                  content: (
+                    <TripFile state={state} trip={trip} change={change} section="travelers" />
+                  ),
+                },
+                {
                   id: 'reservations',
+                  group: 'Operations',
                   label: 'Reservations & payments',
                   content: (
                     <>
@@ -571,6 +570,7 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
                 },
                 {
                   id: 'itinerary',
+                  group: 'Operations',
                   label: 'Itinerary',
                   content: (
                     <>
@@ -698,31 +698,31 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
                 },
                 {
                   id: 'documents',
+                  group: 'Operations',
                   label: 'Documents',
                   content: <TripDocuments state={state} tripId={trip.id} change={change} />,
                 },
                 {
                   id: 'commissions',
+                  group: 'Operations',
                   label: 'Commissions',
                   content: <CommissionLedger state={state} change={change} tripId={trip.id} />,
                 },
                 {
                   id: 'guide',
+                  group: 'Delivery',
                   label: 'Destination guide',
                   content: <GuideBuilder state={state} tripId={trip.id} change={change} />,
                 },
                 {
                   id: 'publication',
+                  group: 'Delivery',
                   label: 'Client pack',
                   content: <ClientPublication state={state} tripId={trip.id} change={change} />,
                 },
                 {
-                  id: 'copilot',
-                  label: 'Copilot',
-                  content: <TripCopilot state={state} tripId={trip.id} />,
-                },
-                {
                   id: 'activity',
+                  group: 'Activity',
                   label: 'Activity',
                   content: (
                     <Tasks
@@ -732,6 +732,12 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
                       sourceId={route.source?.kind === 'task' ? route.source.id : undefined}
                     />
                   ),
+                },
+                {
+                  id: 'copilot',
+                  group: 'Activity',
+                  label: 'Copilot',
+                  content: <TripCopilot state={state} tripId={trip.id} />,
                 },
               ]}
             />

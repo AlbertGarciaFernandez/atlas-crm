@@ -1194,6 +1194,54 @@ dialog::backdrop {
   margin: 5px 0;
   color: #e3eff2;
 }
+.trip-file-header {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px 22px;
+  margin: 14px 0 0;
+}
+.trip-file-header dt {
+  color: #b4eee4;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.trip-file-header dd {
+  margin: 3px 0 0;
+  color: #e3eff2;
+}
+.trip-file-header small {
+  color: #cfe3e8;
+}
+.trip-file-header .alert-high {
+  font-weight: 700;
+  color: #ffd9a8;
+}
+.trip-file-header .link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #fff;
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+.file-tab-group {
+  flex: 0 0 auto;
+  align-self: center;
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.file-tab-group:first-child {
+  margin-left: 0;
+  padding-left: 4px;
+  border-left: 0;
+}
 .journey-hero-icon {
   flex-shrink: 0;
   display: grid;
