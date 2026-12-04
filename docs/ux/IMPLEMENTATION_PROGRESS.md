@@ -38,6 +38,9 @@
 | F3 · CRM-03 | Panel de oportunidad | Clic en la tarjeta o «Preview»: editar, mover y archivar. Sin auto-scroll del arrastre; falta probar en hardware táctil. |
 | F5 · MOD-06 | Calendario mes, semana y día | `src/calendar-range.ts`: rejilla con lunes primero, hoy marcado, anterior/siguiente, filtro por tipo, agenda y detalle por día; en móvil solo los días con eventos. |
 | F6 · PERF-01 (parcial) | Carga por pantallas | Arranque: 665.958 → 423.019 bytes (`app.js` más sus chunks estáticos). Total 1.579.623, a 4,9 KB del tope. El resto de pantallas se precarga en reposo. Topes aprobados por el usuario (4 de diciembre de 2026), +15 % sobre arranque 423.019 y total 1.579.623 bytes; CSS y worker sin cambios. Tiempos sin medir. |
+| F5 · MOD-04 | Propuestas en contexto | Detalle desde el registro y desde el expediente: partidas, condiciones, versiones, comparación de dos presupuestos y texto para el cliente; filtro por estado. Editar, aprobar y reservar siguen en el expediente. Sin impresión nueva ni versiones de ofertas completas. |
+| F5 · MOD-08 | Acciones sugeridas | Pagos, servicios, tareas, presupuestos pendientes y packs sin publicar, con evidencia y enlace; en Copilot y en cada expediente. Sin historial persistente. |
+| F5 · MOD-09 | Publicación y viajero | Pasos de publicación, resumen de lo que recibirá el viajero, estado compartido de cada documento y salto por día en el portal. Descargas en móvil real sin probar. |
 | F5–F7 | Pendientes | Ver [plan](UX_REFINEMENT_PLAN.md). |
 
 Sin dependencias nuevas de ejecución. ESLint, TypeScript ESLint, React Hooks y Prettier son dependencias de desarrollo. No se tocó `main`, la rama de referencia ni datos locales del usuario. Sin push, merge, despliegue ni publicación.

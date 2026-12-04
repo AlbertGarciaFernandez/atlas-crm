@@ -79,74 +79,94 @@ function Timeline({
 }) {
   const days = itineraryDays(travel, trip.id);
   return days.length ? (
-    <ol className="journey-timeline">
-      {days.map((d) => (
-        <li key={d.date}>
-          <div className="timeline-day">
-            <span>DAY {d.dayNumber}</span>
-            <strong>{formatDate(d.date)}</strong>
-          </div>
-          <ul>
-            {d.items.map((i) => (
-              <li key={i.id} className="timeline-activity">
-                <span className="activity-icon">
-                  <Icon name="trips" />
-                </span>
-                <div>
-                  <strong>{i.title}</strong>
-                  <small>
-                    {i.details?.time ? i.details.time + ' local time · ' : ''}
-                    {statusText[itemStatus(i, services)]}
-                    {!traveler &&
-                      i.serviceId &&
-                      ' · ' +
-                        (services.find((s) => s.id === i.serviceId)?.title ?? 'service removed')}
-                  </small>
-                  {i.details?.location && (
-                    <p>
-                      {i.details.location}{' '}
-                      <a
-                        href={
-                          'https://www.google.com/maps/search/?api=1&query=' +
-                          encodeURIComponent(i.details.location)
-                        }
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Open map
-                      </a>
-                    </p>
-                  )}
-                  {i.details?.transport && <p>Transport: {i.details.transport}</p>}
-                  {i.details?.notes && <p>{i.details.notes}</p>}
-                  {!traveler && i.details?.internalNote && (
-                    <p className="small-note">Internal note: {i.details.internalNote}</p>
-                  )}
-                </div>
-                {edit && remove && (
-                  <div className="activity-actions">
-                    <button
-                      className="secondary"
-                      aria-label={'Edit ' + i.title}
-                      onClick={() => edit(i)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="secondary"
-                      aria-label={'Remove ' + i.title}
-                      onClick={() => remove(i)}
-                    >
-                      Remove
-                    </button>
+    <>
+      {traveler && days.length > 1 && (
+        <div className="actions" role="group" aria-label="Jump to day">
+          {days.map((d) => (
+            <button
+              key={d.date}
+              type="button"
+              className="secondary"
+              onClick={() => {
+                const el = document.getElementById('day-' + d.date);
+                el?.scrollIntoView({block: 'start'});
+                el?.focus();
+              }}
+            >
+              Day {d.dayNumber}
+            </button>
+          ))}
+        </div>
+      )}
+      <ol className="journey-timeline">
+        {days.map((d) => (
+          <li key={d.date} id={traveler ? 'day-' + d.date : undefined} tabIndex={-1}>
+            <div className="timeline-day">
+              <span>DAY {d.dayNumber}</span>
+              <strong>{formatDate(d.date)}</strong>
+            </div>
+            <ul>
+              {d.items.map((i) => (
+                <li key={i.id} className="timeline-activity">
+                  <span className="activity-icon">
+                    <Icon name="trips" />
+                  </span>
+                  <div>
+                    <strong>{i.title}</strong>
+                    <small>
+                      {i.details?.time ? i.details.time + ' local time · ' : ''}
+                      {statusText[itemStatus(i, services)]}
+                      {!traveler &&
+                        i.serviceId &&
+                        ' · ' +
+                          (services.find((s) => s.id === i.serviceId)?.title ?? 'service removed')}
+                    </small>
+                    {i.details?.location && (
+                      <p>
+                        {i.details.location}{' '}
+                        <a
+                          href={
+                            'https://www.google.com/maps/search/?api=1&query=' +
+                            encodeURIComponent(i.details.location)
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Open map
+                        </a>
+                      </p>
+                    )}
+                    {i.details?.transport && <p>Transport: {i.details.transport}</p>}
+                    {i.details?.notes && <p>{i.details.notes}</p>}
+                    {!traveler && i.details?.internalNote && (
+                      <p className="small-note">Internal note: {i.details.internalNote}</p>
+                    )}
                   </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </li>
-      ))}
-    </ol>
+                  {edit && remove && (
+                    <div className="activity-actions">
+                      <button
+                        className="secondary"
+                        aria-label={'Edit ' + i.title}
+                        onClick={() => edit(i)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="secondary"
+                        aria-label={'Remove ' + i.title}
+                        onClick={() => remove(i)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </>
   ) : (
     <div className="empty-journey">
       <Icon name="trips" size={28} />

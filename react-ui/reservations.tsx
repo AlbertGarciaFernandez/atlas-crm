@@ -1,3 +1,4 @@
+import {QuoteDrawer} from './quote-drawer.tsx';
 import {createQuote} from '../src/application/quotes.ts';
 import {localDate} from '../src/dates.ts';
 import {QuoteLeadPicker, leadChoice} from './quote-lead.tsx';
@@ -132,6 +133,7 @@ export function TripFile({state, trip, change, section}: Props) {
     rows = (state.proposals ?? []).filter((p) => p.tripId === trip.id),
     bookings = t.bookings.filter((b) => b.tripId === trip.id),
     travelers = (state.travelers ?? []).filter((r) => r.tripId === trip.id);
+  const [detail, setDetail] = useState('');
   const [title, setTitle] = useState(''),
     [lines, setLines] = useState<LineInput[]>([blank()]),
     [previous, setPrevious] = useState(''),
@@ -490,6 +492,13 @@ export function TripFile({state, trip, change, section}: Props) {
                         </td>
                         <td>
                           <div className="rule-actions">
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={() => setDetail(p.id)}
+                            >
+                              Details
+                            </button>
                             {!p.supersededBy && !booked && !otherBooked && (
                               <>
                                 <button
@@ -534,6 +543,7 @@ export function TripFile({state, trip, change, section}: Props) {
                 </tbody>
               </table>
             </div>
+            {detail && <QuoteDrawer state={state} id={detail} onClose={() => setDetail('')} />}
             {!rows.length && <p>No quotes in this file.</p>}
             {proposal &&
               !proposal.supersededBy &&

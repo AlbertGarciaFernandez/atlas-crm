@@ -266,6 +266,7 @@ export function TripDocuments({
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  const shared = state.clientPackets?.find((p) => p.tripId === tripId && !p.revoked);
   return (
     <section className="panel">
       <h2>Trip documents</h2>
@@ -300,6 +301,11 @@ export function TripDocuments({
             <small>
               {d.kind} · {d.fileName} · {(d.file.size / 1024).toFixed(1)} KB ·{' '}
               {new Date(d.createdAt).toLocaleDateString()}
+            </small>
+            <small>
+              {shared?.documents.some((x) => x.fileName === d.fileName && x.title === d.title)
+                ? `In the published travel pack, version ${shared.revision}`
+                : 'Not shared with the traveler'}
             </small>
           </div>
           <div className="rule-actions">

@@ -25,6 +25,9 @@ import {
   type Quote,
 } from '../src/commercial.ts';
 import type {Trace} from '../src/workflow.ts';
+import {QuoteDrawer} from './quote-drawer.tsx';
+import {quoteState} from '../src/proposal-compare.ts';
+import {routeHash} from './app/route.ts';
 import {RuleWizard, type RuleDraft} from './rule-wizard.tsx';
 import {commissionRows} from '../src/commission-ledger.ts';
 import {localDate} from '../src/dates.ts';
@@ -397,9 +400,17 @@ function Documents({state, change, notice}: Props) {
 function Proposals({state, change, notice}: Props) {
   const [preview, setPreview] = useState(''),
     [busy, setBusy] = useState(false),
-    [draftTrip, setDraftTrip] = useState('');
+    [draftTrip, setDraftTrip] = useState(''),
+    [detail, setDetail] = useState(''),
+    [only, setOnly] = useState('all');
   const rows = state.proposals ?? [],
-    travel = travelOf(state);
+    travel = travelOf(state),
+    listed = rows.filter(
+      (p) => only === 'all' || quoteState(rows, travel.bookings, p, localDate()) === only,
+    );
+  const openTrip = (id: string) => {
+    location.hash = routeHash({module: 'trips', entityId: id, panel: 'quotes'});
+  };
   async function draft(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget,
@@ -454,9 +465,19 @@ function Proposals({state, change, notice}: Props) {
         </form>
       </Panel>
       <Panel title="Proposal register">
+        <label>
+          Quote state
+          <select value={only} onChange={(e) => setOnly(e.target.value)}>
+            {['all', 'draft', 'approved', 'booked', 'expired', 'not selected', 'superseded'].map(
+              (s) => (
+                <option key={s}>{s}</option>
+              ),
+            )}
+          </select>
+        </label>
         <Table
-          heads={['Trip', 'Description', 'Total', 'Status', 'Action']}
-          rows={rows.map((p) => [
+          heads={['Trip', 'Description', 'Total', 'Status', 'Action', 'Quote']}
+          rows={listed.map((p) => [
             travel.trips.find((t) => t.id === p.tripId)?.destination ?? 'Unknown',
             p.title,
             money(p.amountCents),
@@ -493,8 +514,19 @@ function Proposals({state, change, notice}: Props) {
                 Preview text
               </button>
             ),
+            <button key="d" type="button" className="secondary" onClick={() => setDetail(p.id)}>
+              Details
+            </button>,
           ])}
         />
+        {detail && (
+          <QuoteDrawer
+            state={state}
+            id={detail}
+            onClose={() => setDetail('')}
+            openTrip={openTrip}
+          />
+        )}
         {preview && (
           <div className="proposal-preview">
             <label>

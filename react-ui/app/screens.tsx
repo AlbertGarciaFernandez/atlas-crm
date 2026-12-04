@@ -23,15 +23,18 @@ function screen<M, K extends keyof M>(load: () => Promise<M>, name: K) {
     });
   loaders.push(fetch);
   return function Screen(props: P) {
-    const [, setReady] = useState(false),
+    const [waiting] = useState(() => !Loaded),
+      [, setReady] = useState(false),
       [failed, setFailed] = useState(false);
+    // Always re-render once the code is confirmed present: the preload can finish between this render and
+    // the effect, and skipping the update then would leave the loading notice up for good.
     useEffect(() => {
-      if (!Loaded)
-        fetch().then(
-          () => setReady(true),
-          () => setFailed(true),
-        );
-    }, []);
+      if (!waiting) return;
+      fetch().then(
+        () => setReady(true),
+        () => setFailed(true),
+      );
+    }, [waiting]);
     if (Loaded) return <Loaded {...props} />;
     if (!failed) return <Loading />;
     return (

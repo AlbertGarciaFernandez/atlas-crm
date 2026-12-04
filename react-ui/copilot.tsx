@@ -5,6 +5,8 @@ import {
   type CopilotRequest,
   type CopilotResult,
 } from '../src/copilot.ts';
+import {localDate} from '../src/dates.ts';
+import {SuggestedActions} from './suggested-actions.tsx';
 import {travelOf, type AppWorkspace} from './workspace.ts';
 const tools = [
   ['supplier-search', 'Search suppliers'],
@@ -88,6 +90,7 @@ export function Copilot({state}: {state: AppWorkspace}) {
           <small>From the Automation center</small>
         </div>
       </div>
+      <SuggestedActions state={state} />
       <section className="panel">
         <h2>Ask Atlas</h2>
         <p>Ask in English or Spanish, following one of the supported question types.</p>
@@ -115,7 +118,7 @@ export function Copilot({state}: {state: AppWorkspace}) {
           {[
             'Search suppliers: Virgin Voyages',
             'Audit suppliers',
-            'Payment reminders: 2027-03-15, 30 days',
+            'Payment reminders: ' + localDate() + ', 30 days',
             ...(travel.trips[0] ? ['Summarize trip: ' + travel.trips[0].destination] : []),
           ].map((q) => (
             <button
@@ -165,7 +168,7 @@ export function Copilot({state}: {state: AppWorkspace}) {
               <>
                 <label>
                   Reference date
-                  <input name="date" type="date" defaultValue="2027-03-15" required />
+                  <input name="date" type="date" defaultValue={localDate()} required />
                 </label>
                 <label>
                   Days ahead
@@ -193,6 +196,7 @@ export function Copilot({state}: {state: AppWorkspace}) {
       {result && (
         <section className="panel" aria-live="polite">
           <h2>Tool result</h2>
+          <p className="small-note">Kept only while this screen is open.</p>
           {result.answer ? (
             <>
               <p>{result.answer.summary}</p>

@@ -53,11 +53,24 @@ export function useWorkspaceNavigation({
   const previousRoute = useRef<Route | null>(null);
   // A screen still loading has no heading yet: wait, then run the focus rules once it is there.
   const [loaded, setLoaded] = useState(0);
+  const waitingFocus = useRef<Element | null>(null);
   const screenLoaded = useCallback(() => setLoaded((n) => n + 1), []);
   useLayoutEffect(() => {
     const route = parseRoute(hash);
     if ((!ready && route?.module !== 'settings') || !main.current) return;
-    if (main.current.querySelector('[data-loading]')) return;
+    // Remember where focus was while waiting: if the person has moved since, leave it there.
+    if (main.current.querySelector('[data-loading]')) {
+      waitingFocus.current = document.activeElement;
+      return;
+    }
+    const waited = waitingFocus.current;
+    waitingFocus.current = null;
+    const moved =
+      waited && document.activeElement !== waited && document.activeElement !== document.body;
+    if (moved) {
+      previousRoute.current = route;
+      return;
+    }
     const region = main.current,
       previous = previousRoute.current;
     previousRoute.current = route;

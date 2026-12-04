@@ -474,6 +474,16 @@ export function ClientPublication({state, tripId, change}: Props) {
         Create a reviewed, immutable snapshot. Choose only customer-facing information, then share
         it as HTML or PDF.
       </p>
+      <ol className="wizard-steps" aria-label="Publication steps">
+        {['Choose content', 'Preview', 'Approve', 'Publish'].map((step, i) => (
+          <li
+            key={step}
+            aria-current={i === (approved ? 3 : showPreview ? 2 : 0) ? 'step' : undefined}
+          >
+            {i + 1}. {step}
+          </li>
+        ))}
+      </ol>
       <fieldset disabled={busy}>
         <legend>Approved quote or alternatives of one offer</legend>
         {quotes.map((q) => (
@@ -599,6 +609,20 @@ export function ClientPublication({state, tripId, change}: Props) {
             {d.title} · {d.fileName}
           </label>
         ))}
+        {draft && (
+          <>
+            <h3>What the traveler will receive</h3>
+            <ul aria-label="Pack contents">
+              <li>{draft.proposal.length} quote option(s)</li>
+              <li>{draft.itinerary.length} itinerary activities</li>
+              <li>{draft.guide.length} guide entries</li>
+              <li>{draft.payments.length} booking balance(s)</li>
+              <li>{draft.documents.length} attached file(s)</li>
+              <li>{coverImage ? 'A cover photograph' : 'No cover photograph'}</li>
+              <li>Internal notes are never included</li>
+            </ul>
+          </>
+        )}
         <h3>Preview of exactly what will be published</h3>
         <p className="small-note">
           Free text, photographs and attached files are copied as they are: read them before

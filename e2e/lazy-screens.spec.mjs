@@ -20,3 +20,16 @@ test('screens already preloaded keep working without a connection', async ({page
   await openModule(page, 'Agency calendar');
   await expect(page.getByRole('heading', {level: 1, name: 'Agency calendar'})).toBeVisible();
 });
+
+test('a late screen does not take focus back from where the person moved', async ({page}) => {
+  await page.route('**/react/chunk-*.js', async (route) => {
+    await new Promise((r) => setTimeout(r, 1200));
+    await route.continue();
+  });
+  await page.goto('/#/suppliers');
+  await expect(page.getByText('Opening…')).toBeVisible();
+  const toggle = page.getByRole('button', {name: 'Dark mode'});
+  await toggle.focus();
+  await expect(page.getByRole('heading', {level: 1, name: 'Supplier intelligence'})).toBeVisible();
+  await expect(toggle).toBeFocused();
+});

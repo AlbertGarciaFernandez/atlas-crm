@@ -33,6 +33,8 @@ Inventario de partida para F1. Las decisiones propuestas no indican que el refac
 - `ui/drawer.tsx`: panel lateral modal de un registro. `ui/stored-state.ts`: filtros y orden por pestaña.
 - `agency-calendar.tsx` + `src/calendar-range.ts`: calendario mes, semana y día.
 - `app/screens.tsx`: cada pantalla se carga al visitarla y el resto en reposo.
+- `quote-drawer.tsx` + `src/proposal-compare.ts`: detalle, versiones y comparación de presupuestos.
+- `suggested-actions.tsx` + `src/copilot-suggestions.ts`: acciones sugeridas con evidencia.
 - `rule-wizard.tsx`: alta y edición de reglas de cobro en tres pasos.
 - `src/supplier-filters.ts`: filtros de proveedores por marca, producto, mercado y comisión.
 - `.link-button` (acción con aspecto de enlace), `.segmented` (filtro de etapa), `.cell-note` (segunda línea de celda).
