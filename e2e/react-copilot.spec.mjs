@@ -6,5 +6,5 @@ test('Copilot uses local read-only supplier data and reports zero model calls',a
  await page.getByRole('button',{name:'Run tool'}).click();
  await expect(page.getByRole('cell',{name:'Virgin Voyages',exact:true})).toBeVisible();
  await expect(page.getByText('Source: Local supplier catalog')).toBeVisible();
- await expect(page.getByText('completed · Model calls: 0')).toBeVisible();
+ await expect(page.getByText('completed · Changes made: 0')).toBeVisible();
 });

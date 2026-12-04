@@ -18,7 +18,7 @@ test('CO-01 explain why lists evidence from this travel file, opens it in its pa
  await expect(page.getByRole('heading',{name:'Why Atlas shows this',exact:true})).toBeVisible();
  const evidence=page.getByLabel('Evidence');
  await expect(evidence.locator('li').first()).toBeVisible();
- await expect(page.getByText(/Model calls: 0 · Changes made: 0/)).toBeVisible();
+ await expect(page.getByText(/Changes made: 0/)).toBeVisible();
  const pack=evidence.locator('li').filter({hasText:'Client pack'});
  await pack.getByRole('link',{name:'Open evidence'}).click();
  await expect(page.getByRole('tab',{name:'Client pack',exact:true})).toHaveAttribute('aria-selected','true');

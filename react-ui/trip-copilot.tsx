@@ -32,8 +32,8 @@ export function TripCopilot({state, tripId}: {state: AppWorkspace; tripId: strin
     <section className="panel">
       <h2>Contextual Atlas Copilot</h2>
       <p>
-        Read-only assistant for this travel file. Uses existing records and deterministic tools,
-        with no external model calls. Results are snapshots of the current data at execution time.
+        Answers about this travel file, built from its records. It changes nothing; each result
+        shows the data as it was when you asked.
       </p>
       <div className="fields">
         <label>
@@ -186,7 +186,7 @@ export function TripCopilot({state, tripId}: {state: AppWorkspace; tripId: strin
               ))}
             </ul>
           )}
-          <small>Source: {result.source} · Model calls: 0 · Changes made: 0</small>
+          <small>Source: {result.source} · Changes made: 0</small>
           {action === 'message' && (
             <div>
               <label>

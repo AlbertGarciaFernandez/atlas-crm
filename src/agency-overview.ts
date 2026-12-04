@@ -1,7 +1,7 @@
 // MOD-01 · The agency at a glance, derived only from stored records on the agency's local calendar day.
 // Every figure states its rule (`rule`) so the screen can show how it was counted, and every list entry
 // carries the record it came from, so a click lands on records that add up to the figure.
-import {deriveAlerts, type Alert} from './alerts.ts';
+import {deriveAlerts, type Alert, type AlertReceipt} from './alerts.ts';
 import {commissionRows, type CommissionRecord, type EstimateLink} from './commission-ledger.ts';
 import {addDays} from './dates.ts';
 import type {Task} from './followup.ts';
@@ -19,6 +19,7 @@ export type OverviewSource = TripActivitySource & {
   tasks?: Task[];
   commercialLinks?: EstimateLink[];
   commissionLedger?: CommissionRecord[];
+  alertReceipts?: AlertReceipt[];
 };
 export type OverviewKpi = {
   key: 'inquiries' | 'pipeline' | 'departures' | 'balances' | 'commission' | 'tasks';
@@ -175,7 +176,11 @@ export function agencyOverview(src: OverviewSource, today: string): AgencyOvervi
   return {
     today,
     kpis,
-    attention: deriveAlerts(travel, services, tasks, today),
+    // Snoozed alerts stay hidden until their date, as in Alerts & deadlines.
+    attention: deriveAlerts(travel, services, tasks, today).filter(
+      (a) =>
+        !src.alertReceipts?.some((r) => r.id === a.id && r.snoozeUntil && r.snoozeUntil > today),
+    ),
     departures,
     pipeline,
     activity,

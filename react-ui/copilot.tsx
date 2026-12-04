@@ -67,32 +67,30 @@ export function Copilot({state}: {state: AppWorkspace}) {
         <p>ATLAS · OPERATIONS CENTER</p>
         <h1 tabIndex={-1}>Atlas Copilot</h1>
         <div>
-          Read-only structured assistant. Deterministic tools only; no language model or external
-          requests.
+          Answers built from your own records. It reads only: nothing is changed and nothing leaves
+          this workspace.
         </div>
       </div>
       <div className="metrics">
         <div className="metric-card">
           <span>Available tools</span>
           <strong>4</strong>
-          <small>Local business engines</small>
+          <small>Built on your records</small>
         </div>
         <div className="metric-card">
-          <span>Model calls</span>
+          <span>Changes made</span>
           <strong>0</strong>
-          <small>No AI API configured</small>
+          <small>Copilot only reads your records</small>
         </div>
         <div className="metric-card">
-          <span>Saved rule executions</span>
+          <span>Reminder rule runs</span>
           <strong>{state.ruleHistory?.length ?? 0}</strong>
-          <small>Local execution history</small>
+          <small>From the Automation center</small>
         </div>
       </div>
       <section className="panel">
         <h2>Ask Atlas</h2>
-        <p>
-          English and Spanish question templates. Local grammar, not a generative language model.
-        </p>
+        <p>Ask in English or Spanish, following one of the supported question types.</p>
         <form onSubmit={ask}>
           <label>
             Your question
@@ -225,10 +223,8 @@ export function Copilot({state}: {state: AppWorkspace}) {
           ) : (
             <p>Tool blocked. Check the selected input.</p>
           )}
-          <h2>Execution trace</h2>
-          <p>
-            {result.status} · Model calls: {result.modelCalls}
-          </p>
+          <h2>How this was answered</h2>
+          <p>{result.status} · Changes made: 0</p>
           <ul>
             {result.trace.map((t) => (
               <li key={t.step}>

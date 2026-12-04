@@ -25,3 +25,9 @@ Inventario de partida para F1. Las decisiones propuestas no indican que el refac
 | `src/synthetic-pdf.ts` | PDF digital sintético y determinista para los escenarios | Síncrono, ASCII, una página; validado con pdf-lib y PDF.js |
 
 **Regla de adopción:** usar el componente nativo o existente mientras cubra el patrón. Añadir una variante o dependencia solo con consumidor identificado y prueba del comportamiento compartido.
+
+## Overview, finanzas y automatización
+
+- `features/overview/Overview.tsx` + `src/agency-overview.ts`: cifras enlazadas y listas derivadas.
+- `automation-center.tsx`: pestañas sobre `AgencyAutomation`, `Rules` y `Audit` en modo `embedded`.
+- `.link-button` (acción con aspecto de enlace), `.segmented` (filtro de etapa), `.cell-note` (segunda línea de celda).

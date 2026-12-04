@@ -182,7 +182,7 @@ export function CommissionLedger({state, change, tripId, openTrip}: Props) {
                   </td>
                   <td>{r.supplierName}</td>
                   <td>{money(r.estimate)}</td>
-                  <td>{money(r.confirmed)}</td>
+                  <td>{r.confirmed === null ? '—' : money(r.confirmed)}</td>
                   <td>{money(r.received)}</td>
                   <td>{r.outstanding === null ? '—' : money(r.outstanding)}</td>
                   <td className="nowrap">
