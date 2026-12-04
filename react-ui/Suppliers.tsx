@@ -15,6 +15,7 @@ import {
 import {FileTabs} from './file-tabs.tsx';
 import {Icon} from './icons.tsx';
 import {SupplierRates} from './sourcing.tsx';
+import {SupplierFinder} from './supplier-finder.tsx';
 import {Panel, Heading as SharedHeading, Field as SharedField} from './ui/layout.tsx';
 import {SubmitForm} from './ui/SubmitForm.tsx';
 import {Table} from './ui/table.tsx';
@@ -146,6 +147,7 @@ export function Suppliers({
         title="Supplier intelligence"
         description="Your partner suppliers with their agreements and results, and the supplier directory to find new ones. Directory entries have no commercial terms until you record an agreement."
       />
+      <SupplierFinder suppliers={state.suppliers} open={setSelected} />
       <Panel title="Partner suppliers" label="Partner suppliers">
         {partners.length ? (
           <div className="table-scroll">

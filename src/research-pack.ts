@@ -12,6 +12,8 @@ const parts = [
   'supplier-brands',
 ] as const;
 type Part = (typeof parts)[number];
+import {englishPack} from './research-english.ts';
+
 type Row = Record<string, unknown>;
 export type PackFiles = Record<Part, Row[]>;
 
@@ -63,7 +65,7 @@ export async function readResearchZip(buffer: ArrayBuffer): Promise<unknown> {
   }
   const missing = parts.filter((p) => !found[p]);
   if (missing.length) throw Error('Research pack is missing: ' + missing.join(', ') + '.');
-  return catalogFromPack(found as PackFiles);
+  return catalogFromPack(englishPack(found as PackFiles));
 }
 
 export function catalogFromPack(f: PackFiles) {

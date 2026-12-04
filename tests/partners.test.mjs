@@ -22,8 +22,8 @@ test('agreement state, net percentage and booking totals', () => {
     [
       ['Velaro Parks Wholesale', 'current'],
       ['Nautilia Cruise Partners', 'current'],
-      ['Caminara Tours', 'renewal due'],
       ['Altamar Hotels Collection', 'current'],
+      ['Caminara Tours', 'renewal due'],
       ['Brisa Transfers', 'unsigned'],
     ],
   );

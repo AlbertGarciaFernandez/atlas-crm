@@ -1369,7 +1369,12 @@ function volume(c: Ctx) {
     ]);
     toProposalStage(c, lead, q);
     if (stage === 'proposal') continue;
-    const partner = (['hotels', 'tours', 'parks', 'cruise', 'hotels'] as const)[i];
+    // The partner has to sell what the trip is.
+    const partner = /cruise/i.test(destination)
+      ? 'cruise'
+      : /hotel|riad|weekend|city|rome|vienna/i.test(destination)
+        ? 'hotels'
+        : 'tours';
     const b = book(c, 'v' + i, q, sup(c, partner), {
       deposit: '300',
       depositDue: -8,

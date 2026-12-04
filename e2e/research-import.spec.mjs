@@ -31,3 +31,11 @@ test('an imported commission fills the quote calculator and stays editable',asyn
  await expect(page.getByLabel('Gross commission % 1 (optional)')).toHaveValue('14');
  await expect(page.getByText('Research figure, not an agreement.')).toBeVisible();
 });
+test('the finder sends a supplier to a prefilled comparison with a clear verdict',async({page})=>{
+ await page.goto('/?first-run=default');await openModule(page,'Supplier intelligence');
+ await page.getByLabel('What is the customer asking for?').fill('cruise');
+ await page.getByRole('button',{name:'Price with Nautilia Cruise Partners'}).click();
+ await expect(page.getByLabel('Gross commission % 1 (optional)')).toHaveValue('12');
+ await page.getByRole('button',{name:'Calculate comparison'}).click();
+ await expect(page.getByRole('note').filter({hasText:'more commission'})).toBeVisible();
+});

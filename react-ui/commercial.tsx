@@ -5,7 +5,8 @@ import {QuoteLeadPicker, leadChoice, leadChoiceFrom} from './quote-lead.tsx';
 import {applyDocumentConfirmation} from '../src/document-confirmation.ts';
 import {needsReview} from '../src/services.ts';
 import {extractPdfText} from './pdf-intake.ts';
-import {useState, useRef, type FormEvent} from 'react';
+import {useState, useRef, useEffect, type FormEvent} from 'react';
+import {findSuppliersFor, QUOTE_SUPPLIER_KEY} from '../src/supplier-finder.ts';
 import {exampleQuote, auditWorkflow, type Supplier} from '../src/demo-model.ts';
 import {
   commissionSummary,
@@ -127,20 +128,41 @@ function TraceView({trace}: {trace: Trace[]}) {
     />
   );
 }
-function Quotes({state, withSuppliers = false}: {state: AppWorkspace; withSuppliers?: boolean}) {
+type Preset = {supplierId: string; price: string; base: string};
+function Quotes({
+  state,
+  withSuppliers = false,
+  presets = [],
+}: {
+  state: AppWorkspace;
+  withSuppliers?: boolean;
+  presets?: Preset[];
+}) {
   return (
     <div className="quote-grid">
       {[1, 2].map((n) => (
-        <QuoteFields key={n} n={n} state={state} required={withSuppliers} />
+        <QuoteFields key={n} n={n} state={state} required={withSuppliers} preset={presets[n - 1]} />
       ))}
     </div>
   );
 }
 /** One side of a comparison. Picking a supplier's recorded commission fills the gross %, still editable. */
-function QuoteFields({n, state, required}: {n: number; state: AppWorkspace; required: boolean}) {
-  const [supplierId, setSupplierId] = useState(''),
-    [rateId, setRateId] = useState(''),
-    [gross, setGross] = useState(n === 1 ? '10' : '');
+function QuoteFields({
+  n,
+  state,
+  required,
+  preset,
+}: {
+  n: number;
+  state: AppWorkspace;
+  required: boolean;
+  preset?: Preset;
+}) {
+  const initial = state.suppliers.find((s) => s.id === preset?.supplierId),
+    initialRate = initial ? usableRates(initial).find((r) => r.gross !== null) : undefined;
+  const [supplierId, setSupplierId] = useState(initial?.id ?? ''),
+    [rateId, setRateId] = useState(initialRate?.id ?? ''),
+    [gross, setGross] = useState(initial ? String(initialRate?.gross ?? '') : n === 1 ? '10' : '');
   const supplier = state.suppliers.find((s) => s.id === supplierId),
     rates = supplier ? usableRates(supplier) : [],
     rate = rates.find((r) => r.id === rateId);
@@ -206,8 +228,16 @@ function QuoteFields({n, state, required}: {n: number; state: AppWorkspace; requ
           {!rate.id.startsWith('local-') && ' Research figure, not an agreement.'}
         </p>
       )}
-      <Field name={'price' + n} label={'Total EUR ' + n} value={n === 1 ? '120' : '110'} />
-      <Field name={'base' + n} label={'Commissionable EUR ' + n} value={n === 1 ? '100' : '90'} />
+      <Field
+        name={'price' + n}
+        label={'Total EUR ' + n}
+        value={preset?.price ?? (n === 1 ? '120' : '110')}
+      />
+      <Field
+        name={'base' + n}
+        label={'Commissionable EUR ' + n}
+        value={preset?.base ?? (n === 1 ? '100' : '90')}
+      />
       <label>
         Gross commission % {n} (optional)
         <input
@@ -629,6 +659,32 @@ const pct = (n: number | null) =>
   n === null ? '—' : `${n.toLocaleString('en-IE', {maximumFractionDigits: 2})}%`;
 function Pricing({state, notice}: Props) {
   const [result, setResult] = useState<ReturnType<typeof exampleQuote>[] | null>(null);
+  // Start from a realistic comparison: the supplier sent by the finder, then the best-placed ones with a rate.
+  const [presets] = useState<Preset[]>(() => {
+    const chosen = sessionStorage.getItem(QUOTE_SUPPLIER_KEY);
+    const priced = rankSuppliers(
+      state.suppliers.filter(
+        (s) => s.kind === 'supplier' && usableRates(s).some((r) => r.gross !== null),
+      ),
+    );
+    const first =
+      priced.find((s) => s.id === chosen) ?? priced.find((s) => s.registration === 'registered');
+    // Compare like with like: the second quote is another supplier of the same kind of product.
+    const rival =
+      first &&
+      findSuppliersFor(priced, first.category, priced.length).find(
+        (m) => m.supplier.id !== first.id,
+      );
+    const ids = first ? [first.id, ...(rival ? [rival.supplier.id] : [])] : [];
+    return ids.length < 2
+      ? []
+      : [
+          {supplierId: ids[0], price: '3250', base: '2900'},
+          {supplierId: ids[1], price: '3100', base: '2750'},
+        ];
+  });
+  useEffect(() => sessionStorage.removeItem(QUOTE_SUPPLIER_KEY), []);
+  const [names, setNames] = useState<string[]>([]);
   const travel = travelOf(state),
     partners = partnerSuppliers({...state, travel}, localDate());
   const terms = partners.flatMap((p) => p.agreements.map((a) => ({supplier: p.name, ...a})));
@@ -755,26 +811,44 @@ function Pricing({state, notice}: Props) {
           onSubmit={(e) => {
             e.preventDefault();
             try {
-              setResult(
-                getQuotes(read(e.currentTarget)).map((q) =>
-                  exampleQuote(q.price, q.base, q.gross, q.share),
+              const quotes = getQuotes(read(e.currentTarget));
+              setNames(
+                quotes.map(
+                  (q, i) =>
+                    state.suppliers.find((s) => s.id === q.supplierId)?.name ?? `Quote ${i + 1}`,
                 ),
               );
+              setResult(quotes.map((q) => exampleQuote(q.price, q.base, q.gross, q.share)));
             } catch (e) {
               setResult(null);
               notice(error(e));
             }
           }}
         >
-          <Quotes state={state} />
+          <Quotes state={state} presets={presets} />
           <button>Calculate comparison</button>
         </form>
         {result && (
           <>
+            {result[0].netCents !== null &&
+              result[1].netCents !== null &&
+              result[0].netCents !== result[1].netCents && (
+                <p role="note" className="margin-verdict">
+                  <strong>
+                    {names[result[0].netCents > result[1].netCents ? 0 : 1]} leaves the agency{' '}
+                    {money(
+                      result[0].netCents > result[1].netCents
+                        ? result[0].netCents - result[1].netCents
+                        : result[1].netCents - result[0].netCents,
+                    )}{' '}
+                    more commission.
+                  </strong>
+                </p>
+              )}
             <Table
               heads={['Quote', 'Customer price', 'Gross', 'Atlas net']}
               rows={result.map((r, i) => [
-                i + 1,
+                names[i] ?? i + 1,
                 money(r.priceCents),
                 money(r.grossCents),
                 money(r.netCents),
