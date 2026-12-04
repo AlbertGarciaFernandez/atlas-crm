@@ -442,7 +442,12 @@ export function Suppliers({
                       ' records? ' +
                       describeImportPlan(plan.summary),
                   ) &&
-                  (await change((w) => ({...w, ...reconcileResearch(w, result.workspace)})))
+                  (await change((w) => ({
+                    ...w,
+                    // Whatever the research leaves blank is filled with marked estimates.
+                    ...fillPlanningAssumptions(reconcileResearch(w, result.workspace), localDate())
+                      .workspace,
+                  })))
                 )
                   notice('Imported research: ' + describeImportPlan(plan.summary));
               } catch (error) {

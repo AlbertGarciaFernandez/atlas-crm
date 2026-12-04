@@ -11,6 +11,7 @@ import {exampleQuote, type Supplier, type Workspace} from './demo-model.ts';
 import type {Rule} from './commercial.ts';
 import {setRateScope} from './rate-rules.ts';
 import {addLocalAgreement} from './supplier-agreements.ts';
+import {fillPlanningAssumptions} from './planning-assumptions.ts';
 import {approveProposal, type Proposal} from './documents.ts';
 import {approveOffer, createOffer} from './offers.ts';
 import {
@@ -194,6 +195,40 @@ export const fictionalSuppliers = [
   },
 ] as const;
 type PartnerKey = (typeof fictionalSuppliers)[number]['key'];
+
+/** Commercial profile of each invented partner: description, products, destinations, specialties. */
+const partnerProfiles: Record<PartnerKey, [string, string[], string[], string[]]> = {
+  parks: [
+    'Wholesaler of theme park tickets and hotel packages for family travel.',
+    ['Park tickets', 'Theme park packages', 'Park hotels'],
+    ['Orlando', 'Paris', 'Salou'],
+    ['Families', 'Groups'],
+  ],
+  cruise: [
+    'Cruise consolidator with group space on Mediterranean and Northern Europe sailings.',
+    ['Cruise fares', 'Shore excursions', 'Pre and post stays'],
+    ['Mediterranean', 'Norway', 'Caribbean'],
+    ['Family cruises', 'Honeymoons'],
+  ],
+  tours: [
+    'Tour operator for escorted and tailor-made itineraries.',
+    ['Escorted tours', 'Tailor-made trips', 'Hotels'],
+    ['Italy', 'Japan', 'Morocco'],
+    ['Small groups', 'Culture'],
+  ],
+  hotels: [
+    'Hotel collection with negotiated agency rates in city and beach destinations.',
+    ['Hotel stays', 'City breaks', 'Resorts'],
+    ['Spain', 'Portugal', 'Austria'],
+    ['Boutique hotels', 'Couples'],
+  ],
+  transfers: [
+    'Private and shared airport transfers with meet and greet.',
+    ['Airport transfers', 'Private drivers'],
+    ['Spain', 'Italy', 'Greece'],
+    ['Families', 'Late arrivals'],
+  ],
+};
 
 type Ctx = {
   ws: StoryWorkspace;
@@ -1447,7 +1482,38 @@ export function buildStories(
         share: a.share,
         base: 'total',
       });
-    c.ws.suppliers = next.suppliers;
+    const [description, products, destinations, specialties] = partnerProfiles[s.key];
+    c.ws.suppliers = next.suppliers.map((x) =>
+      x.id === sup(c, s.key) && x.details
+        ? {
+            ...x,
+            details: {
+              ...x.details,
+              priority: s.score !== null && s.score >= 82 ? 'P0' : 'P1',
+              research: {
+                description,
+                products,
+                specialties,
+                destinations,
+                markets: ['ES', 'PT'],
+                directoryMarkets: ['ES'],
+                website: '',
+                agentPortal: '',
+                registrationUrl: '',
+                requirements: ['Agency licence', 'Signed distribution agreement'],
+                eligibilityNotes: '',
+                benefits: ['Dedicated account manager', 'Group rates on request'],
+                training: ['Quarterly product webinar'],
+                advantages: ['Fast quoting', 'Clear commission statements'],
+                disadvantages: ['Deposit required in peak season'],
+                checkedAt: c.day(-30),
+                confidence: 'high',
+                sources: [],
+              },
+            },
+          }
+        : x,
+    );
   }
   c.ws.rules = [
     {
@@ -1466,6 +1532,10 @@ export function buildStories(
     },
   ];
   for (const key of keys) stories[key](c);
-  if (keys.length === storyKeys.length) volume(c);
+  if (keys.length === storyKeys.length) {
+    volume(c);
+    // The complete agency has a commission and a score on every directory supplier, marked as estimates.
+    c.ws.suppliers = fillPlanningAssumptions(c.ws, c.day(0)).workspace.suppliers;
+  }
   return c.ws;
 }

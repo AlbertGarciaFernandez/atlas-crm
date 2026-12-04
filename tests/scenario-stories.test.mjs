@@ -106,10 +106,15 @@ test('data reads as a real agency but stays fictional: example.invalid emails, i
   assert.doesNotMatch(visible, /\b(demo|fictional|synthetic|illustrative|example)\b/i);
 });
 
-test('partners have the agency agreement; the public catalog has none, and one renewal is due', () => {
+test('partners have the agency agreement; the public catalog only marked estimates, and one renewal is due', () => {
   const s = full('2026-12-04');
   for (const x of s.suppliers.filter((x) => x.origin !== 'example'))
-    assert.equal(x.details?.rates?.length ?? 0, 0, x.name);
+    assert.ok(
+      (x.details?.rates ?? []).every(
+        (r) => r.id.startsWith('local-assumed-') && r.status === 'estimated',
+      ),
+      x.name,
+    );
   const partners = s.suppliers.filter((x) => x.origin === 'example');
   assert.ok(partners.every((x) => x.details?.rates?.length === 1));
   assert.deepEqual(
