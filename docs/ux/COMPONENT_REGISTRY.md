@@ -15,5 +15,8 @@ Inventario de partida para F1. Las decisiones propuestas no indican que el refac
 | `src/application/pipeline.ts` · `checkStageMove`, `changeStage`, `stageOptions` | Única entrada para cambiar la etapa de una consulta | No llamar a `moveLead` desde la UI. `tests/pipeline.test.mjs`, `sales`. |
 | `react-ui/features/sales/StageSelect.tsx` · `StageSelect` | Camino de teclado para cambiar etapa | Compartido por tarjeta y tabla. `sales`. |
 | `react-ui/features/sales/useStageDrag.ts` · `useStageDrag` | Arrastre a columna con Pointer Events | Llama al mismo `move`; agarre sin foco, Escape, sin movimiento optimista. `sales` (CRM-03). |
+| `react-ui/features/inquiries/BriefFields.tsx` · `BriefFields`, `readBriefExtras` | Niños con edades y bloques por producto | Alta interna, edición y formulario del cliente. `intake`, `sales`, `inquiry`. |
+| `src/intake.ts` · `submitIntake`, `contactMatches`, `normalizePhone` | Solicitud del cliente con revisión de duplicados | Nunca fusiona; reintento idempotente. `tests/intake.test.mjs`, `intake`. |
+| `react-ui/features/trips/TripFileList.tsx` + `src/trip-status.ts` | Lista de expedientes con estado derivado | Estado calculado, no editable. `tests/trip-status.test.mjs`, `intake`. |
 
 **Regla de adopción:** usar el componente nativo o existente mientras cubra el patrón. Añadir una variante o dependencia solo con consumidor identificado y prueba del comportamiento compartido.

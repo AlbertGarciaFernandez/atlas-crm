@@ -22,6 +22,32 @@ export const inquiryProducts = [
   'other',
 ] as const;
 export const inquiryBriefLimits = {dateFlexibility: 180, nextAction: 500} as const;
+/** TASS-01 · Products whose request carries its own fields. Every value is optional text or a small count. */
+export const productBlocks = {
+  disney: [
+    {key: 'parks', label: 'Disney parks or resort', kind: 'text'},
+    {key: 'parkDays', label: 'Disney park days', kind: 'count'},
+  ],
+  universal: [
+    {key: 'parks', label: 'Universal parks', kind: 'text'},
+    {key: 'parkDays', label: 'Universal park days', kind: 'count'},
+  ],
+  cruise: [
+    {key: 'line', label: 'Cruise line or ship', kind: 'text'},
+    {key: 'cabin', label: 'Cabin type', kind: 'text'},
+    {key: 'port', label: 'Departure port', kind: 'text'},
+  ],
+  other: [
+    {key: 'interests', label: 'Tailor-made interests', kind: 'text'},
+    {key: 'pace', label: 'Preferred pace', kind: 'text'},
+  ],
+} as const satisfies Record<
+  string,
+  readonly {key: string; label: string; kind: 'text' | 'count'}[]
+>;
+export type BlockProduct = keyof typeof productBlocks;
+export type ProductDetails = Partial<Record<BlockProduct, Record<string, string>>>;
+export const isBlockProduct = (p: string): p is BlockProduct => Object.hasOwn(productBlocks, p);
 export type InquiryBrief = {
   products?: string[];
   type: (typeof travelTypes)[number];
@@ -29,6 +55,9 @@ export type InquiryBrief = {
   end: string;
   adults: number;
   children: number;
+  /** One age (0–17) per child. Absent in older inquiries: shown as "ages unknown", never guessed. */
+  childAges?: number[];
+  productDetails?: ProductDetails;
   departure: string;
   preferences: string;
   dateFlexibility?: string;
@@ -278,6 +307,14 @@ function validateBrief(b: InquiryBrief): InquiryBrief {
   const products = [...new Set(b.products ?? [])];
   if (products.some((p) => !inquiryProducts.some((option) => option === p)))
     throw Error('Invalid inquiry product selection.');
+  const childAges = b.childAges?.length ? b.childAges : undefined;
+  if (
+    childAges &&
+    (childAges.length !== b.children ||
+      childAges.some((a) => !Number.isInteger(a) || a < 0 || a > 17))
+  )
+    throw Error('Give one age between 0 and 17 for each child.');
+  const productDetails = validateProductDetails(b.productDetails ?? {}, products);
   const dateFlexibility = b.dateFlexibility?.trim(),
     nextAction = b.nextAction?.trim();
   if ((dateFlexibility?.length ?? 0) > inquiryBriefLimits.dateFlexibility)
@@ -292,11 +329,60 @@ function validateBrief(b: InquiryBrief): InquiryBrief {
     adults,
     children,
     products,
+    ...(childAges ? {childAges} : {}),
+    ...(productDetails ? {productDetails} : {}),
     departure: b.departure.trim(),
     preferences: b.preferences.trim(),
     ...(dateFlexibility ? {dateFlexibility} : {}),
     ...(nextAction ? {nextAction} : {}),
   };
+}
+/** Keep only the fields of selected block products; empty blocks are dropped so a cleared block leaves no trace. */
+function validateProductDetails(
+  details: ProductDetails,
+  products: string[],
+): ProductDetails | undefined {
+  const out: ProductDetails = {};
+  for (const [product, values] of Object.entries(details)) {
+    if (!isBlockProduct(product)) throw Error('Invalid inquiry product selection.');
+    if (!products.includes(product) || !values) continue;
+    const block: Record<string, string> = {};
+    for (const [key, raw] of Object.entries(values)) {
+      const field = productBlocks[product].find((f) => f.key === key);
+      if (!field || typeof raw !== 'string') throw Error('Invalid product request field.');
+      const v = raw.trim();
+      if (!v) continue;
+      if (v.length > 120) throw Error(`${field.label} is too long (max 120 characters).`);
+      if (field.kind === 'count' && (!/^\d{1,2}$/.test(v) || Number(v) < 1 || Number(v) > 30))
+        throw Error(`${field.label} must be a whole number between 1 and 30.`);
+      block[key] = v;
+    }
+    if (Object.keys(block).length) out[product] = block;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+/** Readable lines for the inbox and cards: "Disney: Magic Kingdom · 4 park days". */
+export function describeProductDetails(details?: ProductDetails): string[] {
+  return Object.entries(details ?? {}).flatMap(([product, values]) =>
+    isBlockProduct(product) && values
+      ? [
+          product +
+            ': ' +
+            productBlocks[product]
+              .filter((f) => values[f.key])
+              .map((f) =>
+                f.kind === 'count' ? `${values[f.key]} ${f.label.toLowerCase()}` : values[f.key],
+              )
+              .join(' · '),
+        ]
+      : [],
+  );
+}
+export function describeChildren(b: Pick<InquiryBrief, 'children' | 'childAges'>): string {
+  if (!b.children) return 'no children';
+  return b.childAges?.length
+    ? `${b.children} child(ren) aged ${b.childAges.join(', ')}`
+    : `${b.children} child(ren), ages unknown`;
 }
 export function createTripFromInquiry(
   rows: Lead[],

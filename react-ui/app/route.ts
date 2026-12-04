@@ -2,6 +2,7 @@ export const modules = [
   'overview',
   'customers',
   'inquiries',
+  'intake',
   'sales',
   'archive',
   'tasks',

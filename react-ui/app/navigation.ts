@@ -3,7 +3,7 @@ import type {Page, TripPanel} from './route.ts';
 // Every existing hash belongs to one workspace area; no new routes are implied.
 export const areas = {
   Home: ['overview'],
-  'Sales & CRM': ['customers', 'inquiries', 'sales', 'proposals', 'archive'],
+  'Sales & CRM': ['customers', 'inquiries', 'intake', 'sales', 'proposals', 'archive'],
   'Travel Operations': ['trips', 'bookings', 'calendar', 'portal'],
   'Commercial Intelligence': ['suppliers', 'pricing', 'commercial'],
   Finance: ['commission-ledger'],
@@ -20,6 +20,7 @@ export const moduleLabels: Record<Page, string> = {
   overview: 'Overview',
   customers: 'Customers',
   inquiries: 'Inquiry inbox',
+  intake: 'Customer request form',
   sales: 'Sales pipeline',
   archive: 'Archived inquiries',
   tasks: 'Tasks & follow-up',

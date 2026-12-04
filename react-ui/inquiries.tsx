@@ -3,14 +3,16 @@ import {
   isArchived,
   createLead,
   createTripFromInquiry,
+  describeChildren,
+  describeProductDetails,
   inquiryBriefLimits,
-  inquiryProducts,
   seedLeads,
   travelTypes,
   updateInquiry,
   type InquiryBrief,
   type Lead,
 } from '../src/sales.ts';
+import {BriefFields, readBriefExtras} from './features/inquiries/BriefFields.tsx';
 import {travelOf, type AppWorkspace, type WorkspaceChange} from './workspace.ts';
 const labels: Record<InquiryBrief['type'], string> = {
   cruise: 'Cruise',
@@ -45,6 +47,7 @@ export function InquiryForm({
   onFailure?: (message: string) => void;
 }) {
   const [busy, setBusy] = useState(false),
+    [formKey, setFormKey] = useState(0),
     t = travelOf(state),
     b = lead?.brief;
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -62,10 +65,9 @@ export function InquiryForm({
         start: g('start'),
         end: g('end'),
         adults: Number(g('adults')),
-        children: Number(g('children')),
+        ...readBriefExtras(f),
         departure: g('departure'),
         preferences: g('preferences'),
-        products: f.getAll('products').map(String),
         dateFlexibility: g('dateFlexibility'),
         nextAction: g('nextAction'),
       },
@@ -89,7 +91,10 @@ export function InquiryForm({
       }, onFailure);
       if (saved) {
         if (lead) onClose?.();
-        else form.reset();
+        else {
+          form.reset();
+          setFormKey((k) => k + 1);
+        }
         onSaved?.();
       }
     } finally {
@@ -176,17 +181,6 @@ export function InquiryForm({
           />
         </label>
         <label>
-          Children
-          <input
-            name="children"
-            type="number"
-            min={0}
-            max={99}
-            defaultValue={b?.children ?? 0}
-            required
-          />
-        </label>
-        <label>
           Departure city
           <input name="departure" defaultValue={b?.departure} maxLength={180} />
         </label>
@@ -203,22 +197,7 @@ export function InquiryForm({
           </label>
         )}
       </div>
-      <fieldset>
-        <legend>Requested products (optional)</legend>
-        <div className="product-checks">
-          {inquiryProducts.map((p) => (
-            <label key={p} className="check">
-              <input
-                type="checkbox"
-                name="products"
-                value={p}
-                defaultChecked={b?.products?.includes(p)}
-              />
-              {p}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <BriefFields key={formKey} brief={b} />
       <label>
         Inquiry preferences
         <textarea name="preferences" rows={3} defaultValue={b?.preferences} maxLength={2000} />
@@ -271,11 +250,14 @@ export function InquiryActions({lead, state, change, openTrip}: Props & {lead: L
       {b && (
         <>
           <small>
-            {labels[b.type]} · {b.start} to {b.end} · {b.adults} adult(s), {b.children} child(ren)
+            {labels[b.type]} · {b.start} to {b.end} · {b.adults} adult(s), {describeChildren(b)}
             {b.departure ? ' · From ' + b.departure : ''}
             {b.preferences ? ' · ' + b.preferences : ''}
           </small>
           {b.products?.length ? <small>Requested products: {b.products.join(', ')}</small> : null}
+          {describeProductDetails(b.productDetails).map((line) => (
+            <small key={line}>{line}</small>
+          ))}
           {b.dateFlexibility && <small>Date flexibility: {b.dateFlexibility}</small>}
           {b.nextAction && <small>Next action: {b.nextAction}</small>}
         </>

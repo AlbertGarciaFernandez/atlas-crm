@@ -48,3 +48,7 @@ Comparar `ux-baseline/1440x900-light-sales.png` con `ux-pipeline/1440x900-light-
 ## F3 · Arrastre y tabla
 
 `preview-screenshots/ux-pipeline/1440x900-light-dragging-refused-target.png` (tarjeta Costa Rica arrastrada: Qualified y Lost permitidas con borde discontinuo, Won atenuada) y `1440x900-light-table.png` (tabla filtrada). Inspeccionadas en Chromium; se corrigió el salto de línea del importe en tarjetas estrechas. Sin hardware táctil ni lector de pantalla.
+
+## F3 · TASS-01/02/03
+
+`preview-screenshots/ux-intake/1440x900-light-request-form.png` (formulario con dos edades y bloques Disney y crucero) y `1440x900-light-trip-files.png` (lista filtrada por Quoting y búsqueda). Inspeccionadas en Chromium; se cambiaron las etiquetas ambiguas From/To por Start date/End date. Sin móvil ni modo oscuro en este incremento.

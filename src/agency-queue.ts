@@ -1,10 +1,29 @@
 import type {Lead} from './sales.ts';
-import {isArchived} from './sales.ts';
+import {describeProductDetails, isArchived} from './sales.ts';
+import {profileOf} from './customers.ts';
 import type {Travel} from './travel.ts';
 import type {Task} from './followup.ts';
 import {paymentCalendar} from './reservations.ts';
 import type {Service} from './services.ts';
 export type QueueFilter = {query: string; stage: string; product: string; source: string};
+/** TASS-03 · What the inbox search looks at: customer and contact, destination, notes, next action and product requests. */
+function searchText(l: Lead, travel: Travel) {
+  const customer = travel.customers.find((c) => c.id === l.customerId);
+  const profile = customer ? profileOf(customer) : undefined;
+  return [
+    l.destination,
+    customer?.name,
+    profile?.email,
+    profile?.phone,
+    l.brief?.preferences,
+    l.brief?.departure,
+    l.brief?.nextAction,
+    ...describeProductDetails(l.brief?.productDetails),
+    l.source,
+  ]
+    .join(' ')
+    .toLowerCase();
+}
 export function inquiryQueue(leads: Lead[], travel: Travel, filter: QueueFilter) {
   const q = filter.query.trim().toLowerCase();
   return leads
@@ -14,15 +33,7 @@ export function inquiryQueue(leads: Lead[], travel: Travel, filter: QueueFilter)
         (filter.stage === 'all' || l.stage === filter.stage) &&
         (filter.product === 'all' || l.brief?.products?.includes(filter.product)) &&
         (filter.source === 'all' || (l.source ?? 'Unknown') === filter.source) &&
-        [
-          l.destination,
-          travel.customers.find((c) => c.id === l.customerId)?.name,
-          l.brief?.preferences,
-          l.source,
-        ]
-          .join(' ')
-          .toLowerCase()
-          .includes(q),
+        searchText(l, travel).includes(q),
     )
     .sort(
       (a, b) => (b.receivedAt ?? '').localeCompare(a.receivedAt ?? '') || a.id.localeCompare(b.id),

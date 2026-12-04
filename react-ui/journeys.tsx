@@ -1,3 +1,4 @@
+import {TripFileList} from './features/trips/TripFileList.tsx';
 import {createQuote} from '../src/application/quotes.ts';
 import {QuoteLeadPicker, leadChoiceFrom} from './quote-lead.tsx';
 import {TripCopilot} from './trip-copilot.tsx';
@@ -371,6 +372,8 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
           </form>
         </Section>
       )}
+      {/* The list belongs to the Trips route without a selected file ("Back to trip list"). */}
+      {!portal && !route.entityId && <TripFileList state={state} />}
       <div className="journey-picker">
         <label>
           Trip

@@ -2359,3 +2359,20 @@ tr[data-route-source]:focus {
 .pipeline-table select {
   min-width: 9rem;
 }
+
+/* TASS-01/02 customer request form */
+.intake-body {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.product-block {
+  margin-top: 8px;
+}
+.intake-matches {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--focus-ring);
+  border-radius: var(--radius);
+  padding: 12px;
+}

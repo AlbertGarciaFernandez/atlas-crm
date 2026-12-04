@@ -1,5 +1,6 @@
 import {AgencyAutomation, CommunicationCenter, Campaigns} from '../agency-automation.tsx';
 import {AgencyCalendar, InquiryQueue} from '../agency-queue.tsx';
+import {CustomerIntake} from '../intake.tsx';
 import {Alerts} from '../alerts.tsx';
 import {Archive} from '../archive.tsx';
 import {Bookings} from '../Bookings.tsx';
@@ -67,6 +68,10 @@ export function WorkspacePage({
       return <CommunicationCenter state={state} change={change} />;
     case 'campaigns':
       return <Campaigns state={state} change={change} />;
+    case 'intake':
+      return (
+        <CustomerIntake state={state} change={change} openInbox={() => navigate('inquiries')} />
+      );
     case 'inquiries':
       return <InquiryQueue state={state} change={change} openTrip={openTrip} />;
     case 'calendar':
