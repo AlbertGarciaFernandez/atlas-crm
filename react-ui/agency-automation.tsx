@@ -356,6 +356,24 @@ export function Campaigns({state, change, embedded = false}: Props & {embedded?:
         </div>
       )}
       <section className="panel">
+        <h2>Saved campaign drafts</h2>
+        {drafts.map((d) => {
+          const eligible = new Set(campaignAudience(t, d.language).map((c) => c.id));
+          return (
+            <div className="reservation-record" key={d.id}>
+              <h3>{d.title}</h3>
+              <p>{d.subject}</p>
+              <p>{d.body}</p>
+              <small>
+                {d.recipientIds.length} selected at drafting ·{' '}
+                {d.recipientIds.filter((id) => eligible.has(id)).length} still eligible · Not sent
+              </small>
+            </div>
+          );
+        })}
+        {!drafts.length && <p>No saved drafts.</p>}
+      </section>
+      <section className="panel">
         <h2>Prepare campaign</h2>
         <form onSubmit={save}>
           <label>
@@ -377,20 +395,22 @@ export function Campaigns({state, change, embedded = false}: Props & {embedded?:
             {audience.length} locally eligible recipients. Verify consent independently before any
             real sending.
           </p>
-          {audience.map((c) => (
-            <label className="check" key={c.id}>
-              <input
-                type="checkbox"
-                checked={selected.includes(c.id)}
-                onChange={(e) =>
-                  setSelected((s) =>
-                    e.target.checked ? [...s, c.id] : s.filter((id) => id !== c.id),
-                  )
-                }
-              />
-              {c.name} · {c.email}
-            </label>
-          ))}
+          <div className="recipient-list" role="group" aria-label="Recipients">
+            {audience.map((c) => (
+              <label className="check" key={c.id}>
+                <input
+                  type="checkbox"
+                  checked={selected.includes(c.id)}
+                  onChange={(e) =>
+                    setSelected((s) =>
+                      e.target.checked ? [...s, c.id] : s.filter((id) => id !== c.id),
+                    )
+                  }
+                />
+                {c.name} · {c.email}
+              </label>
+            ))}
+          </div>
           <label>
             Campaign title
             <input name="title" required maxLength={180} />
@@ -405,24 +425,6 @@ export function Campaigns({state, change, embedded = false}: Props & {embedded?:
           </label>
           <button disabled={busy || !selected.length}>Save campaign draft</button>
         </form>
-      </section>
-      <section className="panel">
-        <h2>Saved campaign drafts</h2>
-        {drafts.map((d) => {
-          const eligible = new Set(campaignAudience(t, d.language).map((c) => c.id));
-          return (
-            <div className="reservation-record" key={d.id}>
-              <h3>{d.title}</h3>
-              <p>{d.subject}</p>
-              <p>{d.body}</p>
-              <small>
-                {d.recipientIds.length} selected at drafting ·{' '}
-                {d.recipientIds.filter((id) => eligible.has(id)).length} still eligible · Not sent
-              </small>
-            </div>
-          );
-        })}
-        {!drafts.length && <p>No saved drafts.</p>}
       </section>
     </>
   );

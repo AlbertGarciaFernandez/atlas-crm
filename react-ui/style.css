@@ -2534,3 +2534,25 @@ dialog.drawer td + td {
   white-space: nowrap;
   font-size: clamp(1.15rem, 1.7vw, 1.75rem);
 }
+.workspace fieldset label.check.scenario-option,
+fieldset label.check.scenario-option {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+.scenario-option input[type='radio'] {
+  flex: 0 0 auto;
+  width: auto;
+  margin-top: 3px;
+}
+.recipient-list {
+  margin-bottom: 12px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.scenario-option span {
+  flex: 1;
+  min-width: 0;
+}

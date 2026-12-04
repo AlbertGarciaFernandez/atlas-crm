@@ -73,23 +73,6 @@ export function Copilot({state}: {state: AppWorkspace}) {
           this workspace.
         </div>
       </div>
-      <div className="metrics">
-        <div className="metric-card">
-          <span>Available tools</span>
-          <strong>4</strong>
-          <small>Built on your records</small>
-        </div>
-        <div className="metric-card">
-          <span>Changes made</span>
-          <strong>0</strong>
-          <small>Copilot only reads your records</small>
-        </div>
-        <div className="metric-card">
-          <span>Reminder rule runs</span>
-          <strong>{state.ruleHistory?.length ?? 0}</strong>
-          <small>From the Automation center</small>
-        </div>
-      </div>
       <SuggestedActions state={state} />
       <section className="panel">
         <h2>Ask Atlas</h2>

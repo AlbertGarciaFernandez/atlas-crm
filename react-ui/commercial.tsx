@@ -262,7 +262,7 @@ function getQuotes(get: (k: string) => string): Quote[] {
   }));
 }
 function Documents({state, change, notice}: Props) {
-  const [source, setSource] = useState(sample),
+  const [source, setSource] = useState(''),
     [result, setResult] = useState<ReturnType<typeof inspectDocument> | null>(null),
     [approved, setApproved] = useState(false),
     [confirmationApproved, setConfirmationApproved] = useState(false),
@@ -389,6 +389,7 @@ function Documents({state, change, notice}: Props) {
           Document text
           <textarea
             aria-label="Document text"
+            placeholder="Paste a supplier confirmation, or choose a file above."
             rows={7}
             maxLength={20000}
             value={source}

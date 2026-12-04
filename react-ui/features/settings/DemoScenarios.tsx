@@ -20,7 +20,8 @@ export function DemoScenarios({
   change: WorkspaceChange;
   notice: (message: string) => void;
 }) {
-  const [key, setKey] = useState<ScenarioKey>('original-samples'),
+  // Starts on the scenario that is loaded, so a reset never swaps the agency by accident.
+  const [key, setKey] = useState<ScenarioKey>(state?.scenario?.key ?? 'original-samples'),
     [referenceDate, setReferenceDate] = useState(localDate()),
     [target, setTarget] = useState<ReplaceTarget>();
   const current = state?.scenario;
@@ -45,7 +46,7 @@ export function DemoScenarios({
           <fieldset>
             <legend>Scenario</legend>
             {scenarioKeys.map((k) => (
-              <label key={k} className="check">
+              <label key={k} className="check scenario-option">
                 <input
                   type="radio"
                   name="scenario"
