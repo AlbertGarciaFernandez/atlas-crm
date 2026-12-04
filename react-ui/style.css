@@ -375,54 +375,6 @@ legend {
   margin: 5px 0;
 }
 
-.launchpad {
-  display: grid;
-  grid-template-columns: 1.55fr 1fr;
-  gap: 24px;
-  padding: 24px;
-  border: 1px solid #d5e5e9;
-  border-radius: 16px;
-  background: linear-gradient(125deg, #fff, #eaf5f4);
-  margin: 0 0 20px;
-  align-items: center;
-}
-.launchpad h2 {
-  font-size: clamp(22px, 3vw, 30px);
-  line-height: 1.15;
-  letter-spacing: -0.7px;
-  margin: 6px 0 12px;
-}
-.launchpad p {
-  color: var(--muted);
-}
-.launchpad .eyebrow {
-  font-size: 10px;
-  letter-spacing: 1.3px;
-  font-weight: 800;
-  color: #087b82;
-}
-.balance-panel {
-  display: grid;
-  gap: 7px;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 18px;
-}
-.balance-panel strong {
-  font-size: 26px;
-  letter-spacing: -0.5px;
-}
-.balance-panel span,
-.balance-panel small {
-  color: var(--muted);
-  font-size: 13px;
-}
-.balance-panel progress {
-  width: 100%;
-  height: 13px;
-  accent-color: var(--accent);
-}
 aside,
 nav {
   min-width: 0;
@@ -440,20 +392,14 @@ main {
 .quote-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
 }
-@media (max-width: 850px) {
-  .launchpad {
-    grid-template-columns: 1fr;
-  }
-}
+
 @media (max-width: 650px) {
   aside {
     position: static;
     max-height: none;
     overflow: visible;
   }
-  .launchpad {
-    padding: 16px;
-  }
+
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -705,28 +651,8 @@ header {
   min-width: 0;
   gap: 8px;
 }
-.metric-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.metric-top > span:first-child {
-  font-size: 13px;
-  font-weight: 600;
-}
-.metric-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 34px;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: #e8f4f3;
-  color: #08757b !important;
-}
-.metric-card strong,
-.balance-panel strong {
+
+.metric-card strong {
   font-variant-numeric: tabular-nums;
   font-weight: 750;
   font-size: clamp(22px, 2.4vw, 32px);
@@ -735,50 +661,7 @@ header {
 .metric-card small {
   font-size: 12px;
 }
-.launchpad {
-  position: relative;
-  background: linear-gradient(115deg, #112f49 0%, #174a5d 100%);
-  border: 0;
-  color: #fff;
-  padding: 27px;
-  box-shadow: 0 8px 24px #132f4420;
-  gap: 25px;
-}
-.launchpad h2 {
-  color: #fff;
-  font-size: clamp(23px, 3vw, 32px);
-  max-width: 24ch;
-}
-.launchpad p {
-  color: #d3e5e9;
-  font-size: 14px;
-}
-.launchpad .eyebrow {
-  color: #a7e9de;
-}
-.launchpad .actions button:first-child {
-  background: #b4eee4;
-  color: #123e44;
-}
-.launchpad .actions .secondary {
-  background: transparent;
-  color: #fff;
-  border-color: #7ba2aa;
-}
-.balance-panel {
-  background: #ffffff12;
-  border: 1px solid #ffffff36;
-  color: #fff;
-  box-shadow: none;
-  padding: 20px;
-}
-.balance-panel span,
-.balance-panel small {
-  color: #d1e5e8;
-}
-.balance-panel progress {
-  accent-color: #7ee0d1;
-}
+
 .panel {
   padding: 22px;
   margin: 18px 0;
@@ -1019,9 +902,6 @@ dialog::backdrop {
   .metric-card {
     padding: 15px;
   }
-  .launchpad {
-    grid-template-columns: 1fr;
-  }
 }
 @media (max-width: 650px) {
   .shell {
@@ -1103,34 +983,14 @@ dialog::backdrop {
   .metric-card {
     padding: 13px;
   }
-  .metric-top {
-    align-items: flex-start;
-  }
-  .metric-top > span:first-child {
-    font-size: 12px;
-  }
-  .metric-icon {
-    flex-basis: 26px;
-    width: 26px;
-    height: 26px;
-  }
-  .metric-icon svg {
-    width: 15px;
-    height: 15px;
-  }
+
   .metric-card strong {
     font-size: 22px;
   }
   .panel {
     padding: 15px;
   }
-  .launchpad {
-    padding: 20px;
-    gap: 13px;
-  }
-  .balance-panel {
-    padding: 16px;
-  }
+
   .heading {
     margin: 23px 0 17px;
   }
@@ -1821,17 +1681,12 @@ textarea:focus {
 [data-theme='dark'] .banner span:last-child {
   color: #b4cdd0;
 }
-[data-theme='dark'] .metric-icon,
 [data-theme='dark'] .activity-icon,
 [data-theme='dark'] .flow-number {
   background: #244a50;
   color: #9be5db !important;
 }
-[data-theme='dark'] .launchpad .actions .secondary {
-  background: transparent;
-  color: #fff;
-}
-[data-theme='dark'] .launchpad .eyebrow,
+
 [data-theme='dark'] .journey-hero .eyebrow {
   color: #b4eee4;
 }
@@ -1947,16 +1802,7 @@ textarea:focus {
   display: grid;
   gap: 8px;
 }
-.file-shortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin: 12px 0 18px;
-}
-.file-shortcuts button {
-  font-size: 12px;
-  padding: 7px 10px;
-}
+
 .panel h2 {
   scroll-margin-top: 16px;
 }
@@ -2097,34 +1943,7 @@ textarea:focus {
 .file-tabs button:focus-visible {
   outline-offset: -3px;
 }
-.demo-launchpad {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 18px 30px;
-  border-inline-start: 4px solid var(--accent);
-}
-.demo-launchpad h2 {
-  margin-bottom: 8px;
-}
-.demo-launchpad .eyebrow {
-  margin: 0 0 6px;
-  color: var(--muted);
-  font-size: 10px;
-}
-.demo-launchpad ol {
-  margin: 0;
-  padding-inline-start: 26px;
-  border-inline-start: 1px solid var(--line);
-}
-.demo-launchpad li + li {
-  margin-top: 8px;
-}
-.demo-launchpad li a {
-  color: var(--accent);
-  font-weight: 650;
-  text-underline-offset: 3px;
-}
+
 [data-route-source]:focus {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
@@ -2132,14 +1951,6 @@ textarea:focus {
 }
 tr[data-route-source]:focus {
   outline-offset: -2px;
-}
-@media (max-width: 650px) {
-  .demo-launchpad {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .demo-launchpad ol {
-    border-inline-start: 0;
-  }
 }
 
 .rate-scope-form {
@@ -2299,7 +2110,6 @@ tr[data-route-source]:focus {
   background: #24465e;
   padding: 6px;
 }
-.legacy-link,
 .rail-toggle {
   color: #b5ece5 !important;
 }
@@ -2319,7 +2129,6 @@ tr[data-route-source]:focus {
   .compact .workspace-nav button > span,
   .compact .nav-group > svg:last-child,
   .compact .nav-children,
-  .compact .legacy-link,
   .compact aside footer {
     display: none;
   }
@@ -2692,4 +2501,13 @@ dialog.drawer {
   .calendar-grid button.calendar-day {
     min-height: 44px;
   }
+}
+.chip-payment {
+  border-left-color: #b7791f;
+}
+.chip-task {
+  border-left-color: #6b5bd2;
+}
+.chip-service {
+  border-left-color: #c0526a;
 }

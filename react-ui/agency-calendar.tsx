@@ -106,7 +106,7 @@ export function AgencyCalendar({state, go}: {state: AppWorkspace; go: Navigate})
                         {label(d, {weekday: 'short', day: 'numeric'})}
                       </span>
                       {inDay.slice(0, view === 'week' ? 8 : 3).map((r) => (
-                        <span key={r.id} className="calendar-chip">
+                        <span key={r.id} className={'calendar-chip chip-' + r.kind}>
                           {r.title}
                         </span>
                       ))}
