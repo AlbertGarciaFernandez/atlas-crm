@@ -18,5 +18,10 @@ Inventario de partida para F1. Las decisiones propuestas no indican que el refac
 | `react-ui/features/inquiries/BriefFields.tsx` · `BriefFields`, `readBriefExtras` | Niños con edades y bloques por producto | Alta interna, edición y formulario del cliente. `intake`, `sales`, `inquiry`. |
 | `src/intake.ts` · `submitIntake`, `contactMatches`, `normalizePhone` | Solicitud del cliente con revisión de duplicados | Nunca fusiona; reintento idempotente. `tests/intake.test.mjs`, `intake`. |
 | `react-ui/features/trips/TripFileList.tsx` + `src/trip-status.ts` | Lista de expedientes con estado derivado | Estado calculado, no editable. `tests/trip-status.test.mjs`, `intake`. |
+| `react-ui/features/trips/TripFileHeader.tsx` + `src/trip-status.ts#tripHeader` | Encabezado del expediente: estado derivado, saldo y alerta más urgente con enlace al panel | Misma regla que la lista y alertas compartidas (`deriveAlerts`); nada se guarda. Test de concordancia con la lista |
+| `react-ui/features/trips/TripActivity.tsx` + `src/trip-activity.ts` | Actividad registrada del expediente, la más reciente primero, con enlace al panel | Solo marcas de tiempo guardadas; presupuestos y vencimientos no son eventos; un registro sin hora válida se omite |
+| `react-ui/file-tabs.tsx` · `FileTab.group` | Grupos visibles en una sola tablist | Nombres, orden de teclado y deep links intactos; cada pestaña se describe por su grupo |
+| `react-ui/features/settings/{DemoScenarios,ReplaceWorkspace}.tsx` + `src/{scenarios,scenario-stories}.ts` | Escenarios demo y reemplazo guiado | Solo comandos de dominio; vista previa sin escritura, copia ofrecida, una escritura versionada |
+| `src/synthetic-pdf.ts` | PDF digital sintético y determinista para los escenarios | Síncrono, ASCII, una página; validado con pdf-lib y PDF.js |
 
 **Regla de adopción:** usar el componente nativo o existente mientras cubra el patrón. Añadir una variante o dependencia solo con consumidor identificado y prueba del comportamiento compartido.
