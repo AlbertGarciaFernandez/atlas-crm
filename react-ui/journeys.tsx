@@ -1,5 +1,6 @@
 import {TripFileList} from './features/trips/TripFileList.tsx';
 import {TripFileHeader} from './features/trips/TripFileHeader.tsx';
+import {TripActivity} from './features/trips/TripActivity.tsx';
 import {createQuote} from '../src/application/quotes.ts';
 import {QuoteLeadPicker, leadChoiceFrom} from './quote-lead.tsx';
 import {TripCopilot} from './trip-copilot.tsx';
@@ -486,6 +487,30 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
                     <div className="journey-layout">
                       <div>{bookingSummary(view.outstanding)}</div>
                       <div>
+                        <Section title="Create in this file">
+                          <p className="small-note">
+                            Each opens the panel of this file where the record is created.
+                          </p>
+                          <div className="actions">
+                            {(
+                              [
+                                ['quotes', 'New quote'],
+                                ['reservations', 'Record a payment'],
+                                ['documents', 'Attach a document'],
+                                ['itinerary', 'Add an activity'],
+                              ] as const
+                            ).map(([panel, label]) => (
+                              <button
+                                key={panel}
+                                type="button"
+                                className="secondary"
+                                onClick={() => go({module: 'trips', entityId: trip.id, panel})}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        </Section>
                         <Section title="Travel file overview">
                           <p>Customer: {t.customers.find((c) => c.id === trip.customerId)?.name}</p>
                           <p>
@@ -725,12 +750,15 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
                   group: 'Activity',
                   label: 'Activity',
                   content: (
-                    <Tasks
-                      state={state}
-                      change={change}
-                      tripId={trip.id}
-                      sourceId={route.source?.kind === 'task' ? route.source.id : undefined}
-                    />
+                    <>
+                      <TripActivity state={state} tripId={trip.id} go={go} />
+                      <Tasks
+                        state={state}
+                        change={change}
+                        tripId={trip.id}
+                        sourceId={route.source?.kind === 'task' ? route.source.id : undefined}
+                      />
+                    </>
                   ),
                 },
                 {

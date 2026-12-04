@@ -118,3 +118,15 @@ test('another seed gives other ids but the same stories', () => {
     b.travel.trips.map((t) => t.destination),
   );
 });
+
+test('timelines are coherent: no service change or payment before its booking was accepted', () => {
+  for (const r of ['2026-12-04', '2027-02-26']) {
+    const s = full(r);
+    for (const b of s.travel.bookings) {
+      const accepted = s.acceptances.find((a) => a.bookingId === b.id).recordedAt;
+      for (const p of b.payments ?? []) assert.ok(p.recordedAt >= accepted, b.title);
+      for (const sv of s.services.filter((x) => x.bookingId === b.id))
+        for (const h of sv.history ?? []) assert.ok(h.at >= accepted && h.at < r + 'T23:59', sv.title);
+    }
+  }
+});

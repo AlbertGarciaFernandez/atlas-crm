@@ -6,6 +6,19 @@ import {readStoredWorkspace} from './workspace-db.mjs';
 
 const panel = (page) => page.getByRole('region', {name: 'Demo scenarios'});
 const flow = (page) => page.getByRole('region', {name: /Replace workspace with/});
+/** Load a scenario through Settings without keeping a copy (the guided flow itself is tested above). */
+async function loadScenario(page, name, referenceDate = '2026-12-04') {
+  await page.goto('/#/settings');
+  await panel(page).getByRole('radio', {name}).check();
+  await panel(page).getByLabel('Reference date').fill(referenceDate);
+  await panel(page).getByRole('button', {name: 'Preview replacement'}).click();
+  await flow(page).getByLabel('Replace without keeping a copy').check();
+  await flow(page)
+    .getByLabel(/I understand that the current workspace/)
+    .check();
+  await flow(page).getByRole('button', {name: 'Replace workspace'}).click();
+  await expect(page.getByRole('status', {name: 'Workspace notice'})).toContainText('replaced');
+}
 
 test('loading the empty scenario previews, offers a copy, replaces once and keeps later edits', async ({
   page,
@@ -232,18 +245,7 @@ test('MOD-03 the travel file header shows the derived status, balance and next a
 }) => {
   await page.clock.setFixedTime(new Date('2026-12-04T10:00:00'));
   await page.setViewportSize({width: 1440, height: 900});
-  await page.goto('/#/settings');
-  await panel(page)
-    .getByRole('radio', {name: /Cruise specialist/})
-    .check();
-  await panel(page).getByLabel('Reference date').fill('2026-12-04');
-  await panel(page).getByRole('button', {name: 'Preview replacement'}).click();
-  await flow(page).getByLabel('Replace without keeping a copy').check();
-  await flow(page)
-    .getByLabel(/I understand that the current workspace/)
-    .check();
-  await flow(page).getByRole('button', {name: 'Replace workspace'}).click();
-  await expect(page.getByRole('status', {name: 'Workspace notice'})).toContainText('replaced');
+  await loadScenario(page, /Cruise specialist/);
 
   await openModule(page, 'Trips & itineraries');
   await page
@@ -263,4 +265,29 @@ test('MOD-03 the travel file header shows the derived status, balance and next a
   await expect(
     page.getByRole('tab', {name: 'Reservations & payments', exact: true}),
   ).toHaveAttribute('aria-selected', 'true');
+});
+
+test('MOD-03 file activity lists recorded events with links; Overview opens the create panels', async ({
+  page,
+}) => {
+  await loadScenario(page, /Full agency/);
+  await openModule(page, 'Trips & itineraries');
+  await page
+    .getByRole('region', {name: 'Trip files'})
+    .getByRole('link', {name: 'Orlando Family Adventure'})
+    .click();
+  await page.getByRole('button', {name: 'Attach a document'}).click();
+  await expect(page).toHaveURL(/\/documents$/);
+  await expect(page.getByLabel('Document title', {exact: true})).toBeVisible();
+  await page.getByRole('tab', {name: 'Activity', exact: true}).click();
+  const log = page.getByRole('region', {name: 'File activity'});
+  // Inquiry, acceptance, payment, hotel reserved + confirmed, flight reserved, the email note.
+  await expect(log.getByRole('listitem')).toHaveCount(7);
+  await expect(log.getByRole('listitem').first()).toContainText('Service confirmed');
+  await expect(log.getByRole('listitem').last()).toContainText('Inquiry received');
+  await expect(log.getByRole('list')).not.toContainText(/quote created|due/i);
+  await log
+    .getByRole('button', {name: /Open Reservations & payments for: Payment recorded/})
+    .click();
+  await expect(page).toHaveURL(/\/reservations$/);
 });

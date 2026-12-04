@@ -1226,6 +1226,32 @@ dialog::backdrop {
   font: inherit;
   cursor: pointer;
 }
+.file-activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.file-activity li {
+  display: grid;
+  grid-template-columns: 150px 1fr auto;
+  gap: 4px 14px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.file-activity time {
+  color: var(--muted);
+  font-size: 13px;
+}
+.file-activity small {
+  display: block;
+  color: var(--muted);
+}
+@media (max-width: 640px) {
+  .file-activity li {
+    grid-template-columns: 1fr;
+  }
+}
 .file-tab-group {
   flex: 0 0 auto;
   align-self: center;

@@ -302,7 +302,7 @@ function service(
       status,
       bookingId: input.bookingId ?? null,
       reference: status === 'reserved' ? '' : (input.reference ?? 'CONF-' + key.toUpperCase()),
-      at: c.at(-20),
+      at: c.at(path.indexOf(status) - 3), // reserved R-3, confirmed R-2, issued R-1: after every acceptance
     });
     if (status === target) break;
   }
