@@ -2529,3 +2529,8 @@ dialog.drawer td + td {
 .ledger-table :is(th, td) {
   padding-inline: 8px;
 }
+/* Money stays in one piece in the figure cards. */
+.metric-card strong {
+  white-space: nowrap;
+  font-size: clamp(1.15rem, 1.7vw, 1.75rem);
+}

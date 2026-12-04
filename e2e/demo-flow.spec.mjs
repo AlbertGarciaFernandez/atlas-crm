@@ -36,3 +36,12 @@ test('supplier finder to quote, booking, customer payment and commission',async(
  await expect(ledger.getByRole('cell',{name:'Fully received',exact:true})).toBeVisible();
  expect(errors).toEqual([]);
 });
+test('a pipeline card opens its customer, whose row shows the commercial picture',async({page})=>{
+ await page.goto('/?first-run=default');await openModule(page,'Sales pipeline');
+ await page.getByRole('button',{name:'Open customer Sofía Tanaka'}).first().click();
+ await expect(page).toHaveURL(/#\/customers/);
+ await expect(page.getByText('tanaka@example.invalid').first()).toBeVisible();
+ await expect(page.getByRole('columnheader',{name:'Next departure'})).toHaveCount(0);
+ await openModule(page,'Overview');await openModule(page,'Customers');
+ await expect(page.getByRole('columnheader',{name:'Next departure'})).toBeVisible();
+});

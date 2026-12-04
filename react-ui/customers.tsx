@@ -1,9 +1,11 @@
+import {OPEN_CUSTOMER_KEY} from './open-customer.ts';
+import {localDate} from '../src/dates.ts';
 import {Companions} from './companions.tsx';
 import {FileTabs} from './file-tabs.tsx';
 import {isArchived} from '../src/sales.ts';
 import {InquiryForm, InquiryActions} from './inquiries.tsx';
 import {Tasks, Templates} from './followup.tsx';
-import {useRef, useState, type FormEvent, type ReactNode} from 'react';
+import {useRef, useEffect, useState, type FormEvent, type ReactNode} from 'react';
 import {
   saveCustomer,
   profileOf,
@@ -295,7 +297,7 @@ function CustomerPreview({
 }
 export function Customers({state, change, openTrip}: Props) {
   const t = travelOf(state),
-    [selected, setSelected] = useState(''),
+    [selected, setSelected] = useState(() => sessionStorage.getItem(OPEN_CUSTOMER_KEY) ?? ''),
     [query, setQuery] = useState(''),
     [tag, setTag] = useStoredState('customer-tag', 'all'),
     [status, setStatus] = useState('all'),
@@ -319,6 +321,7 @@ export function Customers({state, change, openTrip}: Props) {
       <div>Contact profiles, requests, journeys, proposals and communications in one place.</div>
     </div>
   );
+  useEffect(() => sessionStorage.removeItem(OPEN_CUSTOMER_KEY), []);
   if (!customer) {
     const visible = t.customers.filter((c) => {
       const p = profileOf(c);
@@ -334,6 +337,22 @@ export function Customers({state, change, openTrip}: Props) {
     if (sort === 'name') visible.sort((a, b) => a.name.localeCompare(b.name));
     if (sort === 'trips') visible.sort((a, b) => trips(b.id) - trips(a.id));
     const quick = t.customers.find((c) => c.id === preview);
+    const openInquiries = (id: string) =>
+      (state.leads ?? []).filter(
+        (l) => l.customerId === id && !['won', 'lost'].includes(l.stage) && !isArchived(l),
+      ).length;
+    const bookedValue = (id: string) => {
+      const mine = new Set(t.trips.filter((x) => x.customerId === id).map((x) => x.id));
+      const total = t.bookings.filter((b) => mine.has(b.tripId)).reduce((n, b) => n + b.total, 0);
+      return total
+        ? new Intl.NumberFormat('en-IE', {style: 'currency', currency: 'EUR'}).format(total / 100)
+        : '—';
+    };
+    const nextDeparture = (id: string) =>
+      t.trips
+        .filter((x) => x.customerId === id && x.start >= localDate())
+        .map((x) => x.start)
+        .sort()[0] ?? '—';
     return (
       <>
         {heading}
@@ -408,7 +427,17 @@ export function Customers({state, change, openTrip}: Props) {
             <table>
               <thead>
                 <tr>
-                  {['Customer', 'Email', 'Phone', 'Trips', 'Status', ''].map((h) => (
+                  {[
+                    'Customer',
+                    'Email',
+                    'Phone',
+                    'Trips',
+                    'Status',
+                    'Open inquiries',
+                    'Booked value',
+                    'Next departure',
+                    '',
+                  ].map((h) => (
                     <th key={h} scope="col">
                       {h}
                     </th>
@@ -435,6 +464,9 @@ export function Customers({state, change, openTrip}: Props) {
                       <td>{p.phone || '—'}</td>
                       <td>{t.trips.filter((x) => x.customerId === c.id).length}</td>
                       <td>{p.status}</td>
+                      <td>{openInquiries(c.id)}</td>
+                      <td className="nowrap">{bookedValue(c.id)}</td>
+                      <td className="nowrap">{nextDeparture(c.id)}</td>
                       <td>
                         <button
                           type="button"
@@ -449,7 +481,7 @@ export function Customers({state, change, openTrip}: Props) {
                 })}
                 {!visible.length && (
                   <tr>
-                    <td colSpan={6}>No matching customers.</td>
+                    <td colSpan={9}>No matching customers.</td>
                   </tr>
                 )}
               </tbody>

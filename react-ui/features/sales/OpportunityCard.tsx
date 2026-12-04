@@ -7,6 +7,8 @@ import {ArchiveAction} from '../../archive.tsx';
 import {InquiryActions} from '../../inquiries.tsx';
 import type {AppWorkspace, WorkspaceChange} from '../../workspace.ts';
 import {context, money} from './presentation.ts';
+import {profileOf} from '../../../src/customers.ts';
+import {openCustomer} from '../../open-customer.ts';
 import {StageSelect} from './StageSelect.tsx';
 
 type Props = {
@@ -41,6 +43,7 @@ export function OpportunityCard({
   const proposalSelect = useRef<HTMLSelectElement>(null);
   const customer = travel.customers.find((record) => record.id === lead.customerId);
   const linked = proposals.find((p) => p.id === lead.proposalId);
+  const trip = travel.trips.find((record) => record.id === lead.tripId);
   const canAttach = lead.stage === 'qualified' || lead.stage === 'proposal';
   const matchingProposals = canAttach
     ? proposals.filter(
@@ -86,9 +89,29 @@ export function OpportunityCard({
         )}
       </div>
       <p className="lead-card-meta">
-        <span>{customer?.name ?? 'Unknown'}</span>
+        {customer ? (
+          <button
+            type="button"
+            className="text-button"
+            aria-label={'Open customer ' + customer.name}
+            onClick={() => openCustomer(customer.id)}
+          >
+            {customer.name}
+          </button>
+        ) : (
+          <span>Unknown</span>
+        )}
         <strong>{money(lead.budgetCents)}</strong>
       </p>
+      <small className="lead-card-quote">
+        {[
+          trip ? 'Travels ' + trip.start : '',
+          lead.source ?? '',
+          customer ? profileOf(customer).phone : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </small>
       {linked && (
         <small className="lead-card-quote">
           Quote: {linked.title} · {linked.status}

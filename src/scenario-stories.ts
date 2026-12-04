@@ -1439,6 +1439,28 @@ function volume(c: Ctx) {
       -(i % 14) - 1,
     );
   });
+  // The agency's working agenda: appointments spread over the past fortnight and the next two months.
+  const appointments = [
+    '09:30 Call about dates and budget',
+    '10:00 Office visit: review the proposal',
+    '11:30 Video call: itinerary walkthrough',
+    '12:00 Collect passport details',
+    '16:00 Send the final documents',
+    '17:30 Follow-up call after the quote',
+    '13:00 Confirm the deposit with the customer',
+  ];
+  for (let i = 0; i < 48; i++) {
+    const who = (i * 5) % cust.length;
+    task(
+      c,
+      'agenda-' + i,
+      cust[who],
+      null,
+      `${appointments[i % appointments.length]} · ${people[who].join(' ')}`,
+      2 + ((i * 4) % 59),
+      i % 6 === 0 ? 'high' : 'normal',
+    );
+  }
   const audience = campaignAudience(c.ws.travel, 'es').map((x) => x.id);
   [
     ['Summer cruises', 'Early booking on summer cruises'],
