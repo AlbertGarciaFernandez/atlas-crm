@@ -37,15 +37,15 @@ test('reopens one converted trip from the customer after the inbox brief changes
  const tripHash=new URL(page.url()).hash;
 
  await openModule(page,'Inquiry inbox');
- const row=page.locator('.reservation-record').filter({has:page.getByRole('heading',{name:'Example fixed trip',exact:true})});
+ await page.getByRole('row').filter({hasText:'Example fixed trip'}).getByRole('button',{name:'Open',exact:true}).click();const row=page.getByRole('dialog');
  await row.getByRole('button',{name:'Edit brief',exact:true}).click();
  await row.getByLabel('Inquiry destination',{exact:true}).fill('Example revised request');
  await row.getByLabel('Preferred end',{exact:true}).fill('2027-07-12');
  await row.getByLabel('Budget EUR',{exact:true}).fill('4200');
  await row.getByRole('textbox',{name:'Inquiry preferences',exact:true}).fill('Revised cabin');
  await row.getByRole('button',{name:'Save brief',exact:true}).click();
- await expect(page.getByRole('heading',{name:'Example revised request',exact:true})).toBeVisible();
- const revisedRow=page.locator('.reservation-record').filter({has:page.getByRole('heading',{name:'Example revised request',exact:true})});
+ await expect(page.getByRole('cell',{name:'Example revised request',exact:true})).toBeVisible();
+ const revisedRow=page.getByRole('dialog');
  await expect(revisedRow.getByRole('button',{name:'Create trip from inquiry',exact:true})).toHaveCount(0);
  await revisedRow.getByRole('button',{name:'Open inquiry trip',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Example fixed trip',exact:true})).toBeVisible();

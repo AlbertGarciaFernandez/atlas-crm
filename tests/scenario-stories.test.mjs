@@ -24,6 +24,8 @@ const records = (s) => [
   ...s.tasks,
   ...s.communications,
   ...s.guideEntries,
+  ...s.companions,
+  ...s.campaignDrafts,
 ];
 
 test('stable ids are UUIDs, depend on the name and are unique across every record', () => {
@@ -42,7 +44,12 @@ test('full covers every pipeline stage and the agreed stories', () => {
   for (const stage of ['new', 'qualified', 'proposal', 'won', 'lost'])
     assert.ok(active.some((l) => l.stage === stage), stage);
   assert.equal(s.leads.filter(isArchived).length, 1);
-  assert.equal(s.travel.customers.length, storyKeys.length);
+  // Volume (DEMO-02): counts of the stored records.
+  assert.equal(s.travel.customers.length, 35);
+  assert.equal(s.leads.length, 45);
+  assert.equal(s.travel.bookings.length, 12);
+  assert.equal(s.campaignDrafts.length, 4);
+  assert.equal(s.companions.length, 65);
   assert.ok(s.proposals.some((p) => p.offerGroupId), 'offers with alternatives');
   assert.ok(s.acceptances.length >= 6, 'bookings come from recorded acceptances');
   assert.ok(s.clientPackets.length === 1 && s.guideEntries.length === 3);
@@ -58,6 +65,7 @@ test('full covers every pipeline stage and the agreed stories', () => {
 test('presets load only their stories, and every story is in Full', () => {
   for (const [key, keys] of Object.entries(scenarioStories)) {
     const {snapshot, counts} = generateScenario(key, {referenceDate: '2026-12-04'});
+    if (key === 'full') continue;
     assert.equal(counts.customers, keys.length, key);
     // One inquiry per story, plus the earlier settled trip of the commission customer.
     assert.equal(snapshot.leads.length, keys.length + (keys.includes('commission') ? 1 : 0), key);

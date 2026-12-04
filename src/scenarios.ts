@@ -43,7 +43,7 @@ export const scenarioInfo: Record<ScenarioKey, {title: string; description: stri
   full: {
     title: 'Full agency',
     description:
-      'Twelve customers covering every stage: new, qualified, quoted, won, lost and archived inquiries, bookings, payments, an overdue balance, commission and a published client pack. Dates are counted from the day you pick.',
+      'Thirty-five customers covering every stage: new, qualified, quoted, won, lost and archived inquiries, bookings, payments, an overdue balance, commission, campaign drafts and a published client pack. Dates are counted from the day you pick.',
   },
   'disney-universal': {
     title: 'Disney & Universal',

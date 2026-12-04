@@ -65,9 +65,11 @@ test('TASS-01/02 a new contact becomes a customer form inquiry with ages and pro
   // The inbox shows the blocks and ages, and finds the request by phone.
   await page.getByRole('button', {name: 'Open inquiry inbox'}).click();
   await page.getByLabel('Search inquiries').fill('+34600000999');
-  const row = page
-    .locator('.reservation-record')
-    .filter({has: page.getByRole('heading', {name: 'Orlando parks and cruise'})});
+  await page
+    .getByRole('row', {name: /Orlando parks and cruise/})
+    .getByRole('button', {name: 'Open', exact: true})
+    .click();
+  const row = page.getByRole('dialog');
   await expect(row).toContainText('2 child(ren) aged 4, 9');
   await expect(row).toContainText('disney: Magic Kingdom · 4 disney park days');
   await expect(row).toContainText('Customer form');
@@ -147,9 +149,11 @@ test('TASS-01 the agency form records child ages and blocks and keeps them when 
   await expect(form.getByLabel('Inquiry destination')).toHaveValue('');
   await page.reload();
   await openModule(page, 'Inquiry inbox');
-  const row = page
-    .locator('.reservation-record')
-    .filter({has: page.getByRole('heading', {name: 'Universal week'})});
+  await page
+    .getByRole('row', {name: /Universal week/})
+    .getByRole('button', {name: 'Open', exact: true})
+    .click();
+  const row = page.getByRole('dialog');
   await expect(row).toContainText('1 child(ren), ages unknown');
   await row.getByRole('button', {name: 'Edit brief'}).click();
   await expect(row.getByLabel('Universal park days')).toHaveValue('3');

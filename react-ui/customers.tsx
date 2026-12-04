@@ -16,6 +16,8 @@ import {addTrip, type Customer} from '../src/travel.ts';
 import {seedLeads} from '../src/sales.ts';
 import {travelOf, type AppWorkspace, type WorkspaceChange} from './workspace.ts';
 import {FormDialog} from './ui/form-dialog.tsx';
+import {Drawer} from './ui/drawer.tsx';
+import {useStoredState} from './ui/stored-state.ts';
 type Props = {state: AppWorkspace; change: WorkspaceChange; openTrip: (id: string) => void};
 const money = (n: number) =>
   new Intl.NumberFormat('en-IE', {style: 'currency', currency: 'EUR'}).format(n / 100);
@@ -189,12 +191,116 @@ function CustomerForm({
     </form>
   );
 }
+function CustomerPreview({
+  state,
+  customer,
+  onClose,
+  openTrip,
+  openProfile,
+}: {
+  state: AppWorkspace;
+  customer: Customer;
+  onClose: () => void;
+  openTrip: (id: string) => void;
+  openProfile: () => void;
+}) {
+  const t = travelOf(state),
+    p = profileOf(customer),
+    v = customerOverview(
+      t,
+      customer.id,
+      state.proposals ?? [],
+      state.leads ?? seedLeads(t),
+      state.communications ?? [],
+    ),
+    tasks = (state.tasks ?? []).filter((x) => x.customerId === customer.id && !x.done),
+    companions = (state.companions ?? []).filter((x) => x.customerId === customer.id);
+  const list = (title: string, items: ReactNode[]) => (
+    <section>
+      <h3>
+        {title} ({items.length})
+      </h3>
+      <ul>{items}</ul>
+    </section>
+  );
+  return (
+    <Drawer title={customer.name} onClose={onClose}>
+      <p>
+        {p.email || 'No email'} · {p.phone || 'No phone'}
+      </p>
+      <button type="button" onClick={openProfile}>
+        Open full profile
+      </button>
+      {list(
+        'Trips',
+        v.trips.map((x) => (
+          <li key={x.id}>
+            <button type="button" className="link-button" onClick={() => openTrip(x.id)}>
+              {x.destination}
+            </button>{' '}
+            {x.start} to {x.end}
+          </li>
+        )),
+      )}
+      {list(
+        'Inquiries',
+        v.leads.map((x) => (
+          <li key={x.id}>
+            {x.destination} · {isArchived(x) ? 'archived' : x.stage}
+          </li>
+        )),
+      )}
+      {list(
+        'Proposals',
+        v.proposals.map((x) => (
+          <li key={x.id}>
+            {x.title} · {money(x.amountCents)} · {x.status}
+          </li>
+        )),
+      )}
+      {list(
+        'Payments',
+        v.bookings.map((x) => (
+          <li key={x.id}>
+            {x.title} · {money(x.paid)} of {money(x.total)}
+          </li>
+        )),
+      )}
+      {list(
+        'Open tasks',
+        tasks.map((x) => (
+          <li key={x.id}>
+            {x.title} · {x.due}
+          </li>
+        )),
+      )}
+      {list(
+        'Companions',
+        companions.map((x) => (
+          <li key={x.id}>
+            {x.firstName} {x.lastName} · {x.type}
+          </li>
+        )),
+      )}
+      {list(
+        'History',
+        v.communications.slice(0, 5).map((x) => (
+          <li key={x.id}>
+            {x.at.slice(0, 10)} · {x.summary}
+          </li>
+        )),
+      )}
+    </Drawer>
+  );
+}
 export function Customers({state, change, openTrip}: Props) {
   const t = travelOf(state),
     [selected, setSelected] = useState(''),
     [query, setQuery] = useState(''),
-    [tag, setTag] = useState('all'),
+    [tag, setTag] = useStoredState('customer-tag', 'all'),
     [status, setStatus] = useState('all'),
+    [sort, setSort] = useStoredState('customer-sort', 'added'),
+    [preview, setPreview] = useState(''),
     [editing, setEditing] = useState(false),
     [busy, setBusy] = useState(false);
   const customer = t.customers.find((c) => c.id === selected);
@@ -224,6 +330,10 @@ export function Customers({state, change, openTrip}: Props) {
         (status === 'all' || p.status === status)
       );
     });
+    const trips = (id: string) => t.trips.filter((x) => x.customerId === id).length;
+    if (sort === 'name') visible.sort((a, b) => a.name.localeCompare(b.name));
+    if (sort === 'trips') visible.sort((a, b) => trips(b.id) - trips(a.id));
+    const quick = t.customers.find((c) => c.id === preview);
     return (
       <>
         {heading}
@@ -285,12 +395,20 @@ export function Customers({state, change, openTrip}: Props) {
                 <option value="archived">Archived</option>
               </select>
             </label>
+            <label>
+              Sort customers
+              <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="added">As added</option>
+                <option value="name">Name A–Z</option>
+                <option value="trips">Most trips</option>
+              </select>
+            </label>
           </div>
           <div className="table-scroll">
             <table>
               <thead>
                 <tr>
-                  {['Customer', 'Email', 'Phone', 'Trips', 'Status'].map((h) => (
+                  {['Customer', 'Email', 'Phone', 'Trips', 'Status', ''].map((h) => (
                     <th key={h} scope="col">
                       {h}
                     </th>
@@ -317,18 +435,40 @@ export function Customers({state, change, openTrip}: Props) {
                       <td>{p.phone || '—'}</td>
                       <td>{t.trips.filter((x) => x.customerId === c.id).length}</td>
                       <td>{p.status}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => setPreview(c.id)}
+                        >
+                          Preview
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
                 {!visible.length && (
                   <tr>
-                    <td colSpan={5}>No matching customers.</td>
+                    <td colSpan={6}>No matching customers.</td>
                   </tr>
                 )}
               </tbody>
             </table>
           </div>
         </section>
+        {quick && (
+          <CustomerPreview
+            state={state}
+            customer={quick}
+            onClose={() => setPreview('')}
+            openTrip={openTrip}
+            openProfile={() => {
+              setSelected(quick.id);
+              setPreview('');
+              setEditing(false);
+            }}
+          />
+        )}
       </>
     );
   }

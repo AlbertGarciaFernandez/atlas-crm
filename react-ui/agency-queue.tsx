@@ -1,26 +1,35 @@
 import {useState} from 'react';
-import {localDate} from '../src/dates.ts';
-import {inquiryQueue, agencyCalendar} from '../src/agency-queue.ts';
-import {seedLeads, stages} from '../src/sales.ts';
+import {inquiryQueue} from '../src/agency-queue.ts';
+import {isArchived, seedLeads, stages} from '../src/sales.ts';
 import {InquiryForm, InquiryActions} from './inquiries.tsx';
 import {ArchiveAction} from './archive.tsx';
 import {travelOf, type AppWorkspace} from './workspace.ts';
-import {eventRoute, type Navigate} from './app/route.ts';
+import {Drawer} from './ui/drawer.tsx';
+import {Table} from './ui/table.tsx';
+import {useStoredState} from './ui/stored-state.ts';
 type Props = {
   state: AppWorkspace;
   change: (fn: (s: AppWorkspace) => AppWorkspace) => Promise<boolean>;
   openTrip: (id: string) => void;
 };
-const today = () => localDate();
 export function InquiryQueue({state, change, openTrip}: Props) {
   const t = travelOf(state),
     leads = state.leads ?? seedLeads(t),
     [query, setQuery] = useState(''),
-    [stage, setStage] = useState('all'),
-    [product, setProduct] = useState('all'),
-    [source, setSource] = useState('all'),
+    [stage, setStage] = useStoredState('inquiry-stage', 'all'),
+    [product, setProduct] = useStoredState('inquiry-product', 'all'),
+    [source, setSource] = useStoredState('inquiry-source', 'all'),
+    [sort, setSort] = useStoredState('inquiry-sort', 'received'),
+    [selected, setSelected] = useState(''),
     [adding, setAdding] = useState(false);
-  const rows = inquiryQueue(leads, t, {query, stage, product, source});
+  const found = inquiryQueue(leads, t, {query, stage, product, source}),
+    rows =
+      sort === 'budget'
+        ? [...found].sort((a, b) => b.budgetCents - a.budgetCents)
+        : sort === 'destination'
+          ? [...found].sort((a, b) => a.destination.localeCompare(b.destination))
+          : found,
+    open = leads.find((l) => l.id === selected && !isArchived(l));
   return (
     <>
       <div className="heading">
@@ -94,99 +103,54 @@ export function InquiryQueue({state, change, openTrip}: Props) {
               ))}
             </select>
           </label>
+          <label>
+            Sort inquiries
+            <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="received">Newest first</option>
+              <option value="budget">Highest budget</option>
+              <option value="destination">Destination A–Z</option>
+            </select>
+          </label>
         </div>
         <p>{rows.length} matching inquiries</p>
-        {rows.map((l) => (
-          <div className="reservation-record" key={l.id}>
-            <h3>{l.destination}</h3>
-            <p>
-              {t.customers.find((c) => c.id === l.customerId)?.name} · {l.stage} · EUR{' '}
-              {(l.budgetCents / 100).toFixed(2)}
-            </p>
-            <p>
-              {l.source ?? 'Source unknown'} · {l.receivedAt?.slice(0, 10) ?? 'Date not recorded'} ·{' '}
-              {l.brief?.products?.join(', ') || 'Products not specified'}
-            </p>
-            <InquiryActions lead={l} state={state} change={change} openTrip={openTrip} />
-            <ArchiveAction lead={l} change={change} />
-          </div>
-        ))}
+        {rows.length > 0 && (
+          <Table
+            heads={[
+              'Destination',
+              'Customer',
+              'Stage',
+              'Budget',
+              'Source',
+              'Received',
+              'Products',
+              '',
+            ]}
+            rows={rows.map((l) => [
+              <strong key="d">{l.destination}</strong>,
+              t.customers.find((c) => c.id === l.customerId)?.name,
+              l.stage,
+              'EUR ' + (l.budgetCents / 100).toFixed(2),
+              l.source ?? 'Source unknown',
+              l.receivedAt?.slice(0, 10) ?? 'Date not recorded',
+              l.brief?.products?.join(', ') || 'Products not specified',
+              <button key="o" type="button" className="secondary" onClick={() => setSelected(l.id)}>
+                Open
+              </button>,
+            ])}
+          />
+        )}
         {!rows.length && <p>No matching inquiries.</p>}
       </section>
-    </>
-  );
-}
-export function AgencyCalendar({state, go}: {state: AppWorkspace; go: Navigate}) {
-  const [date, setDate] = useState(today()),
-    [range, setRange] = useState('week'),
-    [kind, setKind] = useState('all');
-  const ref = date || today(),
-    d = new Date(ref + 'T00:00:00Z'),
-    start = range === 'month' ? ref.slice(0, 7) + '-01' : ref,
-    end =
-      range === 'month'
-        ? new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10)
-        : new Date(d.getTime() + (range === 'week' ? 6 : 0) * 86400000).toISOString().slice(0, 10);
-  const rows = agencyCalendar(
-    travelOf(state),
-    state.services ?? [],
-    state.tasks ?? [],
-    today(),
-  ).filter((r) => r.date >= start && r.date <= end && (kind === 'all' || r.kind === kind));
-  return (
-    <>
-      <div className="heading">
-        <h1 tabIndex={-1}>Agency calendar</h1>
-        <p>One derived view of travel dates, payment deadlines, services and tasks.</p>
-      </div>
-      <section className="panel">
-        <div className="fields">
-          <label>
-            Calendar date
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
-          <label>
-            Calendar range
-            <select
-              aria-label="Calendar range"
-              value={range}
-              onChange={(e) => setRange(e.target.value)}
-            >
-              <option value="day">Day</option>
-              <option value="week">Next 7 days</option>
-              <option value="month">Month</option>
-            </select>
-          </label>
-          <label>
-            Event type
-            <select aria-label="Event type" value={kind} onChange={(e) => setKind(e.target.value)}>
-              <option value="all">All</option>
-              {['departure', 'return', 'payment', 'service', 'task'].map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <h2>
-          {start} to {end}
-        </h2>
-        {rows.map((r) => (
-          <div className="customer-trip" key={r.id}>
-            <div>
-              <strong>
-                {r.date} · {r.title}
-              </strong>
-              <small>
-                {r.kind} · {r.status}
-              </small>
-            </div>
-            <button className="secondary" onClick={() => go(eventRoute(r))}>
-              {r.tripId ? 'Open travel file' : 'Open task'}
-            </button>
-          </div>
-        ))}
-        {!rows.length && <p>No events in this range.</p>}
-      </section>
+      {open && (
+        <Drawer title={open.destination} onClose={() => setSelected('')}>
+          <p>
+            {t.customers.find((c) => c.id === open.customerId)?.name} · {open.stage} · EUR{' '}
+            {(open.budgetCents / 100).toFixed(2)} · {open.source ?? 'Source unknown'}
+          </p>
+          <InquiryActions lead={open} state={state} change={change} openTrip={openTrip} />
+          <ArchiveAction lead={open} change={change} />
+        </Drawer>
+      )}
     </>
   );
 }

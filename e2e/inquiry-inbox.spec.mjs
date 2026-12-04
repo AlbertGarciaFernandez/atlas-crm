@@ -8,7 +8,7 @@ test('inbox captures combined products and filters requests',async({page})=>{
  await page.getByLabel('Preferred start').fill('2027-07-01');await page.getByLabel('Preferred end').fill('2027-07-14');
  await page.getByRole('checkbox',{name:'disney',exact:true}).check();await page.getByRole('checkbox',{name:'cruise',exact:true}).check();
  await page.getByRole('button',{name:'Add inquiry'}).click();await page.getByLabel('Requested product',{exact:true}).selectOption('disney');
- await expect(page.getByRole('heading',{name:'Example combined holiday',exact:true})).toBeVisible();
+ await expect(page.getByRole('cell',{name:'Example combined holiday',exact:true})).toBeVisible();
 });
 
 test('inbox edits products, date flexibility and next action and keeps them after reloading',async({page})=>{
@@ -23,7 +23,7 @@ test('inbox edits products, date flexibility and next action and keeps them afte
  await page.getByRole('checkbox',{name:'disney',exact:true}).check();
  await page.getByRole('button',{name:'Add inquiry',exact:true}).click();
  await page.getByRole('button',{name:'Close intake',exact:true}).click();
- const row=page.locator('.reservation-record').filter({has:page.getByRole('heading',{name:'Example flexible request',exact:true})});
+ await page.getByRole('row').filter({hasText:'Example flexible request'}).getByRole('button',{name:'Open',exact:true}).click();const row=page.getByRole('dialog');
  await row.getByRole('button',{name:'Edit brief',exact:true}).click();
  await expect(row.getByRole('checkbox',{name:'disney',exact:true})).toBeChecked();
  await row.getByRole('checkbox',{name:'disney',exact:true}).uncheck();
@@ -39,8 +39,9 @@ test('inbox edits products, date flexibility and next action and keeps them afte
  await expect(row.getByText('Next action: Call to confirm dates',{exact:true})).toBeVisible();
  await page.reload();
  await page.getByLabel('Requested product',{exact:true}).selectOption('disney');
- await expect(row).toHaveCount(0);
+ const listed=page.getByRole('row').filter({hasText:'Example flexible request'});await expect(listed).toHaveCount(0);
  await page.getByLabel('Requested product',{exact:true}).selectOption('hotel');
+ await listed.getByRole('button',{name:'Open',exact:true}).click();
  await expect(row.getByText('Date flexibility: Up to 3 days earlier',{exact:true})).toBeVisible();
  await expect(row.getByText('Next action: Call to confirm dates',{exact:true})).toBeVisible();
 });

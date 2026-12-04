@@ -1,5 +1,6 @@
 import {useState, type FormEvent} from 'react';
 import {addCompanion, removeCompanion, copyCompanion, type Companion} from '../src/companions.ts';
+import {Table} from './ui/table.tsx';
 import {travelOf, type AppWorkspace} from './workspace.ts';
 type Props = {
   state: AppWorkspace;
@@ -58,28 +59,30 @@ export function Companions({state, change, customerId}: Props & {customerId: str
         </label>
         <button disabled={busy}>Save companion</button>
       </form>
-      {rows.map((c) => (
-        <div className="customer-trip" key={c.id}>
-          <div>
-            <strong>
+      {rows.length > 0 && (
+        <Table
+          heads={['Companion', 'Age category', '']}
+          rows={rows.map((c) => [
+            <strong key="n">
               {c.firstName} {c.lastName}
-            </strong>
-            <small>{c.type}</small>
-          </div>
-          <button
-            className="secondary"
-            onClick={() => {
-              if (confirm('Remove saved companion? Existing trips stay unchanged.'))
-                void change((s) => ({
-                  ...s,
-                  companions: removeCompanion(s.companions ?? [], customerId, c.id),
-                }));
-            }}
-          >
-            Remove saved companion
-          </button>
-        </div>
-      ))}
+            </strong>,
+            c.type,
+            <button
+              key="r"
+              className="secondary"
+              onClick={() => {
+                if (confirm('Remove saved companion? Existing trips stay unchanged.'))
+                  void change((s) => ({
+                    ...s,
+                    companions: removeCompanion(s.companions ?? [], customerId, c.id),
+                  }));
+              }}
+            >
+              Remove saved companion
+            </button>,
+          ])}
+        />
+      )}
       {!rows.length && <p>No saved companions.</p>}
     </section>
   );

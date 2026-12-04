@@ -2,6 +2,7 @@ import {useRef, useState, type HTMLAttributes} from 'react';
 import type {Lead, Stage} from '../../../src/sales.ts';
 import {nextStages} from '../../../src/sales.ts';
 import type {StageRemedy} from '../../../src/application/pipeline.ts';
+import {Drawer} from '../../ui/drawer.tsx';
 import {ArchiveAction} from '../../archive.tsx';
 import {InquiryActions} from '../../inquiries.tsx';
 import type {AppWorkspace, WorkspaceChange} from '../../workspace.ts';
@@ -36,6 +37,7 @@ export function OpportunityCard({
 }: Props) {
   const {travel, proposals} = context(state);
   const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState(false);
   const proposalSelect = useRef<HTMLSelectElement>(null);
   const customer = travel.customers.find((record) => record.id === lead.customerId);
   const linked = proposals.find((p) => p.id === lead.proposalId);
@@ -57,7 +59,16 @@ export function OpportunityCard({
   }
 
   return (
-    <article className={dragging ? 'lead-card dragging' : 'lead-card'}>
+    <article
+      className={dragging ? 'lead-card dragging' : 'lead-card'}
+      onClick={(e) => {
+        // A click on the card itself (not on one of its controls) opens the side panel.
+        if (
+          !(e.target as HTMLElement).closest('button,a,select,input,label,summary,details,dialog')
+        )
+          setPanel(true);
+      }}
+    >
       <div className="lead-card-head">
         <h3>{lead.destination}</h3>
         {nextStages(lead.stage).length > 0 && dragHandle && (
@@ -82,6 +93,25 @@ export function OpportunityCard({
         <small className="lead-card-quote">
           Quote: {linked.title} · {linked.status}
         </small>
+      )}
+      <button type="button" className="secondary" onClick={() => setPanel(true)}>
+        Preview
+      </button>
+      {panel && (
+        <Drawer title={lead.destination} onClose={() => setPanel(false)}>
+          <p>
+            {customer?.name ?? 'Unknown'} · {money(lead.budgetCents)}
+            {linked && ` · Quote: ${linked.title} · ${linked.status}`}
+          </p>
+          <StageSelect lead={lead} busy={busy} onMove={onMove} />
+          {refusal && (
+            <p className="stage-refusal" role="alert">
+              {refusal.reason}
+            </p>
+          )}
+          <InquiryActions lead={lead} state={state} change={change} openTrip={openTrip} />
+          <ArchiveAction lead={lead} change={change} />
+        </Drawer>
       )}
       <StageSelect lead={lead} busy={busy} onMove={onMove} />
       {refusal && (

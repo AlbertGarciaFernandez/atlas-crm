@@ -1,6 +1,7 @@
 import {CommunicationCenter, Campaigns} from '../agency-automation.tsx';
 import {AutomationCenter} from '../automation-center.tsx';
-import {AgencyCalendar, InquiryQueue} from '../agency-queue.tsx';
+import {InquiryQueue} from '../agency-queue.tsx';
+import {AgencyCalendar} from '../agency-calendar.tsx';
 import {CustomerIntake} from '../intake.tsx';
 import {Alerts} from '../alerts.tsx';
 import {Archive} from '../archive.tsx';

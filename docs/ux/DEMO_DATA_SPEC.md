@@ -1,5 +1,7 @@
 # Demo data and scenarios (F4)
 
+Volumen de «Full agency» (registros guardados): 35 clientes, 65 acompañantes, 45 solicitudes (1 archivada), 18 expedientes, 12 reservas, 18 servicios, 27 tareas, 25 comunicaciones, 4 campañas en borrador y 2 reglas. No se siembran ejecuciones de automatización; 5 registros de comisión y 1 adjunto.
+
 ## Generator contract (DEMO-01)
 
 `src/scenarios.ts` · `generateScenario(key, {referenceDate, seed, now})` returns `{snapshot, counts, diagnostics}`. It is pure: the same key, generator version, reference date and seed give the same records and relations. `now` only fills `scenario.generatedAt`. The module never writes.

@@ -4,6 +4,8 @@
 // amounts are fictional. Suppliers used for bookings are fictional examples, never the public catalog.
 import {acceptAndBook, type Acceptance} from './application/booking.ts';
 import {saveCustomer} from './customers.ts';
+import {createCampaignDraft, campaignAudience, type CampaignDraft} from './agency-automation.ts';
+import {addCompanion, type Companion} from './companions.ts';
 import {addDays} from './dates.ts';
 import {exampleQuote, type Supplier, type Workspace} from './demo-model.ts';
 import type {Rule} from './commercial.ts';
@@ -99,6 +101,8 @@ export type StoryWorkspace = Workspace & {
     netCents: string | null;
   }[];
   rules: Rule[];
+  companions: Companion[];
+  campaignDrafts: CampaignDraft[];
 };
 
 /** A stable UUID (version 4 layout) from a name: two FNV-1a lanes stretched to 128 bits. */
@@ -1243,6 +1247,157 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
   },
 };
 
+/** The rest of a working agency's book, so Full has realistic volume. Same commands as the stories. */
+const people = (
+  'Alba Serrano,Bruno Gil,Celia Ramos,David Molina,Eva Suárez,Fabio Ortiz,Gema Rubio,Hugo Marín,' +
+  'Inés Cano,Javier Prieto,Karla Méndez,Leo Cabrera,Mónica Vega,Nico Fuentes,Olga Campos,' +
+  'Pablo Nieto,Rosa Delgado,Sergio Peña,Tania Bravo,Unai Soto,Vera Lorenzo,Xavi Pardo,Yolanda Rey'
+)
+  .split(',')
+  .map((n) => n.split(' ') as [string, string]);
+const destinations = [
+  'Rome long weekend',
+  'Tenerife family week',
+  'Norway fjords cruise',
+  'Marrakech riads',
+  'Vienna and Salzburg',
+  'Maldives honeymoon',
+  'Costa Rica nature route',
+  'Scottish Highlands drive',
+  'Canary Islands cruise',
+  'Dubai stopover',
+  'Kenya safari',
+  'Amsterdam and Bruges',
+];
+function volume(c: Ctx) {
+  const key = (i: number) => 'client-' + String(i + 1).padStart(2, '0');
+  const cust = people.map(([first, last], i) =>
+    customer(c, key(i), first, last, 20 + i, {
+      tags: [['family', 'couple', 'cruise', 'tailor-made'][i % 4]],
+      consent: i % 3 === 0,
+    }),
+  );
+  const names = ['Alex', 'Clara', 'Mateo', 'Julia', 'Iker'];
+  for (let i = 0; i < 61; i++) {
+    const who = i % cust.length;
+    c.ws.companions = addCompanion(c.ws.companions, c.ws.travel, {
+      id: c.id('companion-' + i),
+      customerId: cust[who],
+      firstName: names[Math.floor(i / cust.length) + (who % 3)],
+      lastName: people[who][1],
+      type: i < cust.length ? 'adult' : 'child',
+    });
+  }
+  // The main family's saved profiles, so their file shows who travels with them.
+  (
+    [
+      ['Luis', 'adult'],
+      ['Ana', 'child'],
+      ['Pablo', 'child'],
+      ['Nora', 'infant'],
+    ] as const
+  ).forEach(([firstName, type]) => {
+    c.ws.companions = addCompanion(c.ws.companions, c.ws.travel, {
+      id: c.id('companion-rivera-' + firstName),
+      customerId: c.id('customer-rivera'),
+      firstName,
+      lastName: 'Rivera',
+      type,
+    });
+  });
+  // 32 more inquiries: 19 new, 5 lost, 2 qualified, 1 quoted and 5 booked.
+  for (let i = 0; i < 32; i++) {
+    const who = i % cust.length,
+      destination = destinations[i % destinations.length],
+      start = 40 + i * 6,
+      stage = i < 5 ? 'won' : i < 6 ? 'proposal' : i < 8 ? 'qualified' : i < 13 ? 'lost' : 'new';
+    const lead = inquiry(
+      c,
+      'volume-' + i,
+      cust[who],
+      destination,
+      String(1800 + (i % 7) * 650),
+      brief({type: 'other', start: c.day(start), end: c.day(start + 6), products: ['hotel']}),
+      stage === 'new' ? -(i % 12) - 1 : -(30 + i),
+      ['Website', 'Email', 'Phone', 'Referral'][i % 4],
+    );
+    if (stage === 'new') continue;
+    if (stage === 'lost') {
+      c.ws.leads = moveLead(c.ws.leads, ctxOf(c), lead, 'lost');
+      continue;
+    }
+    const trip = tripFrom(c, 'volume-' + i, lead);
+    if (stage === 'qualified') continue;
+    const q = quote(c, 'volume-' + i, trip, destination, [
+      L('l1', 'Hotel nights (double)', 6, String(160 + i * 15)),
+      L('l2', 'Transfers and activities', 1, '240'),
+    ]);
+    toProposalStage(c, lead, q);
+    if (stage === 'proposal') continue;
+    const partner = (['hotels', 'tours', 'parks', 'cruise', 'hotels'] as const)[i];
+    const b = book(c, 'v' + i, q, sup(c, partner), {
+      deposit: '300',
+      depositDue: -8,
+      balanceDue: start - 21,
+      acceptedDays: -15,
+    });
+    pay(c, b, '300', -9, 'VOL-' + i);
+    service(c, 'volume-hotel-' + i, trip, {
+      kind: 'hotel',
+      title: 'Hotel for ' + destination,
+      dayOffset: 0,
+      deadlineOffset: -18,
+      bookingId: b,
+      status: i % 2 ? 'confirmed' : 'reserved',
+    });
+    service(c, 'volume-transfer-' + i, trip, {
+      kind: 'transfer',
+      title: 'Airport transfers',
+      dayOffset: 0,
+      deadlineOffset: -7,
+      bookingId: b,
+    });
+    items(c, 'volume-' + i, trip, [
+      [0, 'Arrival and check-in', d('15:00', destination, 'Transfer')],
+      [6, 'Return home', d('12:00', destination, 'Transfer')],
+    ]);
+    travelers(c, 'volume-' + i, trip, [
+      [people[who][0], people[who][1], 'adult'],
+      [names[who % 3], people[who][1], 'adult'],
+    ]);
+  }
+  const work = ['Return the call', 'Send ideas and prices', 'Check passport validity'];
+  cust.slice(0, 21).forEach((id, i) => {
+    task(c, 'volume-' + i, id, null, `${work[i % 3]}: ${people[i].join(' ')}`, (i % 18) + 1);
+    note(
+      c,
+      'volume-' + i,
+      id,
+      undefined,
+      (['phone', 'email', 'note'] as const)[i % 3],
+      'Talked through travel plans and preferred dates.',
+      -(i % 14) - 1,
+    );
+  });
+  const audience = campaignAudience(c.ws.travel, 'es').map((x) => x.id);
+  [
+    ['Summer cruises', 'Early booking on summer cruises'],
+    ['Family theme parks', 'School holiday park packages'],
+    ['Long-haul autumn', 'Japan, Australia and beyond'],
+    ['Weekend breaks', 'Short breaks for the coming bank holidays'],
+  ].forEach(([title, subject], i) => {
+    c.ws.campaignDrafts = createCampaignDraft(c.ws.campaignDrafts, c.ws.travel, {
+      id: c.id('campaign-' + i),
+      title,
+      subject,
+      body: 'Hello, we have prepared a few ideas for your next trip. Reply and we will call you.',
+      language: 'es',
+      recipientIds: audience.slice(i, i + 6),
+      createdAt: c.at(-(i * 7 + 2)),
+    });
+  });
+}
+
 /** Build the chosen stories on top of a base workspace (public catalog + empty collections). */
 export function buildStories(
   base: StoryWorkspace,
@@ -1311,5 +1466,6 @@ export function buildStories(
     },
   ];
   for (const key of keys) stories[key](c);
+  if (keys.length === storyKeys.length) volume(c);
   return c.ws;
 }

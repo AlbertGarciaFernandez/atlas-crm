@@ -150,7 +150,7 @@ test('DEMO-02 the Full scenario loads twelve stories dated from the reference da
     .check();
   await panel(page).getByLabel('Reference date').fill('2026-12-04');
   await panel(page).getByRole('button', {name: 'Preview replacement'}).click();
-  await expect(flow(page).getByRole('row', {name: /^Customers/})).toHaveText(/Customers\s*4\s*12/);
+  await expect(flow(page).getByRole('row', {name: /^Customers/})).toHaveText(/Customers\s*4\s*35/);
   await flow(page).getByLabel('Replace without keeping a copy').check();
   await flow(page)
     .getByLabel(/I understand that the current workspace/)
@@ -161,7 +161,7 @@ test('DEMO-02 the Full scenario loads twelve stories dated from the reference da
   );
   const ws = await readStoredWorkspace(page);
   expect(ws.scenario).toMatchObject({key: 'full', referenceDate: '2026-12-04'});
-  expect(ws.travel.customers).toHaveLength(12);
+  expect(ws.travel.customers).toHaveLength(35);
 
   await openModule(page, 'Sales pipeline');
   const column = (stage) =>
