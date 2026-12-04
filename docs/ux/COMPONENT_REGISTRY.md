@@ -12,5 +12,8 @@ Inventario de partida para F1. Las decisiones propuestas no indican que el refac
 | `react-ui/ui/form-dialog.tsx` · `FormDialog` | Apertura modal nativa, foco inicial y de retorno, revisión de descarte | Piloto en Customers. Reutilizar para operaciones breves; no convertir wizards en diálogos por defecto. Contrato en [patrones](INTERACTION_PATTERNS.md). |
 | `react-ui/inquiries.tsx` · `InquiryForm`, `InquiryActions` | Intake multiproducto, edición y conversión | Reutilizar fuera del formulario inline en Pipeline. `inquiry-inbox`, `inquiry`, `sales` y `demo-connected`. |
 | `react-ui/composer.tsx` · `Composer`, `CommunicationList` | Preparar y registrar contacto local / historial | Conservar el compositor compartido y estados manuales; no crear otro. `customer-details`, `agency-automation`. |
+| `src/application/pipeline.ts` · `checkStageMove`, `changeStage`, `stageOptions` | Única entrada para cambiar la etapa de una consulta | No llamar a `moveLead` desde la UI. `tests/pipeline.test.mjs`, `sales`. |
+| `react-ui/features/sales/StageSelect.tsx` · `StageSelect` | Camino de teclado para cambiar etapa | Compartido por tarjeta y tabla. `sales`. |
+| `react-ui/features/sales/useStageDrag.ts` · `useStageDrag` | Arrastre a columna con Pointer Events | Llama al mismo `move`; agarre sin foco, Escape, sin movimiento optimista. `sales` (CRM-03). |
 
 **Regla de adopción:** usar el componente nativo o existente mientras cubra el patrón. Añadir una variante o dependencia solo con consumidor identificado y prueba del comportamiento compartido.

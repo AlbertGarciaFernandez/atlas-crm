@@ -1,9 +1,12 @@
+import {useRef, useState, type HTMLAttributes} from 'react';
 import type {Lead, Stage} from '../../../src/sales.ts';
 import {nextStages} from '../../../src/sales.ts';
+import type {StageRemedy} from '../../../src/application/pipeline.ts';
 import {ArchiveAction} from '../../archive.tsx';
 import {InquiryActions} from '../../inquiries.tsx';
 import type {AppWorkspace, WorkspaceChange} from '../../workspace.ts';
-import {context, labels, money} from './presentation.ts';
+import {context, money} from './presentation.ts';
+import {StageSelect} from './StageSelect.tsx';
 
 type Props = {
   lead: Lead;
@@ -12,13 +15,30 @@ type Props = {
   change: WorkspaceChange;
   openTrip: (id: string) => void;
   onAttach: (leadId: string, proposalId: string) => void;
-  onMove: (leadId: string, stage: Stage) => void;
+  onMove: (leadId: string, stage: Stage) => Promise<boolean>;
+  refusal?: {reason: string; remedy: StageRemedy};
+  dragging?: boolean;
+  dragHandle?: HTMLAttributes<HTMLButtonElement>;
 };
 
-export function OpportunityCard({lead, state, busy, change, openTrip, onAttach, onMove}: Props) {
+/** CRM-04 · Compact card: what decides the next step stays visible, the rest folds into "Details & actions". */
+export function OpportunityCard({
+  lead,
+  state,
+  busy,
+  change,
+  openTrip,
+  onAttach,
+  onMove,
+  refusal,
+  dragging,
+  dragHandle,
+}: Props) {
   const {travel, proposals} = context(state);
+  const [open, setOpen] = useState(false);
+  const proposalSelect = useRef<HTMLSelectElement>(null);
   const customer = travel.customers.find((record) => record.id === lead.customerId);
-  const stages = nextStages(lead.stage);
+  const linked = proposals.find((p) => p.id === lead.proposalId);
   const canAttach = lead.stage === 'qualified' || lead.stage === 'proposal';
   const matchingProposals = canAttach
     ? proposals.filter(
@@ -31,54 +51,80 @@ export function OpportunityCard({lead, state, busy, change, openTrip, onAttach, 
       )
     : [];
 
+  function chooseQuote() {
+    setOpen(true);
+    requestAnimationFrame(() => proposalSelect.current?.focus());
+  }
+
   return (
-    <article className="lead-card">
-      <h3>{lead.destination}</h3>
-      <small>{customer?.name ?? 'Unknown'}</small>
-      <strong>{money(lead.budgetCents)}</strong>
-      <InquiryActions lead={lead} state={state} change={change} openTrip={openTrip} />
-      <ArchiveAction lead={lead} change={change} />
-      {canAttach && (
-        <label>
-          Linked proposal
-          <select
-            aria-label={'Proposal for ' + lead.destination}
+    <article className={dragging ? 'lead-card dragging' : 'lead-card'}>
+      <div className="lead-card-head">
+        <h3>{lead.destination}</h3>
+        {nextStages(lead.stage).length > 0 && dragHandle && (
+          <button
+            type="button"
+            className="drag-handle"
+            aria-label={'Drag ' + lead.destination}
+            title="Drag to another stage. With the keyboard, use Move stage."
+            tabIndex={-1}
             disabled={busy}
-            value={lead.proposalId ?? ''}
-            onChange={(event) => {
-              if (event.target.value) onAttach(lead.id, event.target.value);
-            }}
+            {...dragHandle}
           >
-            <option value="">Select proposal…</option>
-            {matchingProposals.map((proposal) => (
-              <option key={proposal.id} value={proposal.id}>
-                {proposal.title} · {proposal.status}
-              </option>
-            ))}
-          </select>
-        </label>
+            ⠿
+          </button>
+        )}
+      </div>
+      <p className="lead-card-meta">
+        <span>{customer?.name ?? 'Unknown'}</span>
+        <strong>{money(lead.budgetCents)}</strong>
+      </p>
+      {linked && (
+        <small className="lead-card-quote">
+          Quote: {linked.title} · {linked.status}
+        </small>
       )}
-      {stages.length > 0 && (
-        <label>
-          Move stage
-          <select
-            aria-label={'Move ' + lead.destination}
-            disabled={busy}
-            value=""
-            onChange={(event) => {
-              const stage = stages.find((value) => value === event.target.value);
-              if (stage) onMove(lead.id, stage);
-            }}
-          >
-            <option value="">Choose stage…</option>
-            {stages.map((stage) => (
-              <option key={stage} value={stage}>
-                {labels[stage]}
-              </option>
-            ))}
-          </select>
-        </label>
+      <StageSelect lead={lead} busy={busy} onMove={onMove} />
+      {refusal && (
+        <div className="stage-refusal" role="alert">
+          <p>{refusal.reason}</p>
+          {refusal.remedy === 'accept-and-book' && lead.tripId && (
+            <button type="button" className="secondary" onClick={() => openTrip(lead.tripId!)}>
+              Open trip quotes
+            </button>
+          )}
+          {refusal.remedy === 'attach-proposal' && canAttach && (
+            <button type="button" className="secondary" onClick={chooseQuote}>
+              Choose a linked quote
+            </button>
+          )}
+        </div>
       )}
+      <details className="card-more" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary>Details &amp; actions</summary>
+        <InquiryActions lead={lead} state={state} change={change} openTrip={openTrip} />
+        <ArchiveAction lead={lead} change={change} />
+        {canAttach && (
+          <label>
+            Linked proposal
+            <select
+              ref={proposalSelect}
+              aria-label={'Proposal for ' + lead.destination}
+              disabled={busy}
+              value={lead.proposalId ?? ''}
+              onChange={(event) => {
+                if (event.target.value) onAttach(lead.id, event.target.value);
+              }}
+            >
+              <option value="">Select proposal…</option>
+              {matchingProposals.map((proposal) => (
+                <option key={proposal.id} value={proposal.id}>
+                  {proposal.title} · {proposal.status}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </details>
     </article>
   );
 }

@@ -5,7 +5,8 @@ import {join,relative} from 'node:path';
 
 const dist=new URL('../dist/',import.meta.url).pathname;
 // Audited uncompressed baseline from the plan; the budget allows 15 % growth before failing.
-const baseline={'react/app.js':1377899,'react/pdf.worker.mjs':1271915,'react/app.css':27915};
+// app.css re-measured at F3 of the UX refinement (design tokens, dark theme, dialogs, pipeline board/table/drag): 33427 bytes.
+const baseline={'react/app.js':1377899,'react/pdf.worker.mjs':1271915,'react/app.css':33427};
 const budget=1.15;
 const forbiddenFiles=[/\.env/,/\.map$/,/ai-provider/i,/ai-route/i,/\.zip$/,/\.sqlite$/,/catalog.*\.json$/i];
 const forbiddenText=[/atlas-by-albert/i,/BEGIN (RSA|OPENSSH|PRIVATE) KEY/,/sk-ant-[A-Za-z0-9]/,/api[_-]?key\s*[:=]\s*['"][A-Za-z0-9]{16,}/i];

@@ -44,3 +44,7 @@ Ocho capturas en `preview-screenshots/ux-customer-modal/`: directorio y modal a 
 ## Después — F3 / Pipeline inicial
 
 Comparar `ux-baseline/1440x900-light-sales.png` con `ux-pipeline/1440x900-light-board.png`: el tablero y la primera tarjeta ya entran en la primera pantalla. `ux-pipeline/390x844-dark-inquiry.png` muestra el formulario bajo demanda con foco visible y acciones al pie. Ambas capturas se inspeccionaron en Chromium. La prueba `e2e/sales.spec.mjs` reproduce el alta, comprueba los datos tras recargar y conserva las pruebas de transición y analítica. No se ha implementado el arrastre en este incremento.
+
+## F3 · Arrastre y tabla
+
+`preview-screenshots/ux-pipeline/1440x900-light-dragging-refused-target.png` (tarjeta Costa Rica arrastrada: Qualified y Lost permitidas con borde discontinuo, Won atenuada) y `1440x900-light-table.png` (tabla filtrada). Inspeccionadas en Chromium; se corrigió el salto de línea del importe en tarjetas estrechas. Sin hardware táctil ni lector de pantalla.

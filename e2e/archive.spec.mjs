@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test';
 test('archived inquiry can be restored without creating a duplicate',async({page})=>{
  await page.goto('/');await openModule(page,'Sales pipeline');
  const card=page.locator('.lead-card').filter({has:page.getByRole('heading',{name:'Orlando',exact:true})});
- await card.getByRole('button',{name:'Archive inquiry',exact:true}).click();
+ await card.getByText('Details & actions').click();await card.getByRole('button',{name:'Archive inquiry',exact:true}).click();
  await card.getByLabel('Archive reason').fill('Waiting for family decision');await card.getByRole('button',{name:'Confirm archive'}).click();await expect(card).toHaveCount(0);
  await openModule(page,'Archived inquiries');await expect(page.getByText('Waiting for family decision',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Reactivate inquiry'}).click();await expect(card).toHaveCount(1);
@@ -12,7 +12,7 @@ test('archived inquiry can be restored without creating a duplicate',async({page
 test('CRM-02 archive, reactivate with a note and archive again keeps one inquiry with its history after reload',async({page})=>{
  await page.goto('/');await openModule(page,'Sales pipeline');
  const card=page.locator('.lead-card').filter({has:page.getByRole('heading',{name:'Orlando',exact:true})});
- const archive=async reason=>{await card.getByRole('button',{name:'Archive inquiry',exact:true}).click();await card.getByLabel('Archive reason').fill(reason);await card.getByRole('button',{name:'Confirm archive'}).click();await expect(card).toHaveCount(0);};
+ const archive=async reason=>{if(!(await card.locator('details[open]').count()))await card.getByText('Details & actions').click();await card.getByRole('button',{name:'Archive inquiry',exact:true}).click();await card.getByLabel('Archive reason').fill(reason);await card.getByRole('button',{name:'Confirm archive'}).click();await expect(card).toHaveCount(0);};
  await archive('Paused by family');
  await openModule(page,'Archived inquiries');
  await page.getByLabel('Reactivation note').fill('Family called back');

@@ -12,3 +12,7 @@ Pruebas: `e2e/customer-modal.spec.mjs`, `e2e/customer-details.spec.mjs`, `e2e/de
 ## Alta multiproducto desde el Pipeline
 
 **New inquiry** abre el mismo formulario de dominio que usa Inbox. No se monta al consultar el tablero. Escape o Cancel revisan el descarte de un borrador editado; un error de dominio o escritura se anuncia dentro del diálogo y mantiene los datos. Solo un guardado confirmado cierra el alta y devuelve el foco. La limitación de navegación Back/Forward también aplica a este diálogo.
+
+## Cambio de etapa: selector, arrastre y tabla
+
+Todas las entradas llaman a `move` en `react-ui/sales.tsx`, que usa `checkStageMove` antes de pedir confirmación (Lost) y `changeStage` dentro del guardado. Un rechazo no mueve nada: la tarjeta queda en su columna, el motivo aparece en la tarjeta o fila con `role=alert` y el anuncio sale por la región `aria-live`. Remedios: «Open trip quotes» para Won sin aceptación, «Choose a linked quote» para Proposal sin presupuesto vigente. Durante el arrastre, cada columna muestra si aceptaría la tarjeta con la misma comprobación; Escape cancela. El agarre no recibe foco: el teclado usa Move stage.
