@@ -110,12 +110,6 @@ export function compareSourcing(
       if (terms.cancellation === 'unknown' || d === null)
         warnings.push('Cancellation or deposit terms need confirmation.');
     }
-    if (s.eligibility !== true)
-      warnings.push(
-        s.eligibility === false
-          ? 'Spain eligibility marked negative.'
-          : 'Spain eligibility not independently verified.',
-      );
     if (s.registration !== 'registered') warnings.push('Registration not confirmed.');
     if (gross !== null && grossBp === null)
       warnings.push(
@@ -168,7 +162,7 @@ export function compareSourcing(
       grossCents: result.grossCents?.toString() ?? null,
       netCents: result.netCents?.toString() ?? null,
       withinBudget: result.priceCents <= cap,
-      comparable: o.comparable && s.eligibility !== false,
+      comparable: o.comparable,
       warnings,
       highestEstimate: false,
       lowestPrice: false,

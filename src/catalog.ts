@@ -199,7 +199,6 @@ export function auditCatalog(c: Catalog) {
     notRegistered: c.catalog.filter((r) => r.registration.status === 'not_registered').length,
     pendingRegistration: c.catalog.filter((r) => r.registration.status === 'pending_verification')
       .length,
-    unknownSpainEligibility: c.catalog.filter((r) => r.research.spain_eligible === null).length,
     commissionRows: c.catalog.reduce((n, r) => n + r.commissions.length, 0),
     unknownCommissionRows: c.catalog.reduce(
       (n, r) => n + r.commissions.filter((cm) => cm.status === 'unknown').length,

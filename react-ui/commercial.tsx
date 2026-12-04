@@ -6,7 +6,14 @@ import {applyDocumentConfirmation} from '../src/document-confirmation.ts';
 import {needsReview} from '../src/services.ts';
 import {extractPdfText} from './pdf-intake.ts';
 import {useState, useRef, type FormEvent} from 'react';
-import {exampleQuote, auditWorkflow} from '../src/demo-model.ts';
+import {exampleQuote, auditWorkflow, type Supplier} from '../src/demo-model.ts';
+import {
+  commissionSummary,
+  rankSuppliers,
+  rateFigure,
+  rateName,
+  usableRates,
+} from '../src/supplier-commission.ts';
 import {
   inspectDocument,
   reviewedActivity,
@@ -81,20 +88,24 @@ function Choice({
     </label>
   );
 }
-/** Operational suppliers, partners (with an agreement or a booking) first. */
+/** Operational suppliers: partners first, then registered ones, then the rest of the directory. */
 function supplierOptions(state: AppWorkspace) {
   const partners = new Set(
     partnerSuppliers({...state, travel: travelOf(state)}, localDate()).map((p) => p.id),
   );
-  const ops = state.suppliers.filter((s) => s.kind === 'supplier');
-  return [
-    ...ops
-      .filter((s) => partners.has(s.id))
-      .map((s) => ({id: s.id, label: s.name, group: 'Partner suppliers'})),
-    ...ops
-      .filter((s) => !partners.has(s.id))
-      .map((s) => ({id: s.id, label: s.name, group: 'Supplier directory'})),
-  ];
+  const group = (s: Supplier) =>
+    partners.has(s.id)
+      ? 'Partner suppliers'
+      : s.registration === 'registered'
+        ? 'Registered suppliers'
+        : 'Supplier directory';
+  const order = ['Partner suppliers', 'Registered suppliers', 'Supplier directory'];
+  return rankSuppliers(state.suppliers.filter((s) => s.kind === 'supplier'))
+    .map((s) => {
+      const commission = commissionSummary(s);
+      return {id: s.id, label: s.name + (commission && ' · ' + commission), group: group(s)};
+    })
+    .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
 }
 function Trips({state}: {state: AppWorkspace}) {
   return (
@@ -120,31 +131,94 @@ function Quotes({state, withSuppliers = false}: {state: AppWorkspace; withSuppli
   return (
     <div className="quote-grid">
       {[1, 2].map((n) => (
-        <fieldset key={n}>
-          <legend>Quote {n}</legend>
-          {withSuppliers && (
-            <Choice
-              name={'supplier' + n}
-              label={'Supplier ' + n}
-              options={supplierOptions(state)}
-            />
-          )}
-          <Field name={'price' + n} label={'Total EUR ' + n} value={n === 1 ? '120' : '110'} />
-          <Field
-            name={'base' + n}
-            label={'Commissionable EUR ' + n}
-            value={n === 1 ? '100' : '90'}
-          />
-          <Field
-            name={'gross' + n}
-            label={'Gross commission % ' + n + ' (optional)'}
-            value={n === 1 ? '10' : ''}
-            required={false}
-          />
-          <Field name={'share' + n} label={'Agency share % ' + n} value="80" />
-        </fieldset>
+        <QuoteFields key={n} n={n} state={state} required={withSuppliers} />
       ))}
     </div>
+  );
+}
+/** One side of a comparison. Picking a supplier's recorded commission fills the gross %, still editable. */
+function QuoteFields({n, state, required}: {n: number; state: AppWorkspace; required: boolean}) {
+  const [supplierId, setSupplierId] = useState(''),
+    [rateId, setRateId] = useState(''),
+    [gross, setGross] = useState(n === 1 ? '10' : '');
+  const supplier = state.suppliers.find((s) => s.id === supplierId),
+    rates = supplier ? usableRates(supplier) : [],
+    rate = rates.find((r) => r.id === rateId);
+  const options = supplierOptions(state);
+  function pick(id: string) {
+    const found = rates.find((r) => r.id === id);
+    setRateId(id);
+    setGross(found?.gross != null ? String(found.gross) : '');
+  }
+  return (
+    <fieldset>
+      <legend>Quote {n}</legend>
+      <label>
+        Supplier {n}
+        <select
+          aria-label={'Supplier ' + n}
+          name={'supplier' + n}
+          required={required}
+          value={supplierId}
+          onChange={(e) => {
+            setSupplierId(e.target.value);
+            setRateId('');
+            setGross('');
+          }}
+        >
+          <option value="">{required ? 'Choose…' : 'No supplier'}</option>
+          {[...new Set(options.map((o) => o.group))].map((g) => (
+            <optgroup key={g} label={g}>
+              {options
+                .filter((o) => o.group === g)
+                .map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      {supplier && (
+        <label>
+          Recorded commission {n}
+          <select
+            aria-label={'Recorded commission ' + n}
+            value={rateId}
+            onChange={(e) => pick(e.target.value)}
+          >
+            <option value="">
+              {rates.length ? 'Choose a record…' : 'None recorded: enter manually'}
+            </option>
+            {rates.map((r) => (
+              <option key={r.id} value={r.id}>
+                {rateName(r)} · {rateFigure(r)} · {r.status}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {rate && (
+        <p className="small-note">
+          {rate.context || 'No applicability recorded.'}
+          {rate.gross === null && ' Published as a range: enter the figure you were quoted.'}
+          {!rate.id.startsWith('local-') && ' Research figure, not an agreement.'}
+        </p>
+      )}
+      <Field name={'price' + n} label={'Total EUR ' + n} value={n === 1 ? '120' : '110'} />
+      <Field name={'base' + n} label={'Commissionable EUR ' + n} value={n === 1 ? '100' : '90'} />
+      <label>
+        Gross commission % {n} (optional)
+        <input
+          aria-label={`Gross commission % ${n} (optional)`}
+          name={'gross' + n}
+          value={gross}
+          onChange={(e) => setGross(e.target.value)}
+        />
+      </label>
+      <Field name={'share' + n} label={'Agency share % ' + n} value="80" />
+    </fieldset>
   );
 }
 function getQuotes(get: (k: string) => string): Quote[] {
@@ -1104,13 +1178,13 @@ export function Audit({state, notice, embedded = false}: Props & {embedded?: boo
       {!embedded && (
         <Heading
           title="Supplier data checks"
-          description="Check the supplier records for missing registration, eligibility and terms."
+          description="Check the supplier records for missing registration and terms."
         />
       )}
       <Panel title="Supplier data audit">
         <p className="small-note">
-          Counts supplier records that still need registration, Spain eligibility or commission
-          terms checked, with the steps that produced each count.
+          Counts supplier records that still need registration or commission terms checked, with the
+          steps that produced each count.
         </p>
         <button
           disabled={busy}

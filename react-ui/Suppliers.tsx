@@ -19,6 +19,8 @@ import {Panel, Heading as SharedHeading, Field as SharedField} from './ui/layout
 import {SubmitForm} from './ui/SubmitForm.tsx';
 import {Table} from './ui/table.tsx';
 import {localDate} from '../src/dates.ts';
+import {readResearchZip} from '../src/research-pack.ts';
+import {commissionSummary, rankSuppliers} from '../src/supplier-commission.ts';
 import {
   matchesTerms,
   noTermsFilter,
@@ -99,9 +101,12 @@ export function Suppliers({
     [pageIndex, setPageIndex] = useState(0);
   const partners = partnerSuppliers({...state, travel: travelOf(state)}, localDate());
   const categories = [...new Set(state.suppliers.flatMap((s) => supplierCategories(s)))].sort();
-  const visible = filterSuppliers(state.suppliers, query, status, kind).filter(
-      (s) =>
-        (category === 'all' || supplierCategories(s).includes(category)) && matchesTerms(s, terms),
+  const visible = rankSuppliers(
+      filterSuppliers(state.suppliers, query, status, kind).filter(
+        (s) =>
+          (category === 'all' || supplierCategories(s).includes(category)) &&
+          matchesTerms(s, terms),
+      ),
     ),
     profile = state.suppliers.find((x) => x.id === selected);
   const pageSize = 20,
@@ -119,11 +124,11 @@ export function Suppliers({
           ['Origin', s.origin],
           ['Category', s.category],
           ['Registration', statuses[s.registration]],
-          ['Spain eligibility', s.eligibility === null ? 'Unknown' : s.eligibility ? 'Yes' : 'No'],
+          ['Commission', commissionSummary(s) || 'Not recorded'],
+          ['Priority', d?.priority ?? 'Not rated'],
           ['Research score', s.score ?? 'Unknown'],
           ['Brands', d?.brands.join(', ') || 'Not imported'],
-          ['Source IDs', d?.sourceIds.join(', ') || 'Not imported'],
-          ['Pending fields', d?.pendingFields.join(', ') || 'Not imported'],
+          ['Still to confirm', d?.pendingFields.length ? `${d.pendingFields.length} fields` : '—'],
           ['Commission records', d?.commissionRows ?? 'Not imported'],
         ].map(([k, v]) => (
           <div key={k}>
@@ -284,6 +289,11 @@ export function Suppliers({
             </select>
           </label>
         </div>
+        <p className="small-note">
+          {state.suppliers.filter((s) => s.registration === 'registered').length} registered ·{' '}
+          {state.suppliers.filter((s) => commissionSummary(s)).length} with a recorded commission.
+          Registered and commissionable suppliers are listed first.
+        </p>
         <div className="result-bar">
           <p>
             {visible.length} of {state.suppliers.length} records
@@ -303,12 +313,13 @@ export function Suppliers({
           </button>
         </div>
         <Table
-          heads={['Supplier', 'Category', 'Registration', 'Spain eligibility', 'Score']}
+          heads={['Supplier', 'Category', 'Commission', 'Registration', 'Score']}
           rows={shown.map((s) => [
             <button className="text-button" onClick={() => setSelected(s.id)}>
               {s.name} <Icon name="arrow" size={14} />
             </button>,
             s.category,
+            commissionSummary(s) || 'Not recorded',
             <select
               aria-label={'Registration for ' + s.name}
               value={s.registration}
@@ -323,7 +334,6 @@ export function Suppliers({
                 </option>
               ))}
             </select>,
-            s.eligibility === null ? 'To check' : s.eligibility ? 'Yes' : 'No',
             s.score ?? 'Not rated',
           ])}
         />
@@ -378,14 +388,15 @@ export function Suppliers({
       )}
       <Panel title="Import authorized research">
         <p>
-          Maximum 10 MB. Merges the supplier catalog and imports commission records into this
-          browser only. Do not import confidential data on an untrusted or shared device.
+          The research pack (.zip) or a single catalog file, up to 10 MB. Merges the supplier
+          catalog and imports commission records into this browser only. Do not import confidential
+          data on an untrusted or shared device.
         </p>
         <label>
-          Research JSON
+          Research file
           <input
             type="file"
-            accept=".json,application/json"
+            accept=".zip,.json,application/json,application/zip"
             onChange={async (e) => {
               const input = e.currentTarget,
                 file = input.files?.[0];
@@ -393,7 +404,9 @@ export function Suppliers({
               try {
                 if (file.size > 10 * 1024 * 1024) throw Error('File exceeds 10 MB.');
                 const result = importResearch(
-                  JSON.parse(await file.text()),
+                  file.name.toLowerCase().endsWith('.zip')
+                    ? await readResearchZip(await file.arrayBuffer())
+                    : JSON.parse(await file.text()),
                   new Date().toISOString(),
                 );
                 const plan = planResearchImport(state, result.workspace);

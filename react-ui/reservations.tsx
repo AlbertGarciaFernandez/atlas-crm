@@ -577,10 +577,7 @@ export function TripFile({state, trip, change, section}: Props) {
                         <option value="">Select…</option>
                         {state.suppliers
                           .filter(
-                            (s) =>
-                              s.kind === 'supplier' &&
-                              s.eligibility !== false &&
-                              (!link || s.id === link.supplierId),
+                            (s) => s.kind === 'supplier' && (!link || s.id === link.supplierId),
                           )
                           .map((s) => (
                             <option key={s.id} value={s.id}>

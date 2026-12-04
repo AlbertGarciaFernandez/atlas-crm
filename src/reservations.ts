@@ -148,9 +148,7 @@ export function convertProposal(
     throw Error('An alternative in this offer has already been booked.');
   if (p.validUntil && new Date(input.acceptedAt).toISOString().slice(0, 10) > p.validUntil)
     throw Error('Offer validity expired. Create a reviewed revision.');
-  const s = workspace.suppliers.find(
-    (s) => s.id === input.supplierId && s.kind === 'supplier' && s.eligibility !== false,
-  );
+  const s = workspace.suppliers.find((s) => s.id === input.supplierId && s.kind === 'supplier');
   if (!s || (input.linkedSupplierId && input.linkedSupplierId !== s.id))
     throw Error('Choose the proposal supplier or create a new quote.');
   const reference = text(input.reference, 100);

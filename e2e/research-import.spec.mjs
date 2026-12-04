@@ -6,16 +6,28 @@ const open=async page=>{await page.goto('/');await openModule(page,'Supplier int
 test('a research import shows its summary first and a conflicting file changes nothing',async({page})=>{
  await open(page);
  const prompts=[];page.on('dialog',d=>{prompts.push(d.message());void d.accept();});
- await page.getByLabel('Research JSON').setInputFiles({name:'conflict.json',mimeType:'application/json',buffer:catalog([rec('ext-civ','Civitatis'),rec('ext-civ-2','Civitatis')])});
+ await page.getByLabel('Research file').setInputFiles({name:'conflict.json',mimeType:'application/json',buffer:catalog([rec('ext-civ','Civitatis'),rec('ext-civ-2','Civitatis')])});
  await expect(page.getByRole('status')).toContainText('import blocked by 1 conflict');
  await expect(page.getByRole('status')).toContainText('ext-civ-2');
  expect(prompts).toEqual([]);
  await expect(page.getByText('134 of 134 records')).toBeVisible();
- await page.getByLabel('Research JSON').setInputFiles({name:'ok.json',mimeType:'application/json',buffer:catalog([rec('ext-civ','Civitatis'),rec('ext-new','Synthetic Harbour Hotels')])});
+ await page.getByLabel('Research file').setInputFiles({name:'ok.json',mimeType:'application/json',buffer:catalog([rec('ext-civ','Civitatis'),rec('ext-new','Synthetic Harbour Hotels')])});
  await expect(page.getByRole('status')).toContainText('1 new, 1 updated, 133 kept unchanged');
  expect(prompts[0]).toContain('1 new, 1 updated, 133 kept unchanged');
  await page.reload();await open(page);
  await expect(page.getByText('135 of 135 records')).toBeVisible();
  await page.getByLabel('Search suppliers').fill('Civitatis');
  await expect(page.getByText('1 of 135 records')).toBeVisible();
+});
+test('an imported commission fills the quote calculator and stays editable',async({page})=>{
+ await open(page);
+ page.on('dialog',d=>void d.accept());
+ const withRate=rec('ext-new','Synthetic Harbour Hotels');withRate.commissions=[{commission_id:'syn-rate',supplier_id:'ext-new',brand_id:null,product_name:'Rooms',gross_pct:14,min_pct:14,max_pct:14,net_estimate_pct:null,conditional_net_at_80_pct:null,status:'confirmed',source_ids:['src']}];
+ await page.getByLabel('Research file').setInputFiles({name:'ok.json',mimeType:'application/json',buffer:catalog([withRate])});
+ await expect(page.getByRole('status')).toContainText('Imported research');
+ await openModule(page,'Pricing & commissions');
+ await page.getByLabel('Supplier 1',{exact:true}).selectOption({label:'Synthetic Harbour Hotels · 14%'});
+ await page.getByLabel('Recorded commission 1').selectOption('syn-rate');
+ await expect(page.getByLabel('Gross commission % 1 (optional)')).toHaveValue('14');
+ await expect(page.getByText('Research figure, not an agreement.')).toBeVisible();
 });

@@ -272,11 +272,7 @@ export function describeImportPlan(s: ImportPlanSummary) {
 export function findCandidates(suppliers: Supplier[], category: string, query: string) {
   const terms = norm(query).split(/\s+/).filter(Boolean);
   return suppliers.filter((s) => {
-    if (
-      s.kind !== 'supplier' ||
-      s.eligibility === false ||
-      (category && !supplierCategories(s).includes(category))
-    )
+    if (s.kind !== 'supplier' || (category && !supplierCategories(s).includes(category)))
       return false;
     const d = s.details,
       r = d?.research,
@@ -298,26 +294,16 @@ export function findCandidates(suppliers: Supplier[], category: string, query: s
 }
 
 /** CAT-02: why a supplier is a candidate, from what evidence and how current it is. Never claims availability. */
-export type SpainStatus =
-  | 'eligible'
-  | 'admitted-market'
-  | 'target-only'
-  | 'unknown'
-  | 'not-eligible';
 export type RateStatus = 'current' | 'expired' | 'unscoped' | 'none';
 export type CandidateContext = {
   id: string;
   name: string;
   matches: {field: string; value: string}[];
-  spain: SpainStatus;
-  spainNote: string;
   rate: RateStatus;
   rateNote: string;
   source: string;
   checkedAt: string | null;
 };
-const spainTerms = ['es', 'spain', 'españa', 'espana'];
-const isSpain = (v: string) => spainTerms.includes(norm(v));
 export function candidateContext(s: Supplier, query: string, today: string): CandidateContext {
   const terms = norm(query).split(/\s+/).filter(Boolean),
     d = s.details,
@@ -343,23 +329,6 @@ export function candidateContext(s: Supplier, query: string, today: string): Can
           .map((value) => ({field, value})),
       )
     : [];
-  let spain: SpainStatus, spainNote: string;
-  if (s.eligibility === false) {
-    spain = 'not-eligible';
-    spainNote = 'Explicitly recorded as not eligible for Spain.';
-  } else if (s.eligibility === true) {
-    spain = 'eligible';
-    spainNote = 'Spain eligibility recorded in research.';
-  } else if ((r?.markets ?? []).some(isSpain)) {
-    spain = 'admitted-market';
-    spainNote = 'Spain listed as an admitted market; agency eligibility not confirmed.';
-  } else if ((r?.directoryMarkets ?? []).some(isSpain)) {
-    spain = 'target-only';
-    spainNote = 'Spain appears as a target or directory market only. That is not a confirmation.';
-  } else {
-    spain = 'unknown';
-    spainNote = 'Spain eligibility unknown: kept as a candidate, not treated as confirmed.';
-  }
   const live = (d?.rates ?? []).filter((x) => x.status === 'confirmed' && x.gross !== null);
   const scoped = live.filter((x) => x.scope),
     current = scoped.filter((x) => x.scope!.bookUntil >= today);
@@ -388,8 +357,6 @@ export function candidateContext(s: Supplier, query: string, today: string): Can
     id: s.id,
     name: s.name,
     matches,
-    spain,
-    spainNote,
     rate,
     rateNote,
     source: sources.length
@@ -404,12 +371,4 @@ export function candidateContext(s: Supplier, query: string, today: string): Can
           : 'Local research',
     checkedAt: r?.checkedAt || null,
   };
-}
-/** Suppliers hidden only because research explicitly says they are not eligible. Unknown is never hidden. */
-export function excludedCandidates(suppliers: Supplier[], category: string, query: string) {
-  return findCandidates(
-    suppliers.map((s) => (s.eligibility === false ? {...s, eligibility: null} : s)),
-    category,
-    query,
-  ).filter((s) => suppliers.find((x) => x.id === s.id)?.eligibility === false);
 }

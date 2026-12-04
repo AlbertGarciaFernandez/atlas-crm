@@ -1,3 +1,4 @@
+import {commissionSummary} from './supplier-commission.ts';
 import type {Workspace} from './demo-model.ts';
 import {auditWorkflow, filterSuppliers} from './demo-model.ts';
 import {paymentReminders, travelerView, type Travel} from './travel.ts';
@@ -51,14 +52,14 @@ export async function runCopilot(
             const rows = filterSuppliers(workspace.suppliers, request.query, 'all', 'all');
             answer = {
               summary: rows.length + ' matching local research records; showing up to 25.',
-              columns: ['Supplier', 'Category', 'Registration', 'Spain eligibility'],
+              columns: ['Supplier', 'Category', 'Registration', 'Commission'],
               rows: rows
                 .slice(0, 25)
                 .map((r) => [
                   r.name,
                   r.category,
                   r.registration,
-                  r.eligibility === null ? 'Unknown' : r.eligibility ? 'Yes' : 'No',
+                  commissionSummary(r) || 'Not recorded',
                 ]),
               source: 'Local supplier catalog',
             };

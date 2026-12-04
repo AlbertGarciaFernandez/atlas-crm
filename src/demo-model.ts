@@ -296,20 +296,6 @@ export async function auditWorkflow(state: Workspace) {
       }),
     },
     {
-      id: 'check-market',
-      kind: 'deterministic',
-      run: (s) => ({
-        ...s,
-        findings: [
-          ...s.findings,
-          {
-            title: 'Spain eligibility unknown',
-            count: s.state.suppliers.filter((r) => r.eligibility === null).length,
-          },
-        ],
-      }),
-    },
-    {
       id: 'separate-resources',
       kind: 'deterministic',
       run: (s) => ({

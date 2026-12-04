@@ -55,8 +55,6 @@ export function reviewCommercial(workspace: Workspace, travel: Travel, brief: Br
   for (const q of options) {
     const s = workspace.suppliers.find((x) => x.id === q.supplierId)!;
     if (s.registration !== 'registered') warnings.push(s.name + ': registration not confirmed.');
-    if (s.eligibility !== true)
-      warnings.push(s.name + ': Spain eligibility not confirmed or negative.');
     if (q.netCents === null) warnings.push(s.name + ': commission unknown.');
   }
   if (d.amount.issue === 'conflict' || d.amount.issue === 'invalid')

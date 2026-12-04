@@ -1,6 +1,7 @@
 import {RateScopeEditor} from './rate-rules.tsx';
 import {localDate} from '../src/dates.ts';
 import {suggestRate} from '../src/rate-rules.ts';
+import {commissionSummary, rankSuppliers} from '../src/supplier-commission.ts';
 import {tripSourcingDefaults} from '../src/sales.ts';
 import {createQuote, quoteLeadCandidates} from '../src/application/quotes.ts';
 import {seedLeads} from '../src/sales.ts';
@@ -10,7 +11,6 @@ import {
   archiveLocalAgreement,
   findCandidates,
   candidateContext,
-  excludedCandidates,
   type AgreementInput,
 } from '../src/supplier-agreements.ts';
 import {useState, type FormEvent} from 'react';
@@ -117,10 +117,6 @@ export function SupplierRates({
                   <dd>{(v as string[]).join(', ') || 'Not documented'}</dd>
                 </div>
               ))}
-              <div>
-                <dt>Eligibility notes</dt>
-                <dd>{r.eligibilityNotes || 'Not documented'}</dd>
-              </div>
               <div>
                 <dt>Research confidence</dt>
                 <dd>
@@ -329,9 +325,9 @@ export function TripSourcing({
     [busy, setBusy] = useState(false);
   const suppliers = state.suppliers.filter((s) => s.kind === 'supplier'),
     categories = [...new Set(suppliers.flatMap((s) => supplierCategories(s)))].sort();
-  const list = findCandidates(suppliers, category, query),
-    excluded = excludedCandidates(suppliers, category, query);
-  const context = {market: 'ES', brand, product, bookingDate, travelDate: trip?.start ?? ''};
+  const list = rankSuppliers(findCandidates(suppliers, category, query));
+  const [market, setMarket] = useState('ES');
+  const context = {market, brand, product, bookingDate, travelDate: trip?.start ?? ''};
   function invalidate() {
     setReview(null);
     setChosen('');
@@ -493,6 +489,17 @@ export function TripSourcing({
               />
             </label>
             <label>
+              Sales market (country code)
+              <input
+                value={market}
+                maxLength={2}
+                onChange={(e) => {
+                  setMarket(e.target.value.toUpperCase());
+                  invalidate();
+                }}
+              />
+            </label>
+            <label>
               Quote booking date
               <input
                 type="date"
@@ -505,20 +512,14 @@ export function TripSourcing({
             </label>
           </div>
           <p>
-            Structured rate suggestions use Spain, exact product, brand and booking/travel dates.
-            Only confirmed local rules qualify; promotions and exceptions outrank standard terms.
-            Ambiguous matches require manual review.
+            Structured rate suggestions use the sales market, exact product, brand and
+            booking/travel dates. Only confirmed local rules qualify; promotions and exceptions
+            outrank standard terms. Ambiguous matches require manual review.
           </p>
           <p>
             {list.length} candidate(s) matching documented catalog fields. Missing destination tags
             are not evidence of availability or unavailability.
           </p>
-          {excluded.length > 0 && (
-            <p className="small-note">
-              {excluded.length} supplier(s) hidden because research explicitly records them as not
-              eligible for Spain.
-            </p>
-          )}
           {list.length > 0 && (
             <details>
               <summary>Why these candidates ({list.length})</summary>
@@ -536,7 +537,6 @@ export function TripSourcing({
                               .join(', ')
                           : 'Matched by category'}
                       </span>
-                      <span>Spain: {x.spainNote}</span>
                       <span>Rate: {x.rateNote}</span>
                       <small>
                         Source: {x.source} ·{' '}
@@ -558,7 +558,7 @@ export function TripSourcing({
               const s = suppliers.find((x) => x.id === o.supplierId),
                 suggestion = s
                   ? suggestRate(s, {
-                      market: 'ES',
+                      market,
                       brand,
                       product,
                       bookingDate,
@@ -582,6 +582,7 @@ export function TripSourcing({
                       {list.map((x) => (
                         <option key={x.id} value={x.id}>
                           {x.name}
+                          {commissionSummary(x) && ' · ' + commissionSummary(x)}
                         </option>
                       ))}
                     </select>
