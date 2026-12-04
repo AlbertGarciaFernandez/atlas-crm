@@ -52,3 +52,7 @@ Comparar `ux-baseline/1440x900-light-sales.png` con `ux-pipeline/1440x900-light-
 ## F3 · TASS-01/02/03
 
 `preview-screenshots/ux-intake/1440x900-light-request-form.png` (formulario con dos edades y bloques Disney y crucero) y `1440x900-light-trip-files.png` (lista filtrada por Quoting y búsqueda). Inspeccionadas en Chromium; se cambiaron las etiquetas ambiguas From/To por Start date/End date. Sin móvil ni modo oscuro en este incremento.
+
+## F4 · Reemplazo guiado
+
+`preview-screenshots/ux-scenarios/1440x900-light-preview.png`: vista previa del escenario vacío con conteos actuales y resultantes, copia y confirmación. Inspeccionada en Chromium; sin móvil ni modo oscuro en este incremento.

@@ -1,7 +1,9 @@
 import {useState} from 'react';
-import {exportWorkspace} from '../../export-workspace.ts';
+import {localDate} from '../../../src/dates.ts';
+import {downloadArchive} from '../../export-workspace.ts';
 import {Panel} from '../../ui/layout.tsx';
-import {initialWorkspace, type AppWorkspace, type WorkspaceChange} from '../../workspace.ts';
+import type {AppWorkspace, WorkspaceChange} from '../../workspace.ts';
+import {ReplaceWorkspace} from './ReplaceWorkspace.tsx';
 
 type Props = {
   state: AppWorkspace | null;
@@ -11,7 +13,8 @@ type Props = {
 };
 
 export function LocalDataActions({state, failed, change, notice}: Props) {
-  const [pending, setPending] = useState<'export' | 'reset' | null>(null);
+  const [pending, setPending] = useState<'export' | null>(null),
+    [resetting, setResetting] = useState(false);
 
   async function handleExport() {
     if (
@@ -24,34 +27,10 @@ export function LocalDataActions({state, failed, change, notice}: Props) {
       return;
     setPending('export');
     try {
-      const url = URL.createObjectURL(await exportWorkspace(state));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'atlas-local-archive.json';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await downloadArchive(state);
       notice('Local archive exported. Keep it private.');
     } catch (error) {
       notice(error instanceof Error ? error.message : 'Export failed.');
-    } finally {
-      setPending(null);
-    }
-  }
-
-  async function handleReset() {
-    if (
-      !state ||
-      pending ||
-      !confirm(
-        'Replace your current workspace, including edits, imported research and attachments, with the original synthetic demo? To keep a copy, cancel and use Export local data first.',
-      )
-    )
-      return;
-    setPending('reset');
-    try {
-      await change(initialWorkspace);
     } finally {
       setPending(null);
     }
@@ -65,8 +44,8 @@ export function LocalDataActions({state, failed, change, notice}: Props) {
       </button>
       <h3>Reset demo</h3>
       <p>
-        Replace the current workspace with the original demo. Export a copy first to keep edits,
-        imported research and attachments.
+        Replace the current workspace with the original demo. You will see what is removed and can
+        keep a copy before anything changes.
       </p>
       {!state && (
         <p>
@@ -75,9 +54,23 @@ export function LocalDataActions({state, failed, change, notice}: Props) {
             : 'Opening workspace…'}
         </p>
       )}
-      <button className="secondary" disabled={!state || !!pending} onClick={handleReset}>
-        {pending === 'reset' ? 'Resetting…' : 'Reset demo'}
-      </button>
+      {state && resetting ? (
+        <ReplaceWorkspace
+          state={state}
+          change={change}
+          notice={notice}
+          target={{key: 'original', referenceDate: localDate(), reason: 'reset'}}
+          onClose={() => setResetting(false)}
+        />
+      ) : (
+        <button
+          className="secondary"
+          disabled={!state || !!pending}
+          onClick={() => setResetting(true)}
+        >
+          Reset demo
+        </button>
+      )}
     </Panel>
   );
 }

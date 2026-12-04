@@ -46,6 +46,8 @@ export type AppWorkspace = Workspace & {
   rules?: Rule[];
   ruleHistory?: RuleRun[];
   acceptances?: import('../src/application/booking.ts').Acceptance[];
+  /** Which demo scenario this workspace was loaded from (DEMO-01). Absent for older workspaces. */
+  scenario?: import('../src/scenarios.ts').ScenarioMeta;
 };
 export function initialWorkspace(): AppWorkspace {
   return {...seedWorkspace(), travel: seedTravel()};

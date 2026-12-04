@@ -20,6 +20,9 @@
 | F3 · TASS-03 | Búsqueda y lista de expedientes | La búsqueda de la bandeja ya existía; ahora incluye email, teléfono, salida, próxima acción y bloques. `src/trip-status.ts`: estado derivado (Quoting, Upcoming, Traveling, Completed, Cancelled) con motivo, filtros por estado, cliente y texto, enlace al expediente; visible en Trips sin expediente seleccionado. 194 unit, 103 E2E. |
 | F3 · Pendiente | Drawer de oportunidad y tablas CRM-01 | Drawer y migración de Customers/Inquiries a tablas; estado del expediente en su encabezado (MOD-03). |
 | Presupuesto | Baseline de `react/app.css` re-medido | Aprobado por el usuario (4 de diciembre de 2026): 27 915 → 33 427 bytes, medido tras F3. Antes de F3 ya estaba en 31 975 (tokens, tema oscuro, diálogos, navegación); F3 añade ~1,4 KB. Se mantiene el margen del 15 % y los límites de JS y worker; PERF-01 vuelve a medir. |
-| F4–F7 | Pendientes | Ver [plan](UX_REFINEMENT_PLAN.md). |
+| F4 · DEMO-01 | Contrato del generador | `src/scenarios.ts`: escenarios `empty`, `original`, `original-samples`; determinista, metadatos separados del formato IndexedDB; conteos que respetan los fallbacks. [Especificación](DEMO_DATA_SPEC.md). |
+| F4 · DEMO-03 / UX-08 | Reemplazo guiado y reset con impacto | Settings → Demo scenarios y Reset demo comparten `ReplaceWorkspace`: vista previa sin escritura, copia ofrecida (un fallo exige nueva decisión), confirmación, Cancel, una escritura versionada; otra pestaña bloquea sin cambios. Mismo escenario y fecha: Load no se ofrece, Recreate es aparte. 199 unit, 107 E2E. |
+| F4 · Pendiente | DEMO-02 y DEMO-04 | Escenarios Full/Disney/Crucero/A medida con las 12 historias sobre comandos de dominio; PDF sintético como adjunto real. |
+| F5–F7 | Pendientes | Ver [plan](UX_REFINEMENT_PLAN.md). |
 
 Sin dependencias nuevas de ejecución. ESLint, TypeScript ESLint, React Hooks y Prettier son dependencias de desarrollo. No se tocó `main`, la rama de referencia ni datos locales del usuario. Sin push, merge, despliegue ni publicación.

@@ -1,0 +1,35 @@
+# Demo data and scenarios (F4)
+
+## Generator contract (DEMO-01)
+
+`src/scenarios.ts` · `generateScenario(key, {referenceDate, seed, now})` returns `{snapshot, counts, diagnostics}`. It is pure: the same key, generator version, reference date and seed give the same records and relations. `now` only fills `scenario.generatedAt`. The module never writes.
+
+Each snapshot carries `scenario: {key, generatorVersion, referenceDate, seed, generatedAt}`. This metadata is separate from the IndexedDB format (`workspaceMeta`) and from the snapshot `version`. Changing `SCENARIO_GENERATOR_VERSION` does not touch saved workspaces.
+
+| Key | Content | Dates |
+|---|---|---|
+| `empty` | Public supplier catalog only; every collection written empty, including `travel` and `leads`, so nothing falls back to the seed | — |
+| `original` | Same records as the previous reset (`initialWorkspace`) with the four seed inquiries written explicitly | Fixed dates of the built-in demo |
+| `original-samples` | `original` + the five sample files (`src/sample-data.ts`) | Fixed trip dates; sample inquiries received at the reference date, 09:00 UTC |
+
+Fixed dates are not moved to the reference date; the preview says so. Operational alerts keep using the real local date. The additive "Add sample customers" action on Overview stays as before.
+
+## Counts
+
+`workspaceCounts` counts what the app shows, including the seed fallbacks for an older workspace without `travel` or `leads`: customers, trips, active and archived inquiries, quotes, bookings, payment and refund movements, services, itinerary activities, tasks, communications, commission records, client packs, attachments (count and bytes) and whether supplier research was imported.
+
+## Replacement (DEMO-03, UX-08)
+
+Settings → Demo scenarios (load) and Local data → Reset demo (the `original` scenario) share `ReplaceWorkspace`:
+
+1. Preview without writing: current and resulting counts, imported research, diagnostics.
+2. Copy offered: downloads the private archive. A failed copy does not count; replacing then needs "Replace without keeping a copy" again.
+3. Explicit confirmation, visible Cancel.
+4. One write through the versioned commit. If another tab changed the workspace, nothing is replaced ("No data was changed").
+
+If the selected scenario, generator version, reference date and seed match the loaded one, Load is not offered and edits stay; "Recreate from scratch…" opens the same guided replacement. Legacy keeps its own reset.
+
+## Pending
+
+- DEMO-02: Full, Disney & Universal, Cruise specialist and Tailor-made scenarios built through domain commands (12 stories, target volumes).
+- DEMO-04: valid synthetic PDF fixture as a real attachment.

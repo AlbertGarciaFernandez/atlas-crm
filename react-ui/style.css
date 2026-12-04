@@ -2376,3 +2376,15 @@ tr[data-route-source]:focus {
   border-radius: var(--radius);
   padding: 12px;
 }
+
+/* DEMO-03 / UX-08 guided replacement */
+.replace-workspace {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-top: 8px;
+}
+.replace-workspace h4 {
+  margin: 14px 0 4px;
+}

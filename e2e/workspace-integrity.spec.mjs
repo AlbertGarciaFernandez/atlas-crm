@@ -58,8 +58,11 @@ test(`a React save preserves an unreadable workspace after startup (${label})`,a
   try{await changeWorkspace(db,()=>snapshot);}finally{db.close();}
  },broken);
  await openModule(page,'Settings');
- page.once('dialog',dialog=>dialog.accept());
  await page.getByRole('button',{name:'Reset demo'}).click();
+ const flow=page.getByRole('region',{name:'Reset demo'});
+ await flow.getByLabel('Replace without keeping a copy').check();
+ await flow.getByLabel(/I understand that the current workspace/).check();
+ await flow.getByRole('button',{name:'Reset demo now'}).click();
  await expect(page.getByRole('status',{name:'Workspace notice'})).toContainText('No data was changed');
  expect(await page.evaluate(async()=>{
   const {openWorkspace}=await import('/store.mjs');

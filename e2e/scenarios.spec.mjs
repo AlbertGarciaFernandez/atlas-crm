@@ -1,0 +1,127 @@
+// DEMO-03 / UX-08 · scenario preview, copy offered, explicit confirmation, one versioned write.
+import {test, expect} from '@playwright/test';
+import {mkdir} from 'node:fs/promises';
+import {openModule} from './workspace-navigation.mjs';
+import {readStoredWorkspace} from './workspace-db.mjs';
+
+const panel = (page) => page.getByRole('region', {name: 'Demo scenarios'});
+const flow = (page) => page.getByRole('region', {name: /Replace workspace with/});
+
+test('loading the empty scenario previews, offers a copy, replaces once and keeps later edits', async ({
+  page,
+}) => {
+  await page.setViewportSize({width: 1440, height: 900});
+  await page.goto('/#/settings');
+  await panel(page)
+    .getByRole('radio', {name: /Empty workspace/})
+    .check();
+  await panel(page).getByLabel('Reference date').fill('2026-12-04');
+  await panel(page).getByRole('button', {name: 'Preview replacement'}).click();
+  await expect(flow(page).getByRole('row', {name: /^Customers/})).toHaveText(/Customers\s*4\s*0/);
+  await expect(flow(page).getByRole('button', {name: 'Replace workspace'})).toBeDisabled();
+  await mkdir('preview-screenshots/ux-scenarios', {recursive: true});
+  await page.screenshot({
+    path: 'preview-screenshots/ux-scenarios/1440x900-light-preview.png',
+    fullPage: true,
+  });
+  const download = page.waitForEvent('download');
+  await flow(page).getByRole('button', {name: 'Download a copy first'}).click();
+  expect((await download).suggestedFilename()).toBe('atlas-local-archive.json');
+  await expect(flow(page).getByLabel('Replace without keeping a copy')).toHaveCount(0);
+  await flow(page)
+    .getByLabel(/I understand that the current workspace/)
+    .check();
+  await flow(page).getByRole('button', {name: 'Replace workspace'}).click();
+  await expect(page.getByRole('status', {name: 'Workspace notice'})).toHaveText(
+    'Workspace replaced with “Empty workspace”.',
+  );
+  let ws = await readStoredWorkspace(page);
+  expect(ws.travel.customers).toHaveLength(0);
+  expect(ws.leads).toHaveLength(0);
+  expect(ws.suppliers.length).toBeGreaterThan(100);
+  expect(ws.scenario).toMatchObject({
+    key: 'empty',
+    referenceDate: '2026-12-04',
+    generatorVersion: 1,
+    seed: 1,
+  });
+  // An edit after loading, then the same scenario and date: Load is a no-op, recreating is a separate step.
+  await openModule(page, 'Customers');
+  await page.getByRole('button', {name: 'New customer'}).click();
+  await page.getByLabel('Name', {exact: true}).fill('Edit after load');
+  await page.getByRole('button', {name: 'Add customer'}).click();
+  await expect(page.getByRole('button', {name: 'Edit after load'})).toBeVisible();
+  await page.reload();
+  await openModule(page, 'Settings');
+  await expect(panel(page)).toContainText(
+    'Loaded from “Empty workspace”, reference date 2026-12-04',
+  );
+  await panel(page)
+    .getByRole('radio', {name: /Empty workspace/})
+    .check();
+  await panel(page).getByLabel('Reference date').fill('2026-12-04');
+  await expect(panel(page).getByRole('status')).toContainText('already loaded');
+  await expect(panel(page).getByRole('button', {name: 'Preview replacement'})).toHaveCount(0);
+  await panel(page).getByRole('button', {name: 'Recreate from scratch…'}).click();
+  await expect(flow(page).getByRole('row', {name: /^Customers/})).toHaveText(/Customers\s*1\s*0/);
+  await flow(page).getByRole('button', {name: 'Cancel'}).click();
+  ws = await readStoredWorkspace(page);
+  expect(ws.travel.customers.map((c) => c.name)).toEqual(['Edit after load']);
+});
+
+test('a failed copy is not a copy: replacing needs a new explicit decision', async ({page}) => {
+  await page.goto('/#/settings');
+  await panel(page).getByRole('button', {name: 'Preview replacement'}).click();
+  await page.evaluate(() => {
+    URL.createObjectURL = () => {
+      throw new Error('Simulated storage failure.');
+    };
+  });
+  const before = await readStoredWorkspace(page);
+  await flow(page).getByLabel('Replace without keeping a copy').check();
+  await flow(page).getByRole('button', {name: 'Download a copy first'}).click();
+  await expect(flow(page).getByRole('alert')).toContainText(
+    'The copy failed: Simulated storage failure. Nothing was replaced.',
+  );
+  await expect(flow(page).getByLabel('Replace without keeping a copy')).not.toBeChecked();
+  await flow(page)
+    .getByLabel(/I understand that the current workspace/)
+    .check();
+  await expect(flow(page).getByRole('button', {name: 'Replace workspace'})).toBeDisabled();
+  expect(await readStoredWorkspace(page)).toEqual(before);
+  await flow(page).getByLabel('Replace without keeping a copy').check();
+  await flow(page).getByRole('button', {name: 'Replace workspace'}).click();
+  await expect(page.getByRole('status', {name: 'Workspace notice'})).toHaveText(
+    /Workspace replaced/,
+  );
+  expect((await readStoredWorkspace(page)).scenario.key).toBe('original-samples');
+});
+
+test('a change from another tab makes the replacement fail with nothing replaced', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/#/settings');
+  await panel(page)
+    .getByRole('radio', {name: /Empty workspace/})
+    .check();
+  await panel(page).getByRole('button', {name: 'Preview replacement'}).click();
+  await flow(page).getByLabel('Replace without keeping a copy').check();
+  await flow(page)
+    .getByLabel(/I understand that the current workspace/)
+    .check();
+  const other = await context.newPage();
+  await other.goto('/');
+  await openModule(other, 'Customers');
+  await other.getByRole('button', {name: 'New customer'}).click();
+  await other.getByLabel('Name', {exact: true}).fill('Other tab customer');
+  await other.getByRole('button', {name: 'Add customer'}).click();
+  await expect(other.getByRole('button', {name: 'Other tab customer'})).toBeVisible();
+  await flow(page).getByRole('button', {name: 'Replace workspace'}).click();
+  await expect(page.getByRole('status', {name: 'Workspace notice'})).toContainText(
+    'No data was changed',
+  );
+  const ws = await readStoredWorkspace(page);
+  expect(ws.travel.customers.some((c) => c.name === 'Other tab customer')).toBe(true);
+  expect(ws.scenario).toBeUndefined();
+});
