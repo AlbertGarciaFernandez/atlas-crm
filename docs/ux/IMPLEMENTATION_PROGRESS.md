@@ -8,7 +8,8 @@
 | F1 · DS-01 | Paleta compartida verificada | Superficies, campos, etiquetas, foco y error en ambos temas; [tokens activos y alcance](DESIGN_SYSTEM.md). |
 | F2 · NAV-02 | Breadcrumb y paleta verificados | Expediente y panel enlazados, Back preservado, búsqueda por área y teclado. [Mapa](NAVIGATION_ARCHITECTURE.md). |
 | F2 · NAV-01 | Sidebar agrupada | Vista inicial reducida, sección activa, preferencia compacta, menú móvil y Escape. Tests de dominio/navegación conservan sus aserciones; el helper abre los grupos reales. [Mapa](NAVIGATION_ARCHITECTURE.md). |
+| Antes de NAV-03 | Refactor del shell y controles de código | `main.tsx` solo monta React. App, despacho de vistas, navegación, sesión IndexedDB y header quedan separados. ESLint y Prettier en CI, sin reformatear módulos no relacionados. |
 | F2 · NAV-03 | Siguiente | Mover administración a Settings sin cambiar las semánticas de exportación y persistencia. |
 | F3–F7 | Pendientes | Ver [plan](UX_REFINEMENT_PLAN.md). |
 
-Sin dependencias nuevas. No se tocó `main`, la rama de referencia ni datos locales del usuario. Sin push, merge, despliegue ni publicación.
+Sin dependencias nuevas de ejecución. ESLint, TypeScript ESLint, React Hooks y Prettier son dependencias de desarrollo. No se tocó `main`, la rama de referencia ni datos locales del usuario. Sin push, merge, despliegue ni publicación.

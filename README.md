@@ -21,6 +21,12 @@ The core now includes a local-first browser preview. Run `npm run build` and `py
 
 For browser tests, run `npx playwright install chromium`, `npm run build`, and `npm run test:e2e`. Playwright starts its own loopback server on port 4173; set `ATLAS_E2E_PORT` to another free port if needed. The test server does not reuse the interactive preview on port 8080.
 
+## Code quality
+
+- `npm run lint` checks the TypeScript domain and React UI, including the Rules of Hooks and effect dependencies.
+- `npm run format` formats the app shell and the first set of migrated views; `npm run format:check` checks the same files without changing them. For another file, use `npm exec -- prettier --write path/to/file.tsx`. Expand CI formatting coverage as each module is migrated, rather than reformatting unrelated files in feature changes.
+- Both checks run in the verification workflow before typecheck, unit tests, build and E2E. Keep behavior changes separate from mechanical formatting and use named handlers when JSX would otherwise contain a multi-step operation.
+
 Keep private datasets and credentials outside the public repository. The public demo will use approved real supplier research and synthetic travelers and bookings. No real messaging, bookings, payments or production connection will be enabled.
 
 The workspace is saved in this browser. If Atlas reports unreadable local data, keep the browser profile and do not clear site data. Atlas will not replace an unreadable workspace with examples. If a form cannot be saved, keep it open until you have copied the draft or can retry.

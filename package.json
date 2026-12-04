@@ -7,6 +7,9 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "lint": "eslint --max-warnings=0 react-ui src",
+    "format": "prettier --write 'react-ui/app/*.{ts,tsx}' react-ui/main.tsx react-ui/Bookings.tsx react-ui/Suppliers.tsx react-ui/features/demo/Overview.tsx react-ui/ui/SubmitForm.tsx eslint.config.mjs .prettierrc.json",
+    "format:check": "prettier --check 'react-ui/app/*.{ts,tsx}' react-ui/main.tsx react-ui/Bookings.tsx react-ui/Suppliers.tsx react-ui/features/demo/Overview.tsx react-ui/ui/SubmitForm.tsx eslint.config.mjs .prettierrc.json",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.react.json",
     "audit:catalog": "node --experimental-strip-types scripts/audit-catalog.mjs",
@@ -17,16 +20,21 @@
     "ai:demo": "node --experimental-strip-types scripts/ai-route.mjs"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
     "@playwright/test": "1.56.1",
-    "esbuild": "0.28.2",
     "@types/react": "19.3.0",
-    "@types/react-dom": "19.2.7"
+    "@types/react-dom": "19.2.7",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.74.0",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.6.2",
+    "typescript": "5.9.3"
   },
   "dependencies": {
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
     "pdf-lib": "1.17.1",
-    "pdfjs-dist": "6.5.438"
+    "pdfjs-dist": "6.5.438",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }
