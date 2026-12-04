@@ -163,9 +163,6 @@ export function Sidebar({
             );
           })}
         </nav>
-        <a className="legacy-link" href={new URL('../legacy.html', import.meta.url).href}>
-          Legacy interface ↗
-        </a>
         <footer>
           <span className="local-dot" /> LOCAL WORKSPACE
         </footer>

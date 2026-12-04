@@ -8,14 +8,21 @@ export const areas = {
   'Commercial Intelligence': ['suppliers', 'pricing', 'commercial'],
   Finance: ['commission-ledger'],
   'Communication & Marketing': ['communications', 'campaigns'],
-  Automation: ['tasks', 'alerts', 'agency-automation', 'rules', 'automation', 'reminders'],
+  Automation: ['tasks', 'alerts', 'agency-automation'],
   Intelligence: ['copilot', 'analytics', 'documents'],
   Settings: ['settings'],
 } as const satisfies Record<string, readonly Page[]>;
 
-export const moduleArea = new Map<Page, string>(
-  Object.entries(areas).flatMap(([area, pages]) => pages.map((page) => [page, area] as const)),
-);
+/** Addresses kept for links and bookmarks that open a tab of another screen instead of their own menu entry. */
+export const tabAddresses = {
+  rules: 'Automation',
+  automation: 'Automation',
+  reminders: 'Automation',
+} as const satisfies Partial<Record<Page, string>>;
+export const moduleArea = new Map<Page, string>([
+  ...Object.entries(areas).flatMap(([area, pages]) => pages.map((page) => [page, area] as const)),
+  ...(Object.entries(tabAddresses) as [Page, string][]),
+]);
 export const moduleLabels: Record<Page, string> = {
   overview: 'Overview',
   customers: 'Customers',
@@ -26,7 +33,7 @@ export const moduleLabels: Record<Page, string> = {
   tasks: 'Tasks & follow-up',
   communications: 'Communication center',
   campaigns: 'Campaign drafts',
-  'agency-automation': 'Agency automation',
+  'agency-automation': 'Automation center',
   alerts: 'Alerts & deadlines',
   calendar: 'Agency calendar',
   trips: 'Trips & itineraries',
@@ -40,8 +47,8 @@ export const moduleLabels: Record<Page, string> = {
   commercial: 'Commercial workflow',
   proposals: 'Proposals',
   copilot: 'Atlas Copilot',
-  rules: 'Automation builder',
-  automation: 'Workflow engine',
+  rules: 'Payment reminder rules',
+  automation: 'Supplier data checks',
   reminders: 'Payment reminders',
   settings: 'Settings',
 };

@@ -4,7 +4,7 @@ import {readStoredWorkspace} from './workspace-db.mjs';
 
 test('Settings is reachable from the sidebar and owns local data management', async ({page}) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', {name: 'Travel operations'})).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Today at the agency'})).toBeVisible();
   await expect(page.getByRole('button', {name: 'Export local data'})).toHaveCount(0);
   await expect(page.getByRole('region', {name: 'Restore a local archive'})).toHaveCount(0);
   await page.getByRole('complementary').getByRole('button', {name: 'Settings', exact: true}).click();

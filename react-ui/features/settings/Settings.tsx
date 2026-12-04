@@ -3,6 +3,7 @@ import {Heading, Panel} from '../../ui/layout.tsx';
 import type {AppWorkspace, WorkspaceChange} from '../../workspace.ts';
 import {LocalDataActions} from './LocalDataActions.tsx';
 import {DemoScenarios} from './DemoScenarios.tsx';
+import {SampleDataLoader} from '../../sample-data.tsx';
 
 type Props = {
   state: AppWorkspace | null;
@@ -44,6 +45,7 @@ export function Settings({
         </div>
       </Panel>
       <DemoScenarios state={state} change={change} notice={notice} />
+      {state && <SampleDataLoader state={state} change={change} />}
       <LocalDataActions state={state} failed={failed} change={change} notice={notice} />
       <ArchiveRestore />
     </>

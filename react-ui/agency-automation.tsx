@@ -20,7 +20,7 @@ type Props = {
   state: AppWorkspace;
   change: (fn: (s: AppWorkspace) => AppWorkspace) => Promise<boolean>;
 };
-export function AgencyAutomation({state, change}: Props) {
+export function AgencyAutomation({state, change, embedded = false}: Props & {embedded?: boolean}) {
   const [date, setDate] = useState(today()),
     [days, setDays] = useState(7),
     [review, setReview] = useState<Candidate[] | null>(null),
@@ -82,13 +82,20 @@ export function AgencyAutomation({state, change}: Props) {
   const open = (review ?? []).filter((r) => !['applied', 'rejected'].includes(stateOf(r.id)));
   return (
     <>
-      <div className="heading">
-        <h1 tabIndex={-1}>Agency automation</h1>
-        <p>
-          Simulate, review and apply local tasks for incoming inquiries, unpaid installments and
-          unconfirmed services. No scheduled execution or outbound communication.
-        </p>
-      </div>
+      {!embedded && (
+        <div className="heading">
+          <h1 tabIndex={-1}>Agency automation</h1>
+          <p>
+            Preview, review and apply local tasks for incoming inquiries, unpaid installments and
+            unconfirmed services. No scheduled execution or outbound communication.
+          </p>
+        </div>
+      )}
+      <p className="small-note">
+        Atlas looks for new inquiries without a reply, installments coming due and services still
+        unconfirmed, and proposes a follow-up task for each. Nothing runs on its own: you preview,
+        review and choose which tasks to record.
+      </p>
       <section className="panel">
         <h2>Review automation candidates</h2>
         <div className="fields">

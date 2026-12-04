@@ -43,8 +43,8 @@ test('a workspace first created by the legacy UI still opens sample travel files
  // Wait until legacy has stored its initial snapshot (it seeds suppliers only, without travel).
  await expect.poll(()=>page.evaluate(()=>new Promise(resolve=>{const r=indexedDB.open('atlas-crm-demo-v1');r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains('workspace')){db.close();resolve(false);return;}const g=db.transaction('workspace').objectStore('workspace').get('current');g.onsuccess=()=>{db.close();resolve(!!g.result&&g.result.travel===undefined);};};r.onerror=()=>resolve(false);}))).toBe(true);
  await page.goto('/');
- await expect(page.getByRole('link',{name:'Open the Orlando trip'})).toBeVisible();
- await page.getByRole('link',{name:'Open the Orlando travel file'}).click();
+ await expect(page.getByRole('heading',{name:'Today at the agency'})).toBeVisible();
+ await page.getByRole('button',{name:'Orlando',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Orlando',level:2})).toBeVisible();
  await expect(page.getByText('Travel file not found')).toHaveCount(0);
  await page.getByLabel('Trip').selectOption({label:'Japan · Tokyo & Kyoto · 2027-05-10'});

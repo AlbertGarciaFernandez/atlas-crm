@@ -371,3 +371,59 @@ export function reconcileCommission(
       : l,
   );
 }
+
+/** MOD-05 · Where a booking's commission stands for the agency, on the local calendar day `today`. */
+export type CommissionStage = 'to-confirm' | 'to-collect' | 'overdue' | 'settled';
+type Row = ReturnType<typeof commissionRows>[number];
+export function commissionStage(r: Row, today: string): CommissionStage {
+  if (r.status === 'unconfirmed') return 'to-confirm';
+  if (r.status === 'received' || r.status === 'reconciled') return 'settled';
+  return r.expectedAt && r.expectedAt < today ? 'overdue' : 'to-collect';
+}
+/**
+ * Totals, per-supplier figures and expected receipts by month. Estimates only count bookings without a
+ * supplier confirmation, so one booking is never counted as both estimated and confirmed.
+ */
+export function commissionSummary(rows: Row[], bookingTotals: Map<string, number>, today: string) {
+  const sum = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
+  const open = (r: Row) => (r.outstanding !== null && r.outstanding > 0 ? r.outstanding : 0);
+  const unconfirmed = rows.filter((r) => r.status === 'unconfirmed');
+  const totals = {
+    estimatedUnconfirmed: sum(unconfirmed.map((r) => r.estimate ?? 0)),
+    unknownEstimates: unconfirmed.filter((r) => r.estimate === null).length,
+    confirmed: sum(rows.map((r) => r.confirmed ?? 0)),
+    received: sum(rows.map((r) => r.received)),
+    toCollect: sum(rows.map(open)),
+    overdue: sum(rows.filter((r) => commissionStage(r, today) === 'overdue').map(open)),
+  };
+  const suppliers = [...new Set(rows.map((r) => r.supplierName))]
+    .map((name) => {
+      const own = rows.filter((r) => r.supplierName === name);
+      return {
+        name,
+        bookings: own.length,
+        bookingValue: sum(own.map((r) => bookingTotals.get(r.bookingId) ?? 0)),
+        estimatedUnconfirmed: sum(
+          own.filter((r) => r.status === 'unconfirmed').map((r) => r.estimate ?? 0),
+        ),
+        confirmed: sum(own.map((r) => r.confirmed ?? 0)),
+        received: sum(own.map((r) => r.received)),
+        toCollect: sum(own.map(open)),
+      };
+    })
+    .sort((a, b) => b.bookingValue - a.bookingValue || a.name.localeCompare(b.name));
+  const months = new Map<string, number>();
+  for (const r of rows.filter((r) => open(r) > 0)) {
+    const key = !r.expectedAt
+      ? 'No date'
+      : r.expectedAt < today
+        ? 'Overdue'
+        : r.expectedAt.slice(0, 7);
+    months.set(key, (months.get(key) ?? 0) + open(r));
+  }
+  const order = (k: string) => (k === 'Overdue' ? '0' : k === 'No date' ? '9' : k);
+  const expected = [...months]
+    .map(([month, cents]) => ({month, cents}))
+    .sort((a, b) => order(a.month).localeCompare(order(b.month)));
+  return {totals, suppliers, expected};
+}

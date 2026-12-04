@@ -1,7 +1,10 @@
 import {useState, type FormEvent} from 'react';
 import {
   commissionRows,
+  commissionStage,
+  commissionSummary,
   compareStatement,
+  type CommissionStage,
   confirmCommission,
   reconcileCommission,
   recordCommissionAdjustment,
@@ -9,6 +12,7 @@ import {
   reverseCommissionReceipt,
   type CommissionRecord,
 } from '../src/commission-ledger.ts';
+import {localDate} from '../src/dates.ts';
 import {travelOf, type AppWorkspace} from './workspace.ts';
 const money = (n: number | null) =>
   n === null
@@ -29,22 +33,40 @@ const statusLabels = {
   reconciled: 'Reconciled',
 } as const;
 
+const stageLabels: Record<CommissionStage | 'all', string> = {
+  all: 'All',
+  'to-confirm': 'To confirm',
+  'to-collect': 'To collect',
+  overdue: 'Overdue',
+  settled: 'Settled',
+};
+
 export function CommissionLedger({state, change, tripId, openTrip}: Props) {
-  const rows = commissionRows(
-    travelOf(state),
+  const travel = travelOf(state),
+    today = localDate();
+  const all = commissionRows(
+    travel,
     state.commercialLinks ?? [],
     state.commissionLedger ?? [],
   ).filter((r) => !tripId || r.tripId === tripId);
+  const [stage, setStage] = useState<CommissionStage | 'all'>('all');
+  const rows = all.filter((r) => stage === 'all' || commissionStage(r, today) === stage);
+  const summary = commissionSummary(
+    all,
+    new Map(travel.bookings.map((b) => [b.id, b.total])),
+    today,
+  );
+  const tripLabel = (id: string) => {
+    const t = travel.trips.find((x) => x.id === id);
+    const c = t && travel.customers.find((x) => x.id === t.customerId);
+    return t ? `${t.destination}${c ? ' · ' + c.name : ''}` : '';
+  };
   const [selected, setSelected] = useState(''),
     [busy, setBusy] = useState(false),
     [statement, setStatement] = useState(''),
     [reviewed, setReviewed] = useState(false);
-  const row = rows.find((r) => r.bookingId === selected);
-  const sums = {
-    estimated: rows.reduce((n, r) => n + (r.estimate ?? 0), 0),
-    confirmed: rows.reduce((n, r) => n + (r.confirmed ?? 0), 0),
-    received: rows.reduce((n, r) => n + r.received, 0),
-  };
+  const row = all.find((r) => r.bookingId === selected);
+  const t = summary.totals;
   let comparison: ReturnType<typeof compareStatement> | null = null,
     comparisonError = '';
   if (statement.trim()) {
@@ -80,31 +102,55 @@ export function CommissionLedger({state, change, tripId, openTrip}: Props) {
           <p>ATLAS · COMMERCIAL FINANCE</p>
           <h1 tabIndex={-1}>Commission ledger</h1>
           <div>
-            Separate quote estimates, supplier-confirmed net agency commission and recorded
-            receipts.
+            Agency commission per booking: estimated from your supplier agreements, confirmed by the
+            supplier, collected and reconciled against the supplier statement.
           </div>
         </div>
       )}
       <section className="panel">
         <h2>Booking-linked commissions</h2>
         <p>
-          Customer collections are not agency commission. Only reservations recorded from an
-          approved proposal are included here. Unknown estimates stay unknown.
+          Customer payments are not agency commission. Bookings recorded from an approved quote are
+          listed here; an estimate is only shown while the supplier has not confirmed the amount.
         </p>
-        <div className="journey-metrics">
+        <div className="journey-metrics journey-metrics-4">
           <div>
-            <small>Known estimates</small>
-            <strong>{money(sums.estimated)}</strong>
-            <small>{rows.filter((r) => r.estimate === null).length} unknown</small>
+            <small>Estimated, not confirmed</small>
+            <strong>{money(t.estimatedUnconfirmed)}</strong>
+            <small>
+              {t.unknownEstimates
+                ? `${t.unknownEstimates} without an agreement rate`
+                : 'From supplier agreements'}
+            </small>
           </div>
           <div>
             <small>Confirmed net commission</small>
-            <strong>{money(sums.confirmed)}</strong>
+            <strong>{money(t.confirmed)}</strong>
           </div>
           <div>
-            <small>Recorded commission receipts</small>
-            <strong>{money(sums.received)}</strong>
+            <small>Received</small>
+            <strong>{money(t.received)}</strong>
           </div>
+          <div>
+            <small>To collect</small>
+            <strong>{money(t.toCollect)}</strong>
+            {t.overdue > 0 && <small className="alert-high">{money(t.overdue)} overdue</small>}
+          </div>
+        </div>
+        <div className="segmented" role="group" aria-label="Commission stage">
+          {(Object.keys(stageLabels) as (CommissionStage | 'all')[]).map((k) => (
+            <button
+              key={k}
+              type="button"
+              className="secondary"
+              aria-pressed={stage === k}
+              onClick={() => setStage(k)}
+            >
+              {stageLabels[k]} (
+              {k === 'all' ? all.length : all.filter((r) => commissionStage(r, today) === k).length}
+              )
+            </button>
+          ))}
         </div>
         <div className="table-scroll">
           <table>
@@ -130,14 +176,22 @@ export function CommissionLedger({state, change, tripId, openTrip}: Props) {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.bookingId}>
-                  <td>{r.title}</td>
+                  <td>
+                    {r.title}
+                    {!tripId && <small className="cell-note">{tripLabel(r.tripId)}</small>}
+                  </td>
                   <td>{r.supplierName}</td>
                   <td>{money(r.estimate)}</td>
                   <td>{money(r.confirmed)}</td>
                   <td>{money(r.received)}</td>
-                  <td>{money(r.outstanding)}</td>
-                  <td>{r.expectedAt ?? '—'}</td>
-                  <td>{statusLabels[r.status]}</td>
+                  <td>{r.outstanding === null ? '—' : money(r.outstanding)}</td>
+                  <td className="nowrap">
+                    {r.expectedAt ?? '—'}
+                    {commissionStage(r, today) === 'overdue' && (
+                      <small className="cell-note alert-high">overdue</small>
+                    )}
+                  </td>
+                  <td className="nowrap">{statusLabels[r.status]}</td>
                   <td>
                     <div className="rule-actions">
                       <button className="secondary" onClick={() => setSelected(r.bookingId)}>
@@ -154,7 +208,11 @@ export function CommissionLedger({state, change, tripId, openTrip}: Props) {
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={9}>No linked reservations yet. Record a proposal booking first.</td>
+                  <td colSpan={9}>
+                    {all.length
+                      ? 'No commission in this stage.'
+                      : 'No linked reservations yet. Record a booking from a quote first.'}
+                  </td>
                 </tr>
               )}
             </tbody>
@@ -361,6 +419,78 @@ export function CommissionLedger({state, change, tripId, openTrip}: Props) {
           </div>
         )}
       </section>
+      {!tripId && all.length > 0 && (
+        <div className="split">
+          <section className="panel" aria-labelledby="commission-suppliers">
+            <h2 id="commission-suppliers">By supplier</h2>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    {[
+                      'Supplier',
+                      'Bookings',
+                      'Booking value',
+                      'Estimated',
+                      'Confirmed',
+                      'To collect',
+                    ].map((h) => (
+                      <th key={h} scope="col">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.suppliers.map((x) => (
+                    <tr key={x.name}>
+                      <th scope="row">{x.name}</th>
+                      <td>{x.bookings}</td>
+                      <td>{money(x.bookingValue)}</td>
+                      <td>{money(x.estimatedUnconfirmed)}</td>
+                      <td>{money(x.confirmed)}</td>
+                      <td>{money(x.toCollect)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section className="panel" aria-labelledby="commission-expected">
+            <h2 id="commission-expected">Expected receipts</h2>
+            <p className="small-note">
+              Confirmed commission not yet received, by the month the supplier is expected to pay.
+            </p>
+            {summary.expected.length ? (
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Month</th>
+                    <th scope="col">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.expected.map((m) => (
+                    <tr key={m.month}>
+                      <th scope="row" className={m.month === 'Overdue' ? 'alert-high' : undefined}>
+                        {m.month === 'Overdue' || m.month === 'No date'
+                          ? m.month
+                          : new Date(m.month + '-01T12:00:00').toLocaleDateString('en-GB', {
+                              month: 'long',
+                              year: 'numeric',
+                            })}
+                      </th>
+                      <td>{money(m.cents)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p>Nothing to collect.</p>
+            )}
+          </section>
+        </div>
+      )}
       <section className="panel">
         <h2>Compare a supplier statement</h2>
         <p>

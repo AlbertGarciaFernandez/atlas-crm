@@ -19,7 +19,7 @@ test('operations: inquiry, itinerary, quote, prepared contact and automation his
  await page.getByLabel('Subject',{exact:true}).fill('Your Costa Rica proposal');await page.getByLabel('Summary',{exact:true}).fill('Proposal ready for review');
  await page.getByRole('button',{name:'Prepare draft'}).click();
  await expect(page.locator('.customer-trip').filter({hasText:'Your Costa Rica proposal'})).toContainText('Prepared, not sent');
- await openModule(page,'Agency automation');await page.getByLabel('Look ahead days').fill('90');
+ await openModule(page,'Automation center');await page.getByLabel('Look ahead days').fill('90');
  await page.getByRole('button',{name:'Preview agency actions'}).click();
  await expect(page.getByLabel('Automation history')).toContainText('External messages sent: 0');
  await page.reload();

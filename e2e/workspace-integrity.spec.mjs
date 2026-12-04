@@ -51,7 +51,7 @@ test('a stored null is not treated as an absent IndexedDB key',async({page})=>{
 for(const [label,broken] of [['invalid object',{version:1,suppliers:[],travel:{},marker:'keep'}],['stored null',null]]){
 test(`a React save preserves an unreadable workspace after startup (${label})`,async({page})=>{
  await page.goto('/');
- await expect(page.getByRole('heading',{name:'Travel operations'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Today at the agency'})).toBeVisible();
  await page.evaluate(async snapshot=>{
   const {openWorkspace,changeWorkspace}=await import('/store.mjs');
   const db=await openWorkspace();
@@ -113,7 +113,7 @@ test('legacy and React preserve optional and unknown data through saves',async({
 
 test('a React save does not silently reseed a missing workspace after startup',async({page})=>{
  await page.goto('/');
- await expect(page.getByRole('heading',{name:'Travel operations'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Today at the agency'})).toBeVisible();
  await page.evaluate(async()=>{
   const {openWorkspace}=await import('/store.mjs');
   const db=await openWorkspace();

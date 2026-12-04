@@ -5,7 +5,10 @@
 import {acceptAndBook, type Acceptance} from './application/booking.ts';
 import {saveCustomer} from './customers.ts';
 import {addDays} from './dates.ts';
-import type {Supplier, Workspace} from './demo-model.ts';
+import {exampleQuote, type Supplier, type Workspace} from './demo-model.ts';
+import type {Rule} from './commercial.ts';
+import {setRateScope} from './rate-rules.ts';
+import {addLocalAgreement} from './supplier-agreements.ts';
 import {approveProposal, type Proposal} from './documents.ts';
 import {approveOffer, createOffer} from './offers.ts';
 import {
@@ -27,6 +30,7 @@ import {createService, updateService, type Service} from './services.ts';
 import {addItem, recordPayment, type ItemDetails, type Travel} from './travel.ts';
 import {
   confirmCommission,
+  reconcileCommission,
   recordCommissionReceipt,
   type CommissionRecord,
 } from './commission-ledger.ts';
@@ -87,6 +91,14 @@ export type StoryWorkspace = Workspace & {
   guideEntries: GuideEntry[];
   clientPackets: ClientPacket[];
   tripDocuments: TripDocument[];
+  commercialLinks: {
+    proposalId: string;
+    supplierId: string;
+    supplierName: string;
+    priceCents: string;
+    netCents: string | null;
+  }[];
+  rules: Rule[];
 };
 
 /** A stable UUID (version 4 layout) from a name: two FNV-1a lanes stretched to 128 bits. */
@@ -100,11 +112,84 @@ export function stableId(name: string): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${((parseInt(h[16], 16) & 3) | 8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
+/**
+ * Invented partner suppliers with the agency's own agreement for each (the public catalog never gets terms).
+ * `until` is the last booking day of the agreement, in days from the reference date: Caminara is due for renewal.
+ * Brisa's rate is only estimated (no signed scope), so it is never used for an estimate.
+ */
 export const fictionalSuppliers = [
-  {key: 'parks', name: 'Velaro Parks Wholesale', category: 'Theme parks'},
-  {key: 'cruise', name: 'Nautilia Cruise Partners', category: 'Cruise'},
-  {key: 'tours', name: 'Caminara Tours', category: 'Tour operator'},
+  {
+    key: 'parks',
+    name: 'Velaro Parks Wholesale',
+    category: 'Theme parks',
+    score: 88,
+    agreement: {
+      product: 'Theme park packages',
+      gross: '10',
+      share: '80',
+      until: 160,
+      terms: 'Paid 30 days after travel',
+      ref: 'VPW-ES-2026',
+    },
+  },
+  {
+    key: 'cruise',
+    name: 'Nautilia Cruise Partners',
+    category: 'Cruise',
+    score: 82,
+    agreement: {
+      product: 'Cruise fares',
+      gross: '12',
+      share: '80',
+      until: 240,
+      terms: 'Paid 45 days after disembarkation',
+      ref: 'NCP-AG-114',
+    },
+  },
+  {
+    key: 'tours',
+    name: 'Caminara Tours',
+    category: 'Tour operator',
+    score: 79,
+    agreement: {
+      product: 'Tours and hotels',
+      gross: '15',
+      share: '80',
+      until: 21,
+      terms: 'Monthly statement, paid within 30 days',
+      ref: 'CT-2025-07',
+    },
+  },
+  {
+    key: 'hotels',
+    name: 'Altamar Hotels Collection',
+    category: 'Accommodation',
+    score: 84,
+    agreement: {
+      product: 'Hotel stays',
+      gross: '9',
+      share: '80',
+      until: 300,
+      terms: 'Paid after check-out',
+      ref: 'AHC-ES-09',
+    },
+  },
+  {
+    key: 'transfers',
+    name: 'Brisa Transfers',
+    category: 'Transport',
+    score: null,
+    agreement: {
+      product: 'Airport transfers',
+      gross: '10',
+      share: '80',
+      until: null,
+      terms: 'To be agreed',
+      ref: 'Rate card received by email',
+    },
+  },
 ] as const;
+type PartnerKey = (typeof fictionalSuppliers)[number]['key'];
 
 type Ctx = {
   ws: StoryWorkspace;
@@ -123,7 +208,7 @@ function context(ws: StoryWorkspace, referenceDate: string, seed: number): Ctx {
     at: (days, time = '10:00') => `${addDays(referenceDate, days)}T${time}:00.000Z`,
   };
 }
-const sup = (c: Ctx, key: (typeof fictionalSuppliers)[number]['key']) => c.id('supplier-' + key);
+const sup = (c: Ctx, key: PartnerKey) => c.id('supplier-' + key);
 
 function customer(
   c: Ctx,
@@ -234,7 +319,27 @@ function book(
     recordedAt: c.at(plan.acceptedDays, '12:00'),
   });
   c.ws = Object.assign(c.ws, r.workspace);
-  return c.id('booking-' + key);
+  const bookingId = c.id('booking-' + key);
+  estimate(c, proposalId, supplier, bookingId);
+  return bookingId;
+}
+/** The commission estimate of a booked quote, from the supplier's signed agreement (same math as a manual quote). */
+function estimate(c: Ctx, proposalId: string, supplierId: string, bookingId: string) {
+  const partner = fictionalSuppliers.find((p) => sup(c, p.key) === supplierId);
+  const booking = c.ws.travel.bookings.find((b) => b.id === bookingId)!;
+  if (!partner || partner.agreement.until === null) return;
+  const euros = (booking.total / 100).toFixed(2);
+  const q = exampleQuote(euros, euros, partner.agreement.gross, partner.agreement.share);
+  c.ws.commercialLinks = [
+    ...c.ws.commercialLinks,
+    {
+      proposalId,
+      supplierId,
+      supplierName: partner.name,
+      priceCents: q.priceCents.toString(),
+      netCents: q.netCents?.toString() ?? null,
+    },
+  ];
 }
 function pay(c: Ctx, bookingId: string, amount: string, days: number, ref: string) {
   c.ws.travel = recordPayment(c.ws.travel, bookingId, amount, c.at(days, '15:00'), 'RCPT-' + ref);
@@ -754,6 +859,13 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
       [2, 'Walt Disney Studios', d('09:30', 'Walt Disney Studios', 'Walk')],
       [3, 'Train home', d('16:00', 'Marne-la-Vallée', 'Train')],
     ]);
+    c.ws.commissionLedger = confirmCommission(c.ws.travel, c.ws.commissionLedger, {
+      bookingId: b,
+      amount: '181.20',
+      evidence: 'Supplier booking confirmation VPW-88213',
+      at: c.at(-49),
+      expectedAt: c.day(43),
+    });
     task(c, 'paris-docs', cust, trip, 'Send travel documents and park tickets', 3, 'high');
   },
   virgin(c) {
@@ -919,6 +1031,13 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
         disembark: c.day(32),
       },
     });
+    c.ws.commissionLedger = confirmCommission(c.ws.travel, c.ws.commissionLedger, {
+      bookingId: b,
+      amount: '364.80',
+      evidence: 'Supplier booking confirmation NCP-55302',
+      at: c.at(-69),
+      expectedAt: c.day(77),
+    });
     note(
       c,
       'overdue-remind',
@@ -977,6 +1096,54 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
       amount: '150',
       reference: 'CT-REM-30418',
       at: c.at(-10),
+    });
+    // An earlier trip of the same customer, settled: confirmed, received and reconciled with the statement.
+    const earlier = inquiry(
+      c,
+      'commission-rome',
+      cust,
+      'Rome city break',
+      '1600',
+      brief({type: 'other', start: c.day(-128), end: c.day(-124), products: ['hotel']}),
+      -200,
+      'Phone',
+    );
+    const rome = tripFrom(c, 'commission-rome', earlier);
+    const rq = quote(c, 'commission-rome', rome, 'Rome, 4 nights', [
+      L('l1', 'Hotel near Piazza Navona (double)', 4, '280'),
+    ]);
+    toProposalStage(c, earlier, rq);
+    const rb = book(c, 'commission-rome', rq, sup(c, 'hotels'), {
+      deposit: '1120',
+      depositDue: -178,
+      balanceDue: -178,
+      acceptedDays: -180,
+    });
+    pay(c, rb, '1120', -179, 'ROM-1');
+    items(c, 'commission-rome', rome, [
+      [0, 'Flight to Rome and hotel check-in', d('14:00', 'Rome', 'Taxi')],
+      [1, 'Vatican Museums', d('09:00', 'Vatican City', 'Walk')],
+      [4, 'Flight home', d('18:00', 'Fiumicino airport', 'Train')],
+    ]);
+    c.ws.commissionLedger = confirmCommission(c.ws.travel, c.ws.commissionLedger, {
+      bookingId: rb,
+      amount: '80.64',
+      evidence: 'Supplier commission statement AHC-2026-08, line 3',
+      at: c.at(-100),
+      expectedAt: c.day(-90),
+    });
+    c.ws.commissionLedger = recordCommissionReceipt(c.ws.commissionLedger, {
+      bookingId: rb,
+      amount: '80.64',
+      reference: 'AHC-REM-7741',
+      at: c.at(-92),
+    });
+    c.ws.commissionLedger = reconcileCommission(c.ws.commissionLedger, {
+      bookingId: rb,
+      statementReference: 'AHC-2026-08',
+      statement: 'AHC-REM-7741;80,64',
+      reviewed: true,
+      at: c.at(-88),
     });
   },
   confirmation(c) {
@@ -1088,13 +1255,61 @@ export function buildStories(
     id: sup(c, s.key),
     name: s.name,
     category: s.category,
-    registration: 'pending_verification',
+    registration: s.agreement.until === null ? 'pending_verification' : 'registered',
     eligibility: true,
-    score: null,
+    score: s.score,
     kind: 'supplier',
     origin: 'example',
   }));
   c.ws.suppliers = [...c.ws.suppliers, ...examples];
+  c.ws.commercialLinks = c.ws.commercialLinks ?? [];
+  // Each partner's agreement goes through the same commands as one typed in the supplier profile.
+  for (const s of fictionalSuppliers) {
+    const a = s.agreement,
+      rateId = 'local-' + c.id('agreement-' + s.key);
+    let next: Workspace = addLocalAgreement(c.ws, sup(c, s.key), {
+      id: rateId,
+      brand: '',
+      product: a.product,
+      gross: a.gross,
+      base: 'Total booking value before taxes',
+      paymentTerms: a.terms,
+      checkedAt: c.day(-30),
+      reference: a.ref,
+      context: a.until === null ? 'Rate card, not signed' : 'Signed agency agreement, Spain',
+      status: a.until === null ? 'estimated' : 'confirmed',
+    });
+    if (a.until !== null)
+      next = setRateScope(next, sup(c, s.key), rateId, {
+        market: 'ES',
+        brand: '',
+        product: a.product,
+        bookFrom: c.day(-365),
+        bookUntil: c.day(a.until),
+        travelFrom: c.day(-365),
+        travelUntil: c.day(a.until + 365),
+        priority: 'standard',
+        share: a.share,
+        base: 'total',
+      });
+    c.ws.suppliers = next.suppliers;
+  }
+  c.ws.rules = [
+    {
+      id: c.id('rule-balance'),
+      name: 'Balance due before departure',
+      days: 45,
+      minCents: 10000,
+      enabled: true,
+    },
+    {
+      id: c.id('rule-final'),
+      name: 'Final balance, two weeks out',
+      days: 14,
+      minCents: 100,
+      enabled: false,
+    },
+  ];
   for (const key of keys) stories[key](c);
   return c.ws;
 }

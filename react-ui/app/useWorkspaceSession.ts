@@ -8,7 +8,7 @@ import {
   workspaceVersion,
 } from '../../demo/store.mjs';
 import {
-  initialWorkspace,
+  firstRunWorkspace,
   normalizeWorkspace,
   saveWorkspace,
   workspaceSaveNotice,
@@ -39,7 +39,7 @@ export function useWorkspaceSession() {
         }
 
         const raw = await readWorkspace(opened);
-        const initial = raw ?? (await initializeWorkspace(opened, initialWorkspace));
+        const initial = raw ?? (await initializeWorkspace(opened, firstRunWorkspace));
         if (!active) return;
 
         const snapshot = normalizeWorkspace(initial);

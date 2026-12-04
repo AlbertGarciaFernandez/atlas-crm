@@ -1,3 +1,4 @@
+import os
 import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -38,6 +39,30 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, format, *args):
         pass
+
+    def do_GET(self):
+        # ATLAS_FIRST_RUN=starter asks the app (meta tag, no script) to create the starter agency instead of the
+        # full one when a browser has no workspace yet. A request with ?first-run=default keeps the product default.
+        path, _, query = self.path.partition('?')
+        first_run = os.environ.get('ATLAS_FIRST_RUN', '')
+        page = Path(self.directory) / (path.lstrip('/') + ('index.html' if path.endswith('/') else ''))
+        if (
+            first_run == 'starter'
+            and 'first-run=default' not in query
+            and page.name == 'index.html'
+            and page.resolve().is_relative_to(Path(self.directory).resolve())
+            and page.is_file()
+        ):
+            body = page.read_text(encoding='utf-8').replace(
+                '<head>', '<head>\n    <meta name="atlas-first-run" content="starter" />', 1
+            ).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        super().do_GET()
 
 
 if __name__ == '__main__':

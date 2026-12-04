@@ -35,15 +35,16 @@ test('React document evidence rejects conflicting dates and accepts reviewed act
 });
 test('React automation rules persist execution and support disable',async({page})=>{
  await page.goto('/react/');
- await openModule(page,'Automation builder');
+ await openModule(page,'Automation center');await page.getByRole('tab',{name:'Payment reminder rules',exact:true}).click();
  await page.getByRole('button',{name:'Save rule'}).click();
  await page.getByLabel('Rule',{exact:true}).selectOption({label:'Upcoming payment check'});
+ await page.getByLabel('Reference date').fill('2027-03-15');
  await page.getByRole('button',{name:'Run preview'}).click();
  await expect(page.getByText('1 candidate(s). No messages sent.')).toBeVisible();
  await expect(page.getByRole('cell',{name:'completed',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Disable',exact:true}).click();
  await expect(page.getByRole('cell',{name:'Disabled',exact:true})).toBeVisible();
  await page.reload();
- await openModule(page,'Automation builder');
+ await openModule(page,'Automation center');await page.getByRole('tab',{name:'Payment reminder rules',exact:true}).click();
  await expect(page.getByRole('cell',{name:'completed',exact:true})).toBeVisible();
 });

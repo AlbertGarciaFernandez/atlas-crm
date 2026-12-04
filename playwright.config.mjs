@@ -7,5 +7,5 @@ const baseURL=`http://127.0.0.1:${port}`;
 export default defineConfig({
  testDir:'./e2e',fullyParallel:true,forbidOnly:!!process.env.CI,retries:0,
  use:{baseURL,browserName:'chromium',trace:'retain-on-failure'},
- webServer:{command:`python3 scripts/serve-e2e.py ${port}`,url:baseURL,reuseExistingServer:false,timeout:30000,stderr:'pipe'}
+ webServer:{command:`python3 scripts/serve-e2e.py ${port}`,url:baseURL,reuseExistingServer:false,env:{ATLAS_FIRST_RUN:'starter'},timeout:30000,stderr:'pipe'}
 });

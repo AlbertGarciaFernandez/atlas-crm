@@ -1,4 +1,5 @@
-import {AgencyAutomation, CommunicationCenter, Campaigns} from '../agency-automation.tsx';
+import {CommunicationCenter, Campaigns} from '../agency-automation.tsx';
+import {AutomationCenter} from '../automation-center.tsx';
 import {AgencyCalendar, InquiryQueue} from '../agency-queue.tsx';
 import {CustomerIntake} from '../intake.tsx';
 import {Alerts} from '../alerts.tsx';
@@ -8,7 +9,7 @@ import {CommercialPages} from '../commercial.tsx';
 import {CommissionLedger} from '../commission-ledger.tsx';
 import {Copilot} from '../copilot.tsx';
 import {Customers} from '../customers.tsx';
-import {Overview} from '../features/demo/Overview.tsx';
+import {Overview} from '../features/overview/Overview.tsx';
 import {SalesAnalytics} from '../features/sales/SalesAnalytics.tsx';
 import {Tasks} from '../followup.tsx';
 import {Journeys} from '../journeys.tsx';
@@ -55,7 +56,7 @@ export function WorkspacePage({
   const page = route.module;
   switch (page) {
     case 'overview':
-      return <Overview state={state} navigate={navigate} go={go} change={change} />;
+      return <Overview state={state} navigate={navigate} go={go} />;
     case 'suppliers':
       return <Suppliers state={state} change={change} notice={notice} />;
     case 'sales':
@@ -63,7 +64,20 @@ export function WorkspacePage({
     case 'analytics':
       return <SalesAnalytics state={state} />;
     case 'agency-automation':
-      return <AgencyAutomation state={state} change={change} />;
+    case 'rules':
+    case 'reminders':
+    case 'automation':
+      return (
+        <AutomationCenter
+          key={page}
+          state={state}
+          change={change}
+          notice={notice}
+          initial={
+            page === 'agency-automation' ? 'follow-ups' : page === 'automation' ? 'checks' : 'rules'
+          }
+        />
+      );
     case 'communications':
       return <CommunicationCenter state={state} change={change} />;
     case 'campaigns':

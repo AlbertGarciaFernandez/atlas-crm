@@ -15,7 +15,7 @@ async function openWorkspace(page,testInfo){
   ]);
   expect(html?.status(),'Atlas startup: root HTTP status').toBe(200);
   expect(script.status(),'Atlas startup: React bundle HTTP status').toBe(200);
-  await expect(page.getByRole('heading',{name:'Travel operations'}),'Atlas startup: React shell must render').toBeVisible();
+  await expect(page.getByRole('heading',{name:'Today at the agency'}),'Atlas startup: React shell must render').toBeVisible();
  }catch(error){
   await testInfo.attach('atlas-startup',{body:diagnostics.join('\n')||'No browser network or runtime diagnostic was reported.',contentType:'text/plain'});
   throw new Error('Atlas startup failed before any feature interaction.',{cause:error});
@@ -25,9 +25,10 @@ test('root is React and synthetic showcase contains four journeys',async({page},
   await openWorkspace(page,testInfo);
   await page.getByRole('button',{name:'Intelligence',exact:true}).click();
   await expect(page.getByRole('button',{name:'Atlas Copilot',exact:true})).toBeVisible();
- await expect(page.getByRole('cell',{name:'Japan · Tokyo & Kyoto',exact:true})).toBeVisible();
- await expect(page.getByRole('cell',{name:'Western Mediterranean cruise',exact:true})).toBeVisible();
- await expect(page.getByRole('link',{name:'Legacy interface ↗'})).toHaveAttribute('href',/legacy\.html$/);
+ await expect(page.getByRole('button',{name:'Japan · Tokyo & Kyoto',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Western Mediterranean cruise',exact:true})).toBeVisible();
+ // The internal legacy preview is not offered from the product navigation.
+ await expect(page.getByRole('link',{name:/Legacy/})).toHaveCount(0);
 });
 test('mobile root layout keeps page within viewport',async({page},testInfo)=>{
  await page.setViewportSize({width:390,height:844});await openWorkspace(page,testInfo);
@@ -37,9 +38,9 @@ test('mobile root layout keeps page within viewport',async({page},testInfo)=>{
  await expect(page.getByRole('heading',{name:'Supplier intelligence'})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
-test('demo entry opens seeded files and never overwrites local edits',async({page},testInfo)=>{
+test('overview figures and trips open their records and never overwrite local edits',async({page},testInfo)=>{
  await openWorkspace(page,testInfo);
- await page.getByRole('link',{name:'Open the Orlando trip'}).click();
+ await page.getByRole('button',{name:'Orlando',exact:true}).click();
  await expect(page).toHaveURL(/#\/trips\/t1\/overview$/);
  await expect(page.getByRole('heading',{name:'Orlando',exact:true})).toBeVisible();
  await page.getByRole('tab',{name:'Itinerary',exact:true}).click();
@@ -47,14 +48,19 @@ test('demo entry opens seeded files and never overwrites local edits',async({pag
  await page.getByRole('button',{name:'Add activity',exact:true}).click();
  await expect(page.getByText('Retained local practice edit',{exact:true})).toBeVisible();
  await page.goto('/');
- await page.getByRole('link',{name:'Review the itinerary'}).click();
+ await page.getByRole('button',{name:'Orlando',exact:true}).click();
+ await page.getByRole('tab',{name:'Itinerary',exact:true}).click();
  await page.reload();
  await expect(page.getByText('Retained local practice edit',{exact:true})).toBeVisible();
  await page.goto('/');
- await page.getByRole('link',{name:'Check the booking and payments'}).click();
- await expect(page.getByRole('heading',{name:'Hotel package',exact:true})).toBeFocused();
+ const figures=page.getByRole('group',{name:'Agency figures'});
+ await figures.getByRole('button',{name:/^Customer balances due/}).click();
+ await expect(page).toHaveURL(/#\/bookings$/);
  await page.goto('/');
- await page.getByRole('link',{name:'Continue working'}).click();
+ await figures.getByRole('button',{name:/^Commission to collect/}).click();
+ await expect(page).toHaveURL(/#\/commission-ledger$/);
+ await page.goto('/');
+ await page.getByRole('button',{name:'Travel files'}).click();
  await expect(page).toHaveURL(/#\/trips$/);
 });
 
@@ -62,8 +68,8 @@ test('REL-01 the app runs under the shipped CSP with no violations, serves modul
  await page.addInitScript(()=>{window.__cspViolations=[];document.addEventListener('securitypolicyviolation',e=>window.__cspViolations.push(e.violatedDirective+' '+e.blockedURI));});
  const t0=Date.now();const response=await page.goto('/');
  expect(response.headers()['content-security-policy']).toContain("default-src 'self'");
- await expect(page.getByRole('heading',{name:'Travel operations'})).toBeVisible();const startup=Date.now()-t0;
-  for(const name of ['Customers','Sales pipeline','Agency automation','Communication center','Trips & itineraries'])await openModule(page,name);
+ await expect(page.getByRole('heading',{name:'Today at the agency'})).toBeVisible();const startup=Date.now()-t0;
+  for(const name of ['Customers','Sales pipeline','Automation center','Communication center','Trips & itineraries'])await openModule(page,name);
  await page.getByRole('tab',{name:'Client pack',exact:true}).click();await page.getByRole('button',{name:'Show publication preview'}).click();
  const t1=Date.now();await page.getByRole('tab',{name:'Destination guide',exact:true}).click();await page.getByLabel('Guide title',{exact:true}).fill('Example timing entry');await page.getByLabel('Travel recommendation',{exact:true}).fill('Timing');await page.getByRole('button',{name:'Add guide entry',exact:true}).click();await expect(page.locator('.guide-grid h3',{hasText:'Example timing entry'}).first()).toBeVisible();const save=Date.now()-t1;
  testInfo.annotations.push({type:'startup-ms',description:String(startup)},{type:'save-ms',description:String(save)});

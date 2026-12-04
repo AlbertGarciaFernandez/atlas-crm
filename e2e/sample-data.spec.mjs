@@ -2,7 +2,7 @@ import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 import {readStoredWorkspace} from './workspace-db.mjs';
 test('sample customers, quotes and itineraries are added once, next to existing records, and survive reload',async({page})=>{
- await page.goto('/');
+ await page.goto('/#/settings');
  const before=await readStoredWorkspace(page);
  const panel=page.getByLabel('Sample data');
  page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Add sample customers, quotes and itineraries'}).click();

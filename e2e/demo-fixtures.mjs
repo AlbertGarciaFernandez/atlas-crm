@@ -1,8 +1,8 @@
 import {openModule} from './workspace-navigation.mjs';
 import {expect} from '@playwright/test';
-/** Load the fictional sample customers, quotes and itineraries from the overview (REL-02 fixture). */
+/** Load the sample customers, quotes and itineraries from Settings (REL-02 fixture). */
 export async function loadSampleData(page){
- await page.goto('/');
+ await page.goto('/#/settings');
  page.once('dialog',d=>d.accept());
  await page.getByLabel('Sample data').getByRole('button',{name:'Add sample customers, quotes and itineraries'}).click();
  await expect(page.getByLabel('Sample data')).toContainText('Sample records are loaded');

@@ -14,12 +14,13 @@ import {
 } from '../src/supplier-agreements.ts';
 import {FileTabs} from './file-tabs.tsx';
 import {Icon} from './icons.tsx';
-import {SupplierPerformance} from './rate-rules.tsx';
 import {SupplierRates} from './sourcing.tsx';
 import {Panel, Heading as SharedHeading, Field as SharedField} from './ui/layout.tsx';
 import {SubmitForm} from './ui/SubmitForm.tsx';
 import {Table} from './ui/table.tsx';
-import type {AppWorkspace, WorkspaceChange} from './workspace.ts';
+import {localDate} from '../src/dates.ts';
+import {partnerSuppliers, type PartnerAgreement} from '../src/partners.ts';
+import {travelOf, type AppWorkspace, type WorkspaceChange} from './workspace.ts';
 
 const statuses = {
   registered: 'Registered',
@@ -28,8 +29,17 @@ const statuses = {
 };
 const statusKeys = Object.keys(statuses) as (keyof typeof statuses)[];
 const Heading = (p: {title: string; description: string}) => (
-  <SharedHeading eyebrow="ATLAS · TRAVEL OPERATIONS" {...p} />
+  <SharedHeading eyebrow="ATLAS · COMMERCIAL INTELLIGENCE" {...p} />
 );
+const eur = (cents: number) =>
+  new Intl.NumberFormat('en-IE', {style: 'currency', currency: 'EUR'}).format(cents / 100);
+const pct = (n: number | null) => (n === null ? '—' : `${n.toLocaleString('en-IE')}%`);
+const agreementState: Record<PartnerAgreement['state'], string> = {
+  current: 'Current',
+  'renewal due': 'Renewal due',
+  expired: 'Expired',
+  unsigned: 'Not signed',
+};
 const Field = (p: {name: string; label: string; type?: string; value?: string}) => (
   <SharedField maxLength={180} {...p} />
 );
@@ -80,6 +90,7 @@ export function Suppliers({
     [selected, setSelected] = useState(''),
     [category, setCategory] = useState('all'),
     [pageIndex, setPageIndex] = useState(0);
+  const partners = partnerSuppliers({...state, travel: travelOf(state)}, localDate());
   const categories = [...new Set(state.suppliers.flatMap((s) => supplierCategories(s)))].sort();
   const visible = filterSuppliers(state.suppliers, query, status, kind).filter(
       (s) => category === 'all' || supplierCategories(s).includes(category),
@@ -119,9 +130,90 @@ export function Suppliers({
     <>
       <Heading
         title="Supplier intelligence"
-        description="Explore research-derived supplier candidates or import authorized research locally. All operational candidates can be selected for Spain; actual market terms and registration still need confirmation."
+        description="Your partner suppliers with their agreements and results, and the supplier directory to find new ones. Directory entries have no commercial terms until you record an agreement."
       />
-      <Panel title="Research catalog">
+      <Panel title="Partner suppliers" label="Partner suppliers">
+        {partners.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  {[
+                    'Supplier',
+                    'Agreement',
+                    'Commission',
+                    'Valid until',
+                    'Bookings',
+                    'Booking value',
+                    'Commission to collect',
+                  ].map((h) => (
+                    <th key={h} scope="col">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {partners.map((p) => {
+                  const a = p.agreements[0];
+                  return (
+                    <tr key={p.id}>
+                      <th scope="row">
+                        <button className="text-button" onClick={() => setSelected(p.id)}>
+                          {p.name} <Icon name="arrow" size={14} />
+                        </button>
+                        <small className="cell-note">{p.category}</small>
+                      </th>
+                      <td>
+                        {a ? a.product : 'No agreement recorded'}
+                        {a && <small className="cell-note">{a.reference}</small>}
+                      </td>
+                      <td className="nowrap">
+                        {a && a.state === 'unsigned' ? (
+                          <>
+                            Not agreed
+                            <small className="cell-note">
+                              {pct(a.grossPct)} gross on rate card
+                            </small>
+                          </>
+                        ) : a ? (
+                          <>
+                            {pct(a.netPct)} net
+                            <small className="cell-note">
+                              {pct(a.grossPct)} gross · {pct(a.sharePct)} agency share
+                            </small>
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="nowrap">
+                        {a?.until ?? '—'}
+                        {a && (
+                          <small
+                            className={'cell-note' + (a.state === 'current' ? '' : ' alert-high')}
+                          >
+                            {agreementState[a.state]}
+                          </small>
+                        )}
+                      </td>
+                      <td>{p.bookings}</td>
+                      <td>{eur(p.bookingValueCents)}</td>
+                      <td>{eur(p.toCollectCents)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p>
+            No partners yet. Open a supplier in the directory and record its commission agreement,
+            or book a quote with it.
+          </p>
+        )}
+      </Panel>
+      <Panel title="Supplier directory">
         <div className="fields">
           <label>
             Search suppliers
@@ -202,8 +294,8 @@ export function Suppliers({
                 </option>
               ))}
             </select>,
-            s.eligibility === null ? 'Unknown' : s.eligibility ? 'Yes' : 'No',
-            s.score ?? 'Unknown',
+            s.eligibility === null ? 'To check' : s.eligibility ? 'Yes' : 'No',
+            s.score ?? 'Not rated',
           ])}
         />
         <div className="pagination">
@@ -299,7 +391,6 @@ export function Suppliers({
           />
         </label>
       </Panel>
-      <SupplierPerformance state={state} />
       <Panel title="Add supplier">
         <SubmitForm
           action="Add supplier"

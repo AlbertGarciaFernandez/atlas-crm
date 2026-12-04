@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {generateScenario, scenarioStories} from '../src/scenarios.ts';
 import {stableId, storyKeys, fictionalSuppliers} from '../src/scenario-stories.ts';
 import {isArchived} from '../src/sales.ts';
+import {commissionRows} from '../src/commission-ledger.ts';
+import {renewalQueue} from '../src/rate-rules.ts';
 import {addDays} from '../src/dates.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -44,7 +46,11 @@ test('full covers every pipeline stage and the agreed stories', () => {
   assert.ok(s.proposals.some((p) => p.offerGroupId), 'offers with alternatives');
   assert.ok(s.acceptances.length >= 6, 'bookings come from recorded acceptances');
   assert.ok(s.clientPackets.length === 1 && s.guideEntries.length === 3);
-  assert.ok(s.commissionLedger.length === 2);
+  // Commission in every state: settled (reconciled), partly received and overdue, confirmed, and unconfirmed.
+  const rows = commissionRows(s.travel, s.commercialLinks, s.commissionLedger);
+  for (const status of ['reconciled', 'partial', 'confirmed', 'unconfirmed'])
+    assert.ok(rows.some((r) => r.status === status), status);
+  assert.ok(rows.every((r) => r.estimate !== null), 'every booking has an estimate from its agreement');
   assert.ok(s.services.some((x) => x.details?.kind === 'cruise'));
   assert.ok(s.services.some((x) => x.status === 'reserved' && x.bookingId));
 });
@@ -53,7 +59,8 @@ test('presets load only their stories, and every story is in Full', () => {
   for (const [key, keys] of Object.entries(scenarioStories)) {
     const {snapshot, counts} = generateScenario(key, {referenceDate: '2026-12-04'});
     assert.equal(counts.customers, keys.length, key);
-    assert.ok(snapshot.leads.length === keys.length, key);
+    // One inquiry per story, plus the earlier settled trip of the commission customer.
+    assert.equal(snapshot.leads.length, keys.length + (keys.includes('commission') ? 1 : 0), key);
   }
   assert.deepEqual([...scenarioStories.full].sort(), [...storyKeys].sort());
 });
@@ -89,6 +96,18 @@ test('data reads as a real agency but stays fictional: example.invalid emails, i
     .replace(/@example\.invalid/g, '')
     .replace(/"origin":"example"/g, ''); // internal enum, never displayed
   assert.doesNotMatch(visible, /\b(demo|fictional|synthetic|illustrative|example)\b/i);
+});
+
+test('partners have the agency agreement; the public catalog has none, and one renewal is due', () => {
+  const s = full('2026-12-04');
+  for (const x of s.suppliers.filter((x) => x.origin !== 'example'))
+    assert.equal(x.details?.rates?.length ?? 0, 0, x.name);
+  const partners = s.suppliers.filter((x) => x.origin === 'example');
+  assert.ok(partners.every((x) => x.details?.rates?.length === 1));
+  assert.deepEqual(
+    renewalQueue(s, '2026-12-04').map((r) => [r.supplier, r.status]),
+    [['Caminara Tours', 'renewal due']],
+  );
 });
 
 test('money is whole cents and never more paid than owed', () => {

@@ -14,7 +14,7 @@ import {
   proposalText,
   euroCents,
 } from '../src/documents.ts';
-import {addItem, paymentReminders} from '../src/travel.ts';
+import {addItem} from '../src/travel.ts';
 import {
   commercialWorkflow,
   applyCommercial,
@@ -25,15 +25,11 @@ import {
   type Quote,
 } from '../src/commercial.ts';
 import type {Trace} from '../src/workflow.ts';
+import {commissionRows} from '../src/commission-ledger.ts';
+import {localDate} from '../src/dates.ts';
+import {partnerSuppliers} from '../src/partners.ts';
 import {travelOf, type AppWorkspace} from './workspace.ts';
-export type CommercialPage =
-  | 'documents'
-  | 'proposals'
-  | 'pricing'
-  | 'commercial'
-  | 'rules'
-  | 'automation'
-  | 'reminders';
+export type CommercialPage = 'documents' | 'proposals' | 'pricing' | 'commercial';
 type Change = (fn: (s: AppWorkspace) => AppWorkspace) => Promise<boolean>;
 type Props = {state: AppWorkspace; change: Change; notice: (m: string) => void};
 const sample = 'Activity: Park visit\nDate: 2027-04-04\nTotal EUR: 120.50';
@@ -56,21 +52,45 @@ function Choice({
 }: {
   name: string;
   label: string;
-  options: {id: string; label: string}[];
+  options: {id: string; label: string; group?: string}[];
 }) {
+  const groups = [...new Set(options.map((x) => x.group ?? ''))];
+  const list = (items: typeof options) =>
+    items.map((x) => (
+      <option key={x.id} value={x.id}>
+        {x.label}
+      </option>
+    ));
   return (
     <label>
       {label}
       <select aria-label={label} name={name} defaultValue="" required>
         <option value="">Select…</option>
-        {options.map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.label}
-          </option>
-        ))}
+        {groups.length > 1
+          ? groups.map((g) => (
+              <optgroup key={g} label={g}>
+                {list(options.filter((x) => (x.group ?? '') === g))}
+              </optgroup>
+            ))
+          : list(options)}
       </select>
     </label>
   );
+}
+/** Operational suppliers, partners (with an agreement or a booking) first. */
+function supplierOptions(state: AppWorkspace) {
+  const partners = new Set(
+    partnerSuppliers({...state, travel: travelOf(state)}, localDate()).map((p) => p.id),
+  );
+  const ops = state.suppliers.filter((s) => s.kind === 'supplier');
+  return [
+    ...ops
+      .filter((s) => partners.has(s.id))
+      .map((s) => ({id: s.id, label: s.name, group: 'Partner suppliers'})),
+    ...ops
+      .filter((s) => !partners.has(s.id))
+      .map((s) => ({id: s.id, label: s.name, group: 'Supplier directory'})),
+  ];
 }
 function Trips({state}: {state: AppWorkspace}) {
   return (
@@ -102,9 +122,7 @@ function Quotes({state, withSuppliers = false}: {state: AppWorkspace; withSuppli
             <Choice
               name={'supplier' + n}
               label={'Supplier ' + n}
-              options={state.suppliers
-                .filter((s) => s.kind === 'supplier')
-                .map((s) => ({id: s.id, label: s.name}))}
+              options={supplierOptions(state)}
             />
           )}
           <Field name={'price' + n} label={'Total EUR ' + n} value={n === 1 ? '120' : '110'} />
@@ -177,7 +195,7 @@ function Documents({state, change, notice}: Props) {
     <>
       <Heading
         title="Document intelligence"
-        description="Inspect labeled English or Spanish text with literal source evidence. Extract digital PDF text locally or paste labeled English/Spanish text. No OCR or model calls."
+        description="Read supplier documents (digital PDFs or pasted text, English or Spanish) and pull out the service, date and price, each with the line it came from. Scanned documents need OCR first."
       />
       <Panel title="Document intake">
         <label>
@@ -500,15 +518,131 @@ function Proposals({state, change, notice}: Props) {
     </>
   );
 }
+const pct = (n: number | null) =>
+  n === null ? '—' : `${n.toLocaleString('en-IE', {maximumFractionDigits: 2})}%`;
 function Pricing({state, notice}: Props) {
   const [result, setResult] = useState<ReturnType<typeof exampleQuote>[] | null>(null);
+  const travel = travelOf(state),
+    partners = partnerSuppliers({...state, travel}, localDate());
+  const terms = partners.flatMap((p) => p.agreements.map((a) => ({supplier: p.name, ...a})));
+  const margins = commissionRows(
+    travel,
+    state.commercialLinks ?? [],
+    state.commissionLedger ?? [],
+  ).map((r) => {
+    const value = travel.bookings.find((b) => b.id === r.bookingId)?.total ?? 0,
+      commission = r.confirmed ?? r.estimate;
+    return {
+      ...r,
+      value,
+      commission,
+      basis: r.confirmed !== null ? 'Confirmed' : r.estimate !== null ? 'Estimated' : 'No rate',
+      share: commission !== null && value ? (commission / value) * 100 : null,
+    };
+  });
+  const known = margins.filter((m) => m.commission !== null),
+    knownValue = known.reduce((n, m) => n + m.value, 0),
+    knownCommission = known.reduce((n, m) => n + (m.commission ?? 0), 0);
   return (
     <>
       <Heading
         title="Pricing & commissions"
-        description="Compare manual EUR scenarios; no live inventory or verified commercial terms."
+        description="Commission terms agreed with each supplier, the margin each booking leaves the agency, and a calculator to compare two quotes before you offer them."
       />
-      <Panel title="Quote comparison">
+      <Panel title="Commission terms" label="Commission terms">
+        {terms.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  {[
+                    'Supplier',
+                    'Product',
+                    'Gross',
+                    'Agency share',
+                    'Net to agency',
+                    'Valid until',
+                    'Payment terms',
+                  ].map((h) => (
+                    <th key={h} scope="col">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {terms.map((t) => (
+                  <tr key={t.supplier + t.product}>
+                    <th scope="row">{t.supplier}</th>
+                    <td>{t.product}</td>
+                    <td>{pct(t.grossPct)}</td>
+                    <td>{pct(t.sharePct)}</td>
+                    <td>
+                      <strong>{pct(t.netPct)}</strong>
+                    </td>
+                    <td className="nowrap">
+                      {t.until ?? '—'}
+                      {t.state !== 'current' && (
+                        <small className="cell-note alert-high">
+                          {t.state === 'unsigned' ? 'not signed' : t.state}
+                        </small>
+                      )}
+                    </td>
+                    <td>{t.paymentTerms || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p>No agreements recorded. Add one from a supplier profile in Supplier intelligence.</p>
+        )}
+      </Panel>
+      <Panel title="Margin by booking" label="Margin by booking">
+        <p className="small-note">
+          Supplier-confirmed commission where it exists, otherwise the estimate from the agreement.
+          {knownValue > 0 &&
+            ` Average across bookings with a figure: ${pct((knownCommission / knownValue) * 100)} of booking value.`}
+        </p>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                {[
+                  'Booking',
+                  'Supplier',
+                  'Booking value',
+                  'Agency commission',
+                  'Basis',
+                  'Margin',
+                ].map((h) => (
+                  <th key={h} scope="col">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {margins.map((m) => (
+                <tr key={m.bookingId}>
+                  <th scope="row">{m.title}</th>
+                  <td>{m.supplierName}</td>
+                  <td>{money(m.value)}</td>
+                  <td>{money(m.commission)}</td>
+                  <td>{m.basis}</td>
+                  <td>{pct(m.share)}</td>
+                </tr>
+              ))}
+              {!margins.length && (
+                <tr>
+                  <td colSpan={6}>No bookings recorded from a quote yet.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+      <Panel title="Compare two quotes">
         <form
           onChange={() => setResult(null)}
           onSubmit={(e) => {
@@ -642,7 +776,7 @@ function Commercial({state, change, notice}: Props) {
     <>
       <Heading
         title="Commercial workflow"
-        description="Deterministic orchestration across document evidence, suppliers, pricing and itinerary. Human review is required."
+        description="Turn a supplier offer into a reviewed quote: read the offer, compare two suppliers on price and agency commission, approve, and Atlas adds the quote and the planned activity to the trip."
       />
       <Panel title="Prepare review">
         <form onChange={invalidate} onSubmit={run}>
@@ -733,7 +867,10 @@ function Commercial({state, change, notice}: Props) {
     </>
   );
 }
-function Rules({state, change, notice}: Props) {
+export function Rules({state, change, notice, embedded = false}: Props & {embedded?: boolean}) {
+  const [candidates, setCandidates] = useState<
+    Awaited<ReturnType<typeof runReminderRule>>['candidates'] | null
+  >(null);
   const [busy, setBusy] = useState(false),
     [editing, setEditing] = useState<string | null>(null),
     [selection, setSelection] = useState('');
@@ -781,6 +918,7 @@ function Rules({state, change, notice}: Props) {
       const rule = rules.find((r) => r.id === get('rule'));
       if (!rule) throw Error('Select a rule.');
       const result = await runReminderRule(travelOf(state), rule, get('date'), crypto.randomUUID());
+      setCandidates(result.candidates);
       if (
         await change((s) => ({
           ...s,
@@ -807,10 +945,17 @@ function Rules({state, change, notice}: Props) {
   ];
   return (
     <>
-      <Heading
-        title="Automation builder"
-        description="Configure and visualize manual dry runs. No scheduled jobs or outbound messages."
-      />
+      {!embedded && (
+        <Heading
+          title="Payment reminder rules"
+          description="Rules that find customers to remind about a balance before departure."
+        />
+      )}
+      <p className="small-note">
+        A rule finds trips departing within a number of days that still owe at least a minimum
+        amount. Running it lists the customers to remind and keeps the result in the history; no
+        message is sent from here.
+      </p>
       <Panel title={edit ? 'Edit reminder rule' : 'Create reminder rule'}>
         <form key={edit?.id ?? 'new'} className="fields" onSubmit={save}>
           <Field name="name" label="Rule name" value={edit?.name ?? 'Upcoming payment check'} />
@@ -882,9 +1027,15 @@ function Rules({state, change, notice}: Props) {
                 ))}
             </select>
           </label>
-          <Field name="date" label="Reference date" value="2027-03-15" type="date" />
+          <Field name="date" label="Reference date" value={localDate()} type="date" />
           <button disabled={busy || !selected?.enabled}>Run preview</button>
         </form>
+        {candidates && (
+          <Table
+            heads={['Trip', 'Departure', 'Outstanding']}
+            rows={candidates.map((x) => [x.destination, x.start, money(x.outstanding)])}
+          />
+        )}
       </Panel>
       <Panel title="Workflow preview">
         <p>
@@ -903,7 +1054,7 @@ function Rules({state, change, notice}: Props) {
             </li>
           ))}
         </ol>
-        <p>Deterministic conditions. No emails, payments or bookings are executed.</p>
+        <p>Fixed conditions, run only when you ask. No emails, payments or bookings are made.</p>
       </Panel>
       <Panel title="Execution history">
         <Table
@@ -920,16 +1071,22 @@ function Rules({state, change, notice}: Props) {
     </>
   );
 }
-function Audit({state, notice}: Props) {
+export function Audit({state, notice, embedded = false}: Props & {embedded?: boolean}) {
   const [r, setR] = useState<Awaited<ReturnType<typeof auditWorkflow>> | null>(null),
     [busy, setBusy] = useState(false);
   return (
     <>
-      <Heading
-        title="Workflow engine"
-        description="Inspect deterministic supplier quality checks and execution traces."
-      />
+      {!embedded && (
+        <Heading
+          title="Supplier data checks"
+          description="Check the supplier records for missing registration, eligibility and terms."
+        />
+      )}
       <Panel title="Supplier data audit">
+        <p className="small-note">
+          Counts supplier records that still need registration, Spain eligibility or commission
+          terms checked, with the steps that produced each count.
+        </p>
         <button
           disabled={busy}
           onClick={async () => {
@@ -947,53 +1104,12 @@ function Audit({state, notice}: Props) {
         </button>
         {r && (
           <>
-            <p>
-              Execution: {r.status} · Model calls: {r.modelCalls}
-            </p>
+            <p>Check {r.status}.</p>
             <Table
               heads={['Finding', 'Records']}
               rows={r.state.findings.map((f) => [f.title, f.count])}
             />
             <TraceView trace={r.trace} />
-          </>
-        )}
-      </Panel>
-    </>
-  );
-}
-function Reminders({state, notice}: Props) {
-  const [rows, setRows] = useState<ReturnType<typeof paymentReminders> | null>(null);
-  return (
-    <>
-      <Heading
-        title="Payment reminders"
-        description="Preview trips with outstanding balances within a departure window."
-      />
-      <Panel title="Run dry run">
-        <form
-          className="fields"
-          onChange={() => setRows(null)}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const g = read(e.currentTarget);
-            try {
-              setRows(paymentReminders(travelOf(state), g('date'), Number(g('days'))));
-            } catch (e) {
-              notice(error(e));
-            }
-          }}
-        >
-          <Field name="date" label="Reference date" type="date" value="2027-03-15" />
-          <Field name="days" label="Days ahead" type="number" value="30" />
-          <button>Preview reminders</button>
-        </form>
-        {rows && (
-          <>
-            <p>{rows.length} candidate(s). No messages sent.</p>
-            <Table
-              heads={['Trip', 'Departure', 'Outstanding']}
-              rows={rows.map((x) => [x.destination, x.start, money(x.outstanding)])}
-            />
           </>
         )}
       </Panel>
@@ -1010,11 +1126,5 @@ export function CommercialPages({page, ...props}: Props & {page: CommercialPage}
       return <Pricing {...props} />;
     case 'commercial':
       return <Commercial {...props} />;
-    case 'rules':
-      return <Rules {...props} />;
-    case 'automation':
-      return <Audit {...props} />;
-    case 'reminders':
-      return <Reminders {...props} />;
   }
 }

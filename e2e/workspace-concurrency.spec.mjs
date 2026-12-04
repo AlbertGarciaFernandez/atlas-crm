@@ -114,7 +114,7 @@ test('a recreated workspace cannot reuse a stale tab’s save token',async({page
  });
  const other=await context.newPage();
  await other.goto('/');
- await expect(other.getByRole('heading',{name:'Travel operations'})).toBeVisible();
+ await expect(other.getByRole('heading',{name:'Today at the agency'})).toBeVisible();
  await page.getByRole('button',{name:'Add task',exact:true}).click();
  await expect(page.getByRole('status')).toContainText('Reload before trying again');
  await expect(page.getByLabel('Task description')).toHaveValue('Never save this stale draft');

@@ -2,7 +2,7 @@ import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 test('React workspace shares persisted customers with the original workspace',async({page})=>{
  await page.goto('/react/');
- await expect(page.getByRole('heading',{name:'Travel operations'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Today at the agency'})).toBeVisible();
  await openModule(page,'Customers');
  await page.getByRole('button',{name:'New customer',exact:true}).click();
  await page.getByLabel('Name',{exact:true}).fill('React QA Family');

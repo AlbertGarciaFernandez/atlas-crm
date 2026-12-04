@@ -6,7 +6,7 @@ test('capture verified local showcase screens',async({page})=>{
  await mkdir(dir,{recursive:true});
  await page.setViewportSize({width:1440,height:1000});
  await page.goto('/');
- await expect(page.getByRole('heading',{name:'Travel operations'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Today at the agency'})).toBeVisible();
  await page.screenshot({path:dir+'/01-overview.png',fullPage:true,animations:'disabled'});
  await openModule(page,'Sales pipeline');
  await expect(page.getByRole('heading',{name:'Sales pipeline'})).toBeVisible();
