@@ -4,9 +4,11 @@ import {readdir,readFile,stat} from 'node:fs/promises';
 import {join,relative} from 'node:path';
 
 const dist=new URL('../dist/',import.meta.url).pathname;
-// Audited uncompressed baseline from the plan; the budget allows 15 % growth before failing.
+// Uncompressed baselines; the budget allows 15 % growth before failing. JavaScript is budgeted twice (approved
+// 4 December 2026, after screens became on-demand chunks): what the app needs to start, and all of it.
 // app.css re-measured at F3 of the UX refinement (design tokens, dark theme, dialogs, pipeline board/table/drag): 33427 bytes.
-const baseline={'react/app.js':1377899,'react/pdf.worker.mjs':1271915,'react/app.css':33427};
+const jsBaseline={firstLoad:423019,all:1579623};
+const baseline={'react/pdf.worker.mjs':1271915,'react/app.css':33427};
 const budget=1.15;
 const forbiddenFiles=[/\.env/,/\.map$/,/ai-provider/i,/ai-route/i,/\.zip$/,/\.sqlite$/,/catalog.*\.json$/i];
 const forbiddenText=[/atlas-by-albert/i,/BEGIN (RSA|OPENSSH|PRIVATE) KEY/,/sk-ant-[A-Za-z0-9]/,/api[_-]?key\s*[:=]\s*['"][A-Za-z0-9]{16,}/i];
@@ -33,14 +35,24 @@ for(const [rel,base] of Object.entries(baseline)){
  console.log(rel.padEnd(24),String(size).padStart(10),String(base).padStart(10),(change.startsWith('-')?'':'+')+change+' %');
  if(size>base*budget)problems.push(`${rel} is ${size} bytes, over the ${Math.round((budget-1)*100)} % budget on ${base}.`);
 }
-// Code splitting: the app.js budget covers all application JavaScript (app.js plus its lazy chunks), so
-// moving code into a chunk never hides growth. The first-load size is reported on its own.
-const chunks=files.filter(f=>/^react\/chunk-[A-Z0-9]+\.js$/.test(relative(dist,f)));
-const chunkBytes=(await Promise.all(chunks.map(f=>stat(f)))).reduce((n,s)=>n+s.size,0);
-const appBytes=(await stat(join(dist,'react/app.js')).catch(()=>null))?.size??0,allJs=appBytes+chunkBytes;
-const jsChange=((allJs/baseline['react/app.js']-1)*100).toFixed(1);
-console.log('all app JS'.padEnd(24),String(allJs).padStart(10),String(baseline['react/app.js']).padStart(10),(jsChange.startsWith('-')?'':'+')+jsChange+' %',`(first load ${appBytes}, ${chunks.length} lazy chunks ${chunkBytes})`);
-if(allJs>baseline['react/app.js']*budget)problems.push(`Application JavaScript is ${allJs} bytes, over the ${Math.round((budget-1)*100)} % budget on ${baseline['react/app.js']}.`);
+// First load is app.js plus every chunk it imports statically; on-demand chunks only count in the total.
+const size=async name=>(await stat(join(dist,'react',name)).catch(()=>null))?.size;
+const startup=new Set();
+async function follow(name){
+ if(startup.has(name))return;
+ startup.add(name);
+ const text=await readFile(join(dist,'react',name),'utf8').catch(()=>null);
+ if(text===null){problems.push(`Missing asset react/${name}`);return;}
+ for(const m of text.matchAll(/(?:\bfrom|\bimport)\s*"\.\/(chunk-[A-Z0-9]+\.js)"/g))await follow(m[1]);
+}
+await follow('app.js');
+const chunks=files.map(f=>relative(dist,f)).filter(f=>/^react\/chunk-[A-Z0-9]+\.js$/.test(f)).map(f=>f.slice(6));
+const sum=async names=>(await Promise.all(names.map(size))).reduce((n,s)=>n+(s??0),0);
+for(const [label,bytes,base] of [['first load JS',await sum([...startup]),jsBaseline.firstLoad],['all app JS',await sum(['app.js',...chunks]),jsBaseline.all]]){
+ const change=((bytes/base-1)*100).toFixed(1);
+ console.log(label.padEnd(24),String(bytes).padStart(10),String(base).padStart(10),(change.startsWith('-')?'':'+')+change+' %');
+ if(bytes>base*budget)problems.push(`${label} is ${bytes} bytes, over the ${Math.round((budget-1)*100)} % budget on ${base}.`);
+}
 const total=(await Promise.all(files.map(f=>stat(f)))).reduce((n,s)=>n+s.size,0);
 console.log(`Artifact: ${files.length} files, ${total} bytes.`);
 if(problems.length){console.error(problems.map(p=>'✗ '+p).join('\n'));process.exit(1);}

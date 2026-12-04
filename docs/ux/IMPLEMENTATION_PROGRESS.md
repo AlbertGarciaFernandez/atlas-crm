@@ -37,7 +37,7 @@
 | F3 · CRM-01 | Tablas y vista rápida | Solicitudes en tabla con orden y panel lateral; clientes con orden y vista rápida (viajes, solicitudes, propuestas, pagos, tareas, acompañantes, historial); acompañantes en tabla. Filtros y orden se conservan en la pestaña, no las búsquedas. El alta de la bandeja sigue en línea, no modal. |
 | F3 · CRM-03 | Panel de oportunidad | Clic en la tarjeta o «Preview»: editar, mover y archivar. Sin auto-scroll del arrastre; falta probar en hardware táctil. |
 | F5 · MOD-06 | Calendario mes, semana y día | `src/calendar-range.ts`: rejilla con lunes primero, hoy marcado, anterior/siguiente, filtro por tipo, agenda y detalle por día; en móvil solo los días con eventos. |
-| F6 · PERF-01 (parcial) | Carga por pantallas | Arranque: 665.958 → 423.019 bytes (`app.js` más sus chunks estáticos). Total 1.579.623, a 4,9 KB del tope. El resto de pantallas se precarga en reposo. Pendiente: aprobar topes separados (arranque y total); `check:artifact` aún informa solo `app.js` como arranque. Tiempos sin medir. |
+| F6 · PERF-01 (parcial) | Carga por pantallas | Arranque: 665.958 → 423.019 bytes (`app.js` más sus chunks estáticos). Total 1.579.623, a 4,9 KB del tope. El resto de pantallas se precarga en reposo. Topes aprobados por el usuario (4 de diciembre de 2026), +15 % sobre arranque 423.019 y total 1.579.623 bytes; CSS y worker sin cambios. Tiempos sin medir. |
 | F5–F7 | Pendientes | Ver [plan](UX_REFINEMENT_PLAN.md). |
 
 Sin dependencias nuevas de ejecución. ESLint, TypeScript ESLint, React Hooks y Prettier son dependencias de desarrollo. No se tocó `main`, la rama de referencia ni datos locales del usuario. Sin push, merge, despliegue ni publicación.
