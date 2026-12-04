@@ -1,21 +1,24 @@
-import {CommunicationCenter, Campaigns} from '../agency-automation.tsx';
-import {AutomationCenter} from '../automation-center.tsx';
-import {InquiryQueue} from '../agency-queue.tsx';
-import {AgencyCalendar} from '../agency-calendar.tsx';
-import {CustomerIntake} from '../intake.tsx';
-import {Alerts} from '../alerts.tsx';
-import {Archive} from '../archive.tsx';
-import {Bookings} from '../Bookings.tsx';
-import {CommercialPages} from '../commercial.tsx';
-import {CommissionLedger} from '../commission-ledger.tsx';
-import {Copilot} from '../copilot.tsx';
-import {Customers} from '../customers.tsx';
+import {
+  CommunicationCenter,
+  Campaigns,
+  AutomationCenter,
+  InquiryQueue,
+  AgencyCalendar,
+  CustomerIntake,
+  Alerts,
+  Archive,
+  Bookings,
+  CommercialPages,
+  CommissionLedger,
+  Copilot,
+  Customers,
+  SalesAnalytics,
+  Tasks,
+  Journeys,
+  Sales,
+  Suppliers,
+} from './screens.tsx';
 import {Overview} from '../features/overview/Overview.tsx';
-import {SalesAnalytics} from '../features/sales/SalesAnalytics.tsx';
-import {Tasks} from '../followup.tsx';
-import {Journeys} from '../journeys.tsx';
-import {Sales} from '../sales.tsx';
-import {Suppliers} from '../Suppliers.tsx';
 import {Heading} from '../ui/layout.tsx';
 import type {AppWorkspace, WorkspaceChange} from '../workspace.ts';
 import type {Navigate, Page, Route} from './route.ts';

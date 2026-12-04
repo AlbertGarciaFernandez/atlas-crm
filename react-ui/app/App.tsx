@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
+import {preloadScreens, ScreenLoaded} from './screens.tsx';
 import {Sidebar, readCompactSidebar} from './Sidebar.tsx';
 import {WorkspaceHeader} from './WorkspaceHeader.tsx';
 import {WorkspacePage} from './WorkspacePage.tsx';
@@ -20,13 +21,15 @@ export function App() {
   const main = useRef<HTMLElement>(null);
   const session = useWorkspaceSession();
   const {state, message, failed, externalChange, change, setMessage, clearIdleMessage} = session;
-  const {route, go, navigate, goIfCurrent, openTrip, menuOpen, setMenuOpen} =
+  const {route, go, navigate, goIfCurrent, openTrip, menuOpen, setMenuOpen, screenLoaded} =
     useWorkspaceNavigation({
       main,
       ready: !!state,
       clearIdleMessage,
     });
   const isSettings = route?.module === 'settings';
+
+  useEffect(preloadScreens, []);
 
   function toggleTheme() {
     setDark((value) => !value);
@@ -94,16 +97,18 @@ export function App() {
             notice={setMessage}
           />
         ) : state ? (
-          <WorkspacePage
-            state={state}
-            route={route}
-            change={change}
-            go={go}
-            goIfCurrent={goIfCurrent}
-            navigate={navigate}
-            openTrip={openTrip}
-            notice={setMessage}
-          />
+          <ScreenLoaded.Provider value={screenLoaded}>
+            <WorkspacePage
+              state={state}
+              route={route}
+              change={change}
+              go={go}
+              goIfCurrent={goIfCurrent}
+              navigate={navigate}
+              openTrip={openTrip}
+              notice={setMessage}
+            />
+          </ScreenLoaded.Provider>
         ) : (
           <p>{failed ? 'Local storage unavailable.' : 'Opening workspace…'}</p>
         )}

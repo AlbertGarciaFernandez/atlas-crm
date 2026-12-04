@@ -51,9 +51,13 @@ export function useWorkspaceNavigation({
     goIfCurrent({module: 'trips', entityId: id, panel: 'overview'});
   }
   const previousRoute = useRef<Route | null>(null);
+  // A screen still loading has no heading yet: wait, then run the focus rules once it is there.
+  const [loaded, setLoaded] = useState(0);
+  const screenLoaded = useCallback(() => setLoaded((n) => n + 1), []);
   useLayoutEffect(() => {
     const route = parseRoute(hash);
     if ((!ready && route?.module !== 'settings') || !main.current) return;
+    if (main.current.querySelector('[data-loading]')) return;
     const region = main.current,
       previous = previousRoute.current;
     previousRoute.current = route;
@@ -80,6 +84,6 @@ export function useWorkspaceNavigation({
       return;
     }
     (detail ?? region.querySelector('h1'))?.focus();
-  }, [hash, ready, main]);
-  return {route, go, navigate, goIfCurrent, openTrip, menuOpen, setMenuOpen};
+  }, [hash, ready, main, loaded]);
+  return {route, go, navigate, goIfCurrent, openTrip, menuOpen, setMenuOpen, screenLoaded};
 }

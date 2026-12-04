@@ -32,6 +32,7 @@ Inventario de partida para F1. Las decisiones propuestas no indican que el refac
 - `automation-center.tsx`: pestañas sobre `AgencyAutomation`, `Rules`, `CommunicationCenter`, `Campaigns` y `Audit` en modo `embedded`.
 - `ui/drawer.tsx`: panel lateral modal de un registro. `ui/stored-state.ts`: filtros y orden por pestaña.
 - `agency-calendar.tsx` + `src/calendar-range.ts`: calendario mes, semana y día.
+- `app/screens.tsx`: cada pantalla se carga al visitarla y el resto en reposo.
 - `rule-wizard.tsx`: alta y edición de reglas de cobro en tres pasos.
 - `src/supplier-filters.ts`: filtros de proveedores por marca, producto, mercado y comisión.
 - `.link-button` (acción con aspecto de enlace), `.segmented` (filtro de etapa), `.cell-note` (segunda línea de celda).
