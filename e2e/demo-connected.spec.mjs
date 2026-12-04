@@ -11,6 +11,7 @@ test('H2 connected sale: inquiry → comparison → reviewed Beta quote → one 
 
  // Fixture: a fictional family, consent off, created like any operator would.
  await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await page.getByRole('button',{name:'New customer',exact:true}).click();
  await page.getByLabel('Name',{exact:true}).fill('Familia Demo');
  await page.getByLabel('Last name',{exact:true}).fill('Parques');
  await page.getByLabel('Email',{exact:true}).fill('familia-demo@example.invalid');

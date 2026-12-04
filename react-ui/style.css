@@ -52,6 +52,22 @@ textarea{width:100%;display:block;min-width:0;font:inherit;border:1px solid #b7c
 /* Route focus stays on the semantic heading, without outlining the entire row. */
 .heading h1[tabindex="-1"]{inline-size:fit-content;max-inline-size:100%;overflow-wrap:anywhere}
 .heading h1[tabindex="-1"]:focus-visible{outline-width:2px;outline-offset:3px;border-radius:3px}
+.directory-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.directory-heading h2{margin:0}
+.directory-filters{margin-bottom:16px}
+.form-dialog{--dialog-text:#142c44;--dialog-danger:#8e292b;--dialog-inset:24px;width:min(680px,calc(100% - 32px));max-height:calc(100dvh - 32px);max-width:none;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff);color:var(--dialog-text);overflow:auto;overscroll-behavior:contain}
+[data-theme="dark"] .form-dialog{--dialog-text:#e5edf5;--dialog-danger:#ffb4ad}
+.form-dialog .form-dialog-header{display:block;position:sticky;top:0;z-index:1;margin:0;padding:16px var(--dialog-inset);border-bottom:1px solid var(--line);background:var(--surface,#fff)}
+.form-dialog-header h2{margin:0;font-size:22px;letter-spacing:-.4px}
+.form-dialog-header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.form-dialog .customer-form,.draft-review{padding:18px var(--dialog-inset) 0}
+.form-dialog .customer-form .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.form-dialog .customer-form .fields label{min-width:0}
+.form-dialog .customer-form .fields input,.form-dialog .customer-form .fields select{width:100%;min-width:0}
+.form-dialog .customer-form-actions,.draft-review .actions{position:sticky;bottom:0;justify-content:flex-end;margin:12px calc(-1 * var(--dialog-inset)) 0;padding:12px var(--dialog-inset);background:var(--surface,#fff);border-top:1px solid var(--line)}
+.form-dialog :is(input,textarea,select,.form-error){scroll-margin-block:110px 84px}
+.form-error{color:var(--dialog-danger,#8e292b);border-inline-start:3px solid currentColor;padding-inline-start:10px;overflow-wrap:anywhere}
+@media(max-width:540px){.form-dialog{--dialog-inset:16px;width:calc(100% - 20px);max-height:calc(100dvh - 20px)}.form-dialog .customer-form .fields{grid-template-columns:minmax(0,1fr)}}
 .file-tabs button:focus-visible{outline-offset:-3px}
 .demo-launchpad{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:18px 30px;border-inline-start:4px solid var(--accent)}
 .demo-launchpad h2{margin-bottom:8px}.demo-launchpad .eyebrow{margin:0 0 6px;color:var(--muted);font-size:10px}

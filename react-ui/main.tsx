@@ -34,7 +34,7 @@ import './style.css';
 
 type OperationsPage='customers'|'trips'|'bookings'|'portal';
 const isCommercial=(p:Page):p is CommercialPage=>['documents','proposals','pricing','commercial','rules','automation','reminders'].includes(p);
-type Change=(fn:(s:AppWorkspace)=>AppWorkspace)=>Promise<boolean>;
+type Change=import('./workspace.ts').WorkspaceChange;
 const navigation:{title:string;items:{key:Page;label:string;symbol:string}[]}[]=[
  {title:'Workspace',items:[{key:'overview',label:'Overview',symbol:'◫'},{key:'customers',label:'Customers',symbol:'◎'},{key:'inquiries',label:'Inquiry inbox',symbol:'▤'},{key:'sales',label:'Sales pipeline',symbol:'▤'},{key:'archive',label:'Archived inquiries',symbol:'▣'},{key:'tasks',label:'Tasks & follow-up',symbol:'◷'},{key:'communications',label:'Communication center',symbol:'◎'},{key:'campaigns',label:'Campaign drafts',symbol:'▣'},{key:'agency-automation',label:'Agency automation',symbol:'◫'},{key:'alerts',label:'Alerts & deadlines',symbol:'!'},{key:'calendar',label:'Agency calendar',symbol:'◷'},{key:'trips',label:'Trips & itineraries',symbol:'↗'},{key:'bookings',label:'Bookings & payments',symbol:'▤'},{key:'portal',label:'Traveler portal',symbol:'▣'}]},
  {title:'Intelligence',items:[{key:'analytics',label:'Business intelligence',symbol:'◫'},{key:'commission-ledger',label:'Commission ledger',symbol:'€'},{key:'suppliers',label:'Supplier intelligence',symbol:'◈'},{key:'documents',label:'Document intelligence',symbol:'▧'},{key:'pricing',label:'Pricing & commissions',symbol:'€'},{key:'commercial',label:'Commercial workflow',symbol:'⇄'},{key:'proposals',label:'Proposals',symbol:'▤'}]},
@@ -82,7 +82,7 @@ function Operations({page,state,change,openTrip,route,go}:{page:OperationsPage;s
 function QuickJump({navigate,ready}:{navigate:(p:Page)=>void;ready:boolean}){
  const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null),[query,setQuery]=useState('');
  const items=navigation.flatMap(g=>g.items.map(item=>({...item,group:g.title}))).filter(x=>(x.label+' '+x.group).toLowerCase().includes(query.trim().toLowerCase()));
- function open(){if(!ready||dialog.current?.open)return;setQuery('');dialog.current?.showModal();input.current?.focus();}
+ function open(){if(!ready||document.querySelector('dialog:modal'))return;setQuery('');dialog.current?.showModal();input.current?.focus();}
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();open();}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler);},[ready]);
  return <><button className="search-trigger" disabled={!ready} onClick={open}><Icon name="search"/><span>Find a module</span><kbd>⌘ / Ctrl K</kbd></button><dialog ref={dialog} className="jump-dialog" aria-labelledby="jump-title"><div className="dialog-head"><h2 id="jump-title">Go to a module</h2><button className="secondary icon-button" aria-label="Close search" onClick={()=>dialog.current?.close()}><Icon name="close"/></button></div><label>Search modules<input ref={input} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Suppliers, proposals, Copilot…"/></label><div className="jump-results">{items.map(item=><button key={item.key} className="jump-item" onClick={()=>{dialog.current?.close();navigate(item.key);}}><Icon name={item.key}/><span>{item.label}<small>{item.group}</small></span><Icon name="arrow"/></button>)}{!items.length&&<p>No matching modules.</p>}</div></dialog></>;
 }
@@ -94,13 +94,14 @@ function App(){
  const savedVersion=useRef<string|null>(null),[externalChange,setExternalChange]=useState(false);
  useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';try{localStorage.setItem('atlas-theme',dark?'dark':'light');}catch{}},[dark]);
  useEffect(()=>{let active=true;let opened:IDBDatabase|null=null;let unwatch:(()=>void)|undefined;(async()=>{try{opened=await openWorkspace();if(!active){opened.close();return;}const raw=await readWorkspace(opened);const initial=raw??await initializeWorkspace(opened,initialWorkspace);if(active){const snapshot=normalizeWorkspace(initial);savedVersion.current=workspaceVersion(snapshot);db.current=opened;setState(snapshot);unwatch=watchWorkspace(opened,()=>savedVersion.current,()=>setExternalChange(true));}}catch(e){if(active){setFailed(true);setMessage(e instanceof Error?e.message:'Local storage unavailable.');}}})();return()=>{active=false;unwatch?.();opened?.close();db.current=null;};},[]);
- const change:Change=async transform=>{
+ const change:Change=async (transform,onFailure)=>{
   const connection=db.current;
   const expected=savedVersion.current;
   const result=await saveWorkspace(busy,connection?fn=>commitWorkspace(connection,expected,fn):null,transform);
   if(result.kind==='saved'){savedVersion.current=workspaceVersion(result.value);setState(result.value);}
   if(result.kind==='stale')setExternalChange(true);
-  setMessage(workspaceSaveNotice(result));
+  const notice=workspaceSaveNotice(result);
+  if(result.kind!=='saved'&&onFailure){setMessage('');onFailure(notice);}else setMessage(notice);
   return result.kind==='saved';
  };
  function syncHash(){

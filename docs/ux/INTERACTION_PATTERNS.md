@@ -1,0 +1,10 @@
+# Atlas CRM — Patrones de interacción
+
+## Alta breve en diálogo: piloto de Customers
+
+- El directorio es la vista inicial. **New customer** abre un `<dialog>` nativo con título/descripción accesibles y foco en Name. El navegador mantiene el fondo inerte. La paleta no se superpone a otro diálogo.
+- **Add customer** usa el `CustomerForm` compartido con la ficha y conserva `saveCustomer` como autoridad. El navegador señala campos que no cumplen los requisitos HTML; errores del dominio o de persistencia aparecen en el interior del modal, conservando el borrador y llevando el foco al mensaje. Duplicados conservan su revisión explícita. Los campos siguen en memoria: no se copian al almacenamiento del navegador sin un guardado válido.
+- Escape y **Cancel** cierran un formulario intacto. Si se editó, tienen una revisión interna con **Keep editing** como opción enfocada; no se abre un modal anidado. Volver a editar conserva los valores. Cerrar devuelve el foco al botón que abrió el diálogo; no se cierra durante un guardado pendiente. Un fallo de escritura no confirma ni cierra el alta.
+- Recarga o salida del documento con borrador usa el aviso estándar del navegador cuando está disponible. **Pendiente para el shell:** protección del historial de hash (Back/Forward dentro del mismo documento). No se promete protección para ese gesto todavía.
+
+Pruebas: `e2e/customer-modal.spec.mjs`, `e2e/customer-details.spec.mjs`, `e2e/demo-connected.spec.mjs`, `e2e/react.spec.mjs`.

@@ -24,3 +24,7 @@ Set automático: 1920×1080, 1440×900, 1280×800, 1024×768, 768×1024, 390×84
 ## Después — F1 / UX-03
 
 Cuatro capturas en `preview-screenshots/ux-after-focus/`, Dashboard claro/oscuro a 1440×900 y 390×844; inspección directa del par escritorio claro y móvil oscuro. El foco inicial acota el contorno al título: ~300 px en un contenedor de 1110 px en escritorio y ~205 px en un contenedor de 358 px en móvil. El anillo de 2 px sigue visible, no afecta a los demás controles. `e2e/ux-focus.spec.mjs` comprueba el foco inicial y la navegación con Enter/Tab en ambos temas. Esta evidencia no cubre aún los cambios futuros de shell o flujo de alta.
+
+## Después — F1 / modal de cliente
+
+Ocho capturas en `preview-screenshots/ux-customer-modal/`: directorio y modal a 1440×900 y 390×844, claro y oscuro. Inspección directa del directorio en escritorio claro, el modal en escritorio claro y el modal en móvil oscuro. Comparar el directorio con `ux-baseline/1440x900-light-customers.png`: los registros y filtros quedan visibles sin mostrar el formulario de alta. En móvil el formulario pasa a una columna y los botones de guardar y cancelar quedan visibles mientras se desplaza el formulario. La revisión se hizo en Chromium, no en hardware táctil ni con lector de pantalla.

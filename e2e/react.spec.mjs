@@ -3,6 +3,7 @@ test('React workspace shares persisted customers with the original workspace',as
  await page.goto('/react/');
  await expect(page.getByRole('heading',{name:'Travel operations'})).toBeVisible();
  await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await page.getByRole('button',{name:'New customer',exact:true}).click();
  await page.getByLabel('Name',{exact:true}).fill('React QA Family');
  await page.getByRole('button',{name:'Add customer'}).click();
  await expect(page.getByRole('cell',{name:'React QA Family'})).toBeVisible();

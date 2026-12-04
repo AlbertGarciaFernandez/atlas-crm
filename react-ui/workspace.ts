@@ -33,6 +33,7 @@ export function normalizeWorkspace(raw:unknown):AppWorkspace{
 export function travelOf(state:AppWorkspace){return state.travel??seedTravel();}
 
 export type WorkspaceSaveResult={kind:'saved';value:AppWorkspace}|{kind:'invalid';message:string}|{kind:'stale'|'busy'|'unavailable'};
+export type WorkspaceChange=(transform:(state:AppWorkspace)=>AppWorkspace,onFailure?:(message:string)=>void)=>Promise<boolean>;
 type WorkspaceTransaction=(transform:(current:unknown)=>AppWorkspace)=>Promise<unknown>;
 
 export function workspaceSaveNotice(result:WorkspaceSaveResult):string{
