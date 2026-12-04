@@ -56,6 +56,18 @@ export function CommissionLedger({state, change, tripId, openTrip}: Props) {
     new Map(travel.bookings.map((b) => [b.id, b.total])),
     today,
   );
+  // What the customer has paid is the booking's money, shown beside the commission, never added to it.
+  const customerMoney = (bookingId: string) => {
+    const b = travel.bookings.find((x) => x.id === bookingId);
+    if (!b) return '—';
+    const due = b.total - b.paid;
+    return (
+      <>
+        {money(b.paid)} of {money(b.total)}
+        <small className="cell-note">{due > 0 ? `${money(due)} still due` : 'Paid in full'}</small>
+      </>
+    );
+  };
   const tripLabel = (id: string) => {
     const t = travel.trips.find((x) => x.id === id);
     const c = t && travel.customers.find((x) => x.id === t.customerId);
@@ -159,6 +171,7 @@ export function CommissionLedger({state, change, tripId, openTrip}: Props) {
                 {[
                   'Booking',
                   'Supplier',
+                  'Customer paid',
                   'Estimated net',
                   'Confirmed net',
                   'Received',
@@ -181,6 +194,7 @@ export function CommissionLedger({state, change, tripId, openTrip}: Props) {
                     {!tripId && <small className="cell-note">{tripLabel(r.tripId)}</small>}
                   </td>
                   <td>{r.supplierName}</td>
+                  <td className="nowrap">{customerMoney(r.bookingId)}</td>
                   <td>{money(r.estimate)}</td>
                   <td>{r.confirmed === null ? '—' : money(r.confirmed)}</td>
                   <td>{money(r.received)}</td>
@@ -208,7 +222,7 @@ export function CommissionLedger({state, change, tripId, openTrip}: Props) {
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={9}>
+                  <td colSpan={10}>
                     {all.length
                       ? 'No commission in this stage.'
                       : 'No linked reservations yet. Record a booking from a quote first.'}

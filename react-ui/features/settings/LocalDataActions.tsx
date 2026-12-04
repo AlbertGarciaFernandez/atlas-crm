@@ -44,8 +44,8 @@ export function LocalDataActions({state, failed, change, notice}: Props) {
       </button>
       <h3>Reset workspace</h3>
       <p>
-        Replace the current workspace with the starter agency. You will see what is removed and can
-        keep a copy before anything changes.
+        Replace the current workspace with the full agency, dated from today. You will see what is
+        removed and can keep a copy before anything changes.
       </p>
       {!state && (
         <p>
@@ -59,7 +59,7 @@ export function LocalDataActions({state, failed, change, notice}: Props) {
           state={state}
           change={change}
           notice={notice}
-          target={{key: 'original', referenceDate: localDate(), reason: 'reset'}}
+          target={{key: 'full', referenceDate: localDate(), reason: 'reset'}}
           onClose={() => setResetting(false)}
         />
       ) : (

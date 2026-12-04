@@ -1,6 +1,7 @@
 // MOD-01 · The agency at a glance, derived only from stored records on the agency's local calendar day.
 // Every figure states its rule (`rule`) so the screen can show how it was counted, and every list entry
 // carries the record it came from, so a click lands on records that add up to the figure.
+import {agencyCalendar, type CalendarEntry} from './agency-queue.ts';
 import {deriveAlerts, type Alert, type AlertReceipt} from './alerts.ts';
 import {commissionRows, type CommissionRecord, type EstimateLink} from './commission-ledger.ts';
 import {addDays} from './dates.ts';
@@ -51,6 +52,8 @@ export type AgencyOverview = {
   departures: Departure[];
   pipeline: StageRow[];
   activity: OverviewActivity[];
+  /** Next 14 days, only days with something open on them. */
+  calendar: {date: string; entries: CalendarEntry[]}[];
 };
 
 const sum = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
@@ -173,8 +176,24 @@ export function agencyOverview(src: OverviewSource, today: string): AgencyOvervi
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .slice(0, 8);
 
+  const until = addDays(today, 13);
+  const upcoming = agencyCalendar(travel, services, tasks, today).filter(
+    (e) =>
+      e.date >= today &&
+      e.date <= until &&
+      (e.kind === 'payment'
+        ? e.status !== 'paid'
+        : e.kind === 'task'
+          ? e.status === 'open'
+          : e.kind !== 'service' || e.status === 'planned' || e.status === 'reserved'),
+  );
+  const calendar = [...new Set(upcoming.map((e) => e.date))]
+    .sort()
+    .map((date) => ({date, entries: upcoming.filter((e) => e.date === date)}));
+
   return {
     today,
+    calendar,
     kpis,
     // Snoozed alerts stay hidden until their date, as in Alerts & deadlines.
     attention: deriveAlerts(travel, services, tasks, today).filter(

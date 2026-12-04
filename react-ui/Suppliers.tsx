@@ -19,6 +19,12 @@ import {Panel, Heading as SharedHeading, Field as SharedField} from './ui/layout
 import {SubmitForm} from './ui/SubmitForm.tsx';
 import {Table} from './ui/table.tsx';
 import {localDate} from '../src/dates.ts';
+import {
+  matchesTerms,
+  noTermsFilter,
+  type CommissionFilter,
+  type TermsFilter,
+} from '../src/supplier-filters.ts';
 import {partnerSuppliers, type PartnerAgreement} from '../src/partners.ts';
 import {travelOf, type AppWorkspace, type WorkspaceChange} from './workspace.ts';
 
@@ -89,11 +95,13 @@ export function Suppliers({
     [kind, setKind] = useState('all'),
     [selected, setSelected] = useState(''),
     [category, setCategory] = useState('all'),
+    [terms, setTerms] = useState<TermsFilter>(noTermsFilter),
     [pageIndex, setPageIndex] = useState(0);
   const partners = partnerSuppliers({...state, travel: travelOf(state)}, localDate());
   const categories = [...new Set(state.suppliers.flatMap((s) => supplierCategories(s)))].sort();
   const visible = filterSuppliers(state.suppliers, query, status, kind).filter(
-      (s) => category === 'all' || supplierCategories(s).includes(category),
+      (s) =>
+        (category === 'all' || supplierCategories(s).includes(category)) && matchesTerms(s, terms),
     ),
     profile = state.suppliers.find((x) => x.id === selected);
   const pageSize = 20,
@@ -102,7 +110,7 @@ export function Suppliers({
     shown = visible.slice(index * pageSize, (index + 1) * pageSize);
   useEffect(() => {
     setPageIndex(0);
-  }, [query, status, kind, category]);
+  }, [query, status, kind, category, terms]);
   function detail(s: Supplier) {
     const d = s.details;
     return (
@@ -256,6 +264,26 @@ export function Suppliers({
             ))}
           </select>
         </label>
+        <div className="fields">
+          {(['brand', 'product', 'market'] as const).map((k) => (
+            <label key={k}>
+              {{brand: 'Brand', product: 'Product', market: 'Market (country code)'}[k]}
+              <input value={terms[k]} onChange={(e) => setTerms({...terms, [k]: e.target.value})} />
+            </label>
+          ))}
+          <label>
+            Commission terms
+            <select
+              aria-label="Commission terms"
+              value={terms.commission}
+              onChange={(e) => setTerms({...terms, commission: e.target.value as CommissionFilter})}
+            >
+              <option value="all">All</option>
+              <option value="recorded">Recorded</option>
+              <option value="none">Not recorded</option>
+            </select>
+          </label>
+        </div>
         <div className="result-bar">
           <p>
             {visible.length} of {state.suppliers.length} records
@@ -267,6 +295,7 @@ export function Suppliers({
               setStatus('all');
               setKind('all');
               setCategory('all');
+              setTerms(noTermsFilter);
               setPageIndex(0);
             }}
           >

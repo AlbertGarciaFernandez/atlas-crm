@@ -29,5 +29,7 @@ Inventario de partida para F1. Las decisiones propuestas no indican que el refac
 ## Overview, finanzas y automatización
 
 - `features/overview/Overview.tsx` + `src/agency-overview.ts`: cifras enlazadas y listas derivadas.
-- `automation-center.tsx`: pestañas sobre `AgencyAutomation`, `Rules` y `Audit` en modo `embedded`.
+- `automation-center.tsx`: pestañas sobre `AgencyAutomation`, `Rules`, `CommunicationCenter`, `Campaigns` y `Audit` en modo `embedded`.
+- `rule-wizard.tsx`: alta y edición de reglas de cobro en tres pasos.
+- `src/supplier-filters.ts`: filtros de proveedores por marca, producto, mercado y comisión.
 - `.link-button` (acción con aspecto de enlace), `.segmented` (filtro de etapa), `.cell-note` (segunda línea de celda).

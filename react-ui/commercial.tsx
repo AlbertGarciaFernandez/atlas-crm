@@ -25,6 +25,7 @@ import {
   type Quote,
 } from '../src/commercial.ts';
 import type {Trace} from '../src/workflow.ts';
+import {RuleWizard, type RuleDraft} from './rule-wizard.tsx';
 import {commissionRows} from '../src/commission-ledger.ts';
 import {localDate} from '../src/dates.ts';
 import {partnerSuppliers} from '../src/partners.ts';
@@ -878,16 +879,14 @@ export function Rules({state, change, notice, embedded = false}: Props & {embedd
     history = state.ruleHistory ?? [],
     edit = rules.find((r) => r.id === editing),
     selected = rules.find((r) => r.id === selection) ?? rules.find((r) => r.enabled);
-  async function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const get = read(e.currentTarget);
+  async function save(draft: RuleDraft) {
     setBusy(true);
     try {
       const r = validateRule({
         id: edit?.id ?? crypto.randomUUID(),
-        name: get('name'),
-        days: Number(get('days')),
-        minCents: euroCents(get('minimum')),
+        name: draft.name,
+        days: Number(draft.days),
+        minCents: euroCents(draft.minimum),
         enabled: edit?.enabled ?? true,
       });
       if (
@@ -903,12 +902,14 @@ export function Rules({state, change, notice, embedded = false}: Props & {embedd
         setEditing(null);
         setSelection(r.id);
         notice('Rule saved.');
+        return true;
       }
     } catch (e) {
       notice(error(e));
     } finally {
       setBusy(false);
     }
+    return false;
   }
   async function run(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -957,26 +958,18 @@ export function Rules({state, change, notice, embedded = false}: Props & {embedd
         message is sent from here.
       </p>
       <Panel title={edit ? 'Edit reminder rule' : 'Create reminder rule'}>
-        <form key={edit?.id ?? 'new'} className="fields" onSubmit={save}>
-          <Field name="name" label="Rule name" value={edit?.name ?? 'Upcoming payment check'} />
-          <Field
-            name="days"
-            label="Departure within days"
-            value={String(edit?.days ?? 30)}
-            type="number"
-          />
-          <Field
-            name="minimum"
-            label="Minimum outstanding EUR"
-            value={edit ? (edit.minCents / 100).toFixed(2) : '1'}
-          />
-          <button disabled={busy}>Save rule</button>
-          {edit && (
-            <button type="button" className="secondary" onClick={() => setEditing(null)}>
-              Cancel edit
-            </button>
-          )}
-        </form>
+        <RuleWizard
+          key={edit?.id ?? 'new'}
+          travel={travelOf(state)}
+          initial={{
+            name: edit?.name ?? 'Upcoming payment check',
+            days: String(edit?.days ?? 30),
+            minimum: edit ? (edit.minCents / 100).toFixed(2) : '1',
+          }}
+          busy={busy}
+          onSave={save}
+          onCancel={edit ? () => setEditing(null) : undefined}
+        />
       </Panel>
       <Panel title="Saved rules">
         <Table

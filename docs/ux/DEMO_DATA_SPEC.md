@@ -56,7 +56,7 @@ The Seville story stores the supplier's hotel confirmation as a real trip attach
 
 ## Replacement (DEMO-03, UX-08)
 
-Settings → Sample workspaces (load) and Local data → Reset workspace (the `original` scenario) share `ReplaceWorkspace`:
+Settings → Sample workspaces (load) and Local data → Reset workspace (the `full` scenario, dated today) share `ReplaceWorkspace`:
 
 1. Preview without writing: current and resulting counts, imported research, diagnostics.
 2. Copy offered: downloads the private archive. A failed copy does not count; replacing then needs "Replace without keeping a copy" again.

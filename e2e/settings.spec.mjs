@@ -55,5 +55,5 @@ test('reset explains what will be replaced; cancel preserves data and confirm re
   await flow.getByLabel(/I understand that the current workspace/).check();
   await flow.getByRole('button', {name: 'Reset workspace now'}).click();
   await expect(page.getByRole('status', {name: 'Workspace notice'})).toHaveText('Workspace reset.');
-  expect((await readStoredWorkspace(page)).travel.customers).toHaveLength(4);
+  expect((await readStoredWorkspace(page)).travel.customers).toHaveLength(12);
 });

@@ -36,3 +36,10 @@ test('an empty workspace gives zeros and no entries', () => {
   assert.ok(o.kpis.every((k) => k.value === 0 && k.late === 0));
   assert.deepEqual([o.attention, o.departures, o.activity], [[], [], []]);
 });
+
+test('the short calendar covers 14 days and only open items', () => {
+  const o = agencyOverview(s, today);
+  assert.ok(o.calendar.length);
+  assert.ok(o.calendar.every((d) => d.date >= today && d.date <= '2026-12-17' && d.entries.length));
+  assert.ok(o.calendar.flatMap((d) => d.entries).every((e) => !['paid', 'completed'].includes(e.status)));
+});

@@ -36,6 +36,7 @@ test('React document evidence rejects conflicting dates and accepts reviewed act
 test('React automation rules persist execution and support disable',async({page})=>{
  await page.goto('/react/');
  await openModule(page,'Automation center');await page.getByRole('tab',{name:'Payment reminder rules',exact:true}).click();
+ await page.getByRole('button',{name:'Next',exact:true}).click();await page.getByRole('button',{name:'Next',exact:true}).click();
  await page.getByRole('button',{name:'Save rule'}).click();
  await page.getByLabel('Rule',{exact:true}).selectOption({label:'Upcoming payment check'});
  await page.getByLabel('Reference date').fill('2027-03-15');

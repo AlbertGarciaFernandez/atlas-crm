@@ -35,6 +35,13 @@ const kpiPage: Record<OverviewKpi['key'], Page> = {
   commission: 'commission-ledger',
   tasks: 'tasks',
 };
+const kindLabel = {
+  departure: 'Departure',
+  return: 'Return',
+  payment: 'Payment due',
+  service: 'Service deadline',
+  task: 'Task',
+};
 const stageLabel = {
   new: 'New',
   qualified: 'Qualified',
@@ -177,6 +184,44 @@ export function Overview({
           </button>
         </Panel>
       </div>
+      <Panel title="Next 14 days" label="Next 14 days">
+        {o.calendar.length ? (
+          <ol className="overview-calendar">
+            {o.calendar.map((d) => (
+              <li key={d.date}>
+                <h3>
+                  <time dateTime={d.date}>
+                    {new Date(d.date + 'T12:00:00').toLocaleDateString('en-GB', {
+                      weekday: 'short',
+                      day: 'numeric',
+                      month: 'short',
+                    })}
+                  </time>
+                </h3>
+                <ul>
+                  {d.entries.map((e) => (
+                    <li key={e.id}>
+                      <span className="cell-note">{kindLabel[e.kind]}</span>
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => go(eventRoute(e))}
+                      >
+                        {e.title}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p>No departures, payments, deadlines or tasks in the next 14 days.</p>
+        )}
+        <button className="link-button" onClick={() => navigate('calendar')}>
+          Open the agency calendar
+        </button>
+      </Panel>
       <Panel title="Upcoming and current trips">
         {o.departures.length ? (
           <table className="overview-departures">

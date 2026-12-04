@@ -260,20 +260,26 @@ function AutomationHistory({history}: {history: AutomationEntry[]}) {
     </section>
   );
 }
-export function CommunicationCenter({state, change}: Props) {
+export function CommunicationCenter({
+  state,
+  change,
+  embedded = false,
+}: Props & {embedded?: boolean}) {
   const t = travelOf(state),
     [q, setQ] = useState(''),
     [channel, setChannel] = useState('all');
   const rows = communicationTimeline(t, state.communications ?? [], q, channel);
   return (
     <>
-      <div className="heading">
-        <h1 tabIndex={-1}>Communication center</h1>
-        <p>
-          Central history of contact with customers, shared with each customer file. Not a
-          synchronized inbox and nothing is sent from here.
-        </p>
-      </div>
+      {!embedded && (
+        <div className="heading">
+          <h1 tabIndex={-1}>Communication center</h1>
+          <p>
+            Central history of contact with customers, shared with each customer file. Not a
+            synchronized inbox and nothing is sent from here.
+          </p>
+        </div>
+      )}
       <section className="panel">
         <h2>Record communication</h2>
         <Composer state={state} change={change} submitLabel="Record communication" />
@@ -304,7 +310,7 @@ export function CommunicationCenter({state, change}: Props) {
     </>
   );
 }
-export function Campaigns({state, change}: Props) {
+export function Campaigns({state, change, embedded = false}: Props & {embedded?: boolean}) {
   const t = travelOf(state),
     [language, setLanguage] = useState('all'),
     [selected, setSelected] = useState<string[]>([]),
@@ -340,13 +346,15 @@ export function Campaigns({state, change}: Props) {
   }
   return (
     <>
-      <div className="heading">
-        <h1 tabIndex={-1}>Campaign drafts</h1>
-        <p>
-          Prepare an audience from active customers with recorded newsletter consent and an email.
-          No bulk delivery, contact export or marketing automation.
-        </p>
-      </div>
+      {!embedded && (
+        <div className="heading">
+          <h1 tabIndex={-1}>Campaign drafts</h1>
+          <p>
+            Prepare an audience from active customers with recorded newsletter consent and an email.
+            No bulk delivery, contact export or marketing automation.
+          </p>
+        </div>
+      )}
       <section className="panel">
         <h2>Prepare campaign</h2>
         <form onSubmit={save}>
