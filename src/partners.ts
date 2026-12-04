@@ -3,6 +3,7 @@
 // directory has no terms of its own, so it never appears here unless the agency records an agreement or a booking.
 import {commissionRows, type CommissionRecord, type EstimateLink} from './commission-ledger.ts';
 import type {Supplier, SupplierRate} from './demo-model.ts';
+import {isAssumedRate} from './planning-assumptions.ts';
 import type {Travel} from './travel.ts';
 
 export type PartnerAgreement = {
@@ -67,7 +68,7 @@ export function partnerSuppliers(
     .filter(
       (s) =>
         s.kind === 'supplier' &&
-        ((s.details?.rates?.length ?? 0) > 0 ||
+        (s.details?.rates?.some((r) => !isAssumedRate(r)) ||
           src.travel.bookings.some((b) => b.supplierId === s.id)),
     )
     .map((s) => {
@@ -76,7 +77,9 @@ export function partnerSuppliers(
         id: s.id,
         name: s.name,
         category: s.category,
-        agreements: (s.details?.rates ?? []).map((r) => agreementOf(r, today, renewalDays)),
+        agreements: (s.details?.rates ?? [])
+          .filter((r) => !isAssumedRate(r))
+          .map((r) => agreementOf(r, today, renewalDays)),
         bookings: bookings.length,
         bookingValueCents: bookings.reduce((n, b) => n + b.total, 0),
         toCollectCents: rows

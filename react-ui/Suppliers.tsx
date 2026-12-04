@@ -19,6 +19,7 @@ import {Panel, Heading as SharedHeading, Field as SharedField} from './ui/layout
 import {SubmitForm} from './ui/SubmitForm.tsx';
 import {Table} from './ui/table.tsx';
 import {localDate} from '../src/dates.ts';
+import {fillPlanningAssumptions} from '../src/planning-assumptions.ts';
 import {readResearchZip} from '../src/research-pack.ts';
 import {commissionSummary, rankSuppliers} from '../src/supplier-commission.ts';
 import {
@@ -294,6 +295,26 @@ export function Suppliers({
           {state.suppliers.filter((s) => commissionSummary(s)).length} with a recorded commission.
           Registered and commissionable suppliers are listed first.
         </p>
+        <button
+          className="secondary"
+          onClick={async () => {
+            const today = localDate();
+            const preview = fillPlanningAssumptions(state, today);
+            if (!preview.rates && !preview.scores) {
+              notice('Every supplier already has a commission and a score.');
+              return;
+            }
+            if (
+              confirm(
+                `Add assumed commissions (10–16%) to ${preview.rates} suppliers and assumed scores to ${preview.scores}? They are your own planning figures, marked "est.", not supplier terms.`,
+              ) &&
+              (await change((w) => ({...w, ...fillPlanningAssumptions(w, today).workspace})))
+            )
+              notice(`Added ${preview.rates} assumed commissions and ${preview.scores} scores.`);
+          }}
+        >
+          Fill gaps with estimates
+        </button>
         <div className="result-bar">
           <p>
             {visible.length} of {state.suppliers.length} records

@@ -19,7 +19,9 @@ export function commissionSummary(s: Supplier): string {
   if (!values.length) return '';
   const low = Math.min(...values),
     high = Math.max(...values);
-  return low === high ? `${low}%` : `${low}–${high}%`;
+  const text = low === high ? `${low}%` : `${low}–${high}%`;
+  // Marked wherever it is shown, so an assumption is never read as the supplier's figure.
+  return usableRates(s).every((r) => r.id.startsWith('local-assumed-')) ? text + ' est.' : text;
 }
 /** Directory order: registered first, then those with a recorded commission, then research score. */
 export function rankSuppliers(rows: Supplier[]): Supplier[] {
