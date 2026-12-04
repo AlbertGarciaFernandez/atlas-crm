@@ -3,9 +3,9 @@ import type {Page, TripPanel} from './route.ts';
 // Every existing hash belongs to one workspace area; no new routes are implied.
 export const areas = {
   Home: ['overview'],
-  'Sales & CRM': ['inquiries', 'sales', 'proposals', 'customers', 'intake', 'archive'],
+  'Sales & CRM': ['inquiries', 'sales', 'proposals', 'customers'],
   'Travel Operations': ['calendar', 'tasks', 'alerts', 'trips', 'bookings', 'portal'],
-  'Commercial Intelligence': ['suppliers', 'pricing', 'commercial'],
+  'Commercial Intelligence': ['suppliers', 'pricing'],
   Finance: ['commission-ledger'],
   'Communication & Marketing': ['communications', 'campaigns'],
   Automation: ['agency-automation'],
@@ -15,6 +15,9 @@ export const areas = {
 
 /** Addresses kept for links and bookmarks that open a tab of another screen instead of their own menu entry. */
 export const tabAddresses = {
+  intake: 'Sales & CRM',
+  archive: 'Sales & CRM',
+  commercial: 'Commercial Intelligence',
   rules: 'Automation',
   automation: 'Automation',
   reminders: 'Automation',

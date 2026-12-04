@@ -306,6 +306,24 @@ function Documents({state, change, notice}: Props) {
         title="Document intelligence"
         description="Read supplier documents (digital PDFs or pasted text, English or Spanish) and pull out the service, date and price, each with the line it came from. Scanned documents need OCR first."
       />
+      <Panel title="Filed in travel files" label="Filed documents">
+        {state.tripDocuments?.length ? (
+          <Table
+            heads={['Document', 'Type', 'Travel file', 'Added', '']}
+            rows={state.tripDocuments.map((d) => [
+              d.title,
+              d.kind,
+              travelOf(state).trips.find((t) => t.id === d.tripId)?.destination ?? '—',
+              d.createdAt.slice(0, 10),
+              <a href={routeHash({module: 'trips', entityId: d.tripId, panel: 'documents'})}>
+                Open {d.title}
+              </a>,
+            ])}
+          />
+        ) : (
+          <p>No documents filed yet. Attach them from the Documents tab of a travel file.</p>
+        )}
+      </Panel>
       <Panel title="Document intake">
         <label>
           Local text document

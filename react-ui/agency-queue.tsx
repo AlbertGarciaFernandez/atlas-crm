@@ -1,3 +1,5 @@
+import {labels, money} from './features/sales/presentation.ts';
+import {routeHash} from './app/route.ts';
 import {useState} from 'react';
 import {inquiryQueue} from '../src/agency-queue.ts';
 import {isArchived, seedLeads, stages} from '../src/sales.ts';
@@ -44,6 +46,12 @@ export function InquiryQueue({state, change, openTrip}: Props) {
           <button onClick={() => setAdding(!adding)}>
             {adding ? 'Close intake' : 'New inquiry'}
           </button>
+          <a className="text-button" href={routeHash({module: 'intake'})}>
+            Customer request form
+          </a>
+          <a className="text-button" href={routeHash({module: 'archive'})}>
+            Archived inquiries
+          </a>
         </div>
         {adding && <InquiryForm state={state} change={change} openTrip={openTrip} />}
       </section>
@@ -128,8 +136,8 @@ export function InquiryQueue({state, change, openTrip}: Props) {
             rows={rows.map((l) => [
               <strong key="d">{l.destination}</strong>,
               t.customers.find((c) => c.id === l.customerId)?.name,
-              l.stage,
-              'EUR ' + (l.budgetCents / 100).toFixed(2),
+              labels[l.stage],
+              money(l.budgetCents),
               l.source ?? 'Source unknown',
               l.receivedAt?.slice(0, 10) ?? 'Date not recorded',
               l.brief?.products?.join(', ') || 'Products not specified',
@@ -144,8 +152,8 @@ export function InquiryQueue({state, change, openTrip}: Props) {
       {open && (
         <Drawer title={open.destination} onClose={() => setSelected('')}>
           <p>
-            {t.customers.find((c) => c.id === open.customerId)?.name} · {open.stage} · EUR{' '}
-            {(open.budgetCents / 100).toFixed(2)} · {open.source ?? 'Source unknown'}
+            {t.customers.find((c) => c.id === open.customerId)?.name} · {labels[open.stage]} ·{' '}
+            {money(open.budgetCents)} · {open.source ?? 'Source unknown'}
           </p>
           <InquiryActions lead={open} state={state} change={change} openTrip={openTrip} />
           <ArchiveAction lead={open} change={change} />

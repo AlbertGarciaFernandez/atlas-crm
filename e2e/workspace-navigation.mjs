@@ -10,6 +10,9 @@ export async function openModule(page,label){
  }
  const mobile=side.getByRole('button',{name:'Toggle navigation'});
  if(await mobile.isVisible()&&await mobile.getAttribute('aria-expanded')==='false')await mobile.click();
+ // Screens without their own menu entry are reached by address.
+ const hidden={'Customer request form':'intake','Archived inquiries':'archive','Commercial workflow':'commercial'}[label];
+ if(hidden){await page.evaluate(h=>{location.hash=h;},'#/'+hidden);return;}
  const area=areaByLabel.get(label);
  if(!area)throw Error(`Unknown workspace module: ${label}`);
  if(area!=='Home'&&area!=='Settings'){

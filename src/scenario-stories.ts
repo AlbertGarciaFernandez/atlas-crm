@@ -1382,7 +1382,18 @@ function volume(c: Ctx) {
       continue;
     }
     const trip = tripFrom(c, 'volume-' + i, lead);
-    if (stage === 'qualified') continue;
+    if (stage === 'qualified') {
+      // A proposal still being prepared.
+      quote(
+        c,
+        'volume-draft-' + i,
+        trip,
+        destination + ' · first draft',
+        [L('l1', 'Hotel nights (double)', 6, '180')],
+        {approve: false},
+      );
+      continue;
+    }
     const q = quote(c, 'volume-' + i, trip, destination, [
       L('l1', 'Hotel nights (double)', 6, String(160 + i * 15)),
       L('l2', 'Transfers and activities', 1, '240'),
