@@ -28,3 +28,7 @@ Cuatro capturas en `preview-screenshots/ux-after-focus/`, Dashboard claro/oscuro
 ## Después — F1 / modal de cliente
 
 Ocho capturas en `preview-screenshots/ux-customer-modal/`: directorio y modal a 1440×900 y 390×844, claro y oscuro. Inspección directa del directorio en escritorio claro, el modal en escritorio claro y el modal en móvil oscuro. Comparar el directorio con `ux-baseline/1440x900-light-customers.png`: los registros y filtros quedan visibles sin mostrar el formulario de alta. En móvil el formulario pasa a una columna y los botones de guardar y cancelar quedan visibles mientras se desplaza el formulario. La revisión se hizo en Chromium, no en hardware táctil ni con lector de pantalla.
+
+## Después — F2 / contexto
+
+`preview-screenshots/ux-navigation-context/`: expediente Orlando (Quotes) y paleta filtrada por Finance a 1440×900 y 390×844 en ambos temas. Comparar con `ux-baseline/1440x900-light-file-quotes.png` y `ux-baseline/390x844-dark-file-quotes.png`. La captura confirma sección, expediente y panel en el encabezado; la paleta alcanza Commission ledger por teclado. La barra lateral aún es la original y el header puede partirse en dos líneas en móvil. No se detectó desborde de página en las capturas del expediente.
