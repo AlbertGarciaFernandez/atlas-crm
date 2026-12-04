@@ -22,7 +22,8 @@
 | Presupuesto | Baseline de `react/app.css` re-medido | Aprobado por el usuario (4 de diciembre de 2026): 27 915 → 33 427 bytes, medido tras F3. Antes de F3 ya estaba en 31 975 (tokens, tema oscuro, diálogos, navegación); F3 añade ~1,4 KB. Se mantiene el margen del 15 % y los límites de JS y worker; PERF-01 vuelve a medir. |
 | F4 · DEMO-01 | Contrato del generador | `src/scenarios.ts`: escenarios `empty`, `original`, `original-samples`; determinista, metadatos separados del formato IndexedDB; conteos que respetan los fallbacks. [Especificación](DEMO_DATA_SPEC.md). |
 | F4 · DEMO-03 / UX-08 | Reemplazo guiado y reset con impacto | Settings → Demo scenarios y Reset demo comparten `ReplaceWorkspace`: vista previa sin escritura, copia ofrecida (un fallo exige nueva decisión), confirmación, Cancel, una escritura versionada; otra pestaña bloquea sin cambios. Mismo escenario y fecha: Load no se ofrece, Recreate es aparte. 199 unit, 107 E2E. |
-| F4 · Pendiente | DEMO-02 y DEMO-04 | Escenarios Full/Disney/Crucero/A medida con las 12 historias sobre comandos de dominio; PDF sintético como adjunto real. |
+| F4 · DEMO-02 (parcial) | Doce historias y escenarios temáticos | `src/scenario-stories.ts`: Full, Disney & Universal, Cruise specialist y Tailor-made, solo con comandos de dominio; IDs UUID estables por semilla, fechas relativas a la fecha de referencia, proveedores ficticios aparte del catálogo. Cubre new, qualified, proposal, won, lost y archivado. 206 unit, 108 E2E. |
+| F4 · Pendiente | Resto de DEMO-02 y DEMO-04 | Volumen objetivo, acompañantes, campañas y reglas; PDF sintético como adjunto real. |
 | F5–F7 | Pendientes | Ver [plan](UX_REFINEMENT_PLAN.md). |
 
 Sin dependencias nuevas de ejecución. ESLint, TypeScript ESLint, React Hooks y Prettier son dependencias de desarrollo. No se tocó `main`, la rama de referencia ni datos locales del usuario. Sin push, merge, despliegue ni publicación.

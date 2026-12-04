@@ -125,3 +125,51 @@ test('a change from another tab makes the replacement fail with nothing replaced
   expect(ws.travel.customers.some((c) => c.name === 'Other tab customer')).toBe(true);
   expect(ws.scenario).toBeUndefined();
 });
+
+test('DEMO-02 the Full scenario loads twelve stories dated from the reference date', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-04T10:00:00'));
+  await page.setViewportSize({width: 1440, height: 900});
+  await page.goto('/#/settings');
+  await panel(page)
+    .getByRole('radio', {name: /Full agency/})
+    .check();
+  await panel(page).getByLabel('Reference date').fill('2026-12-04');
+  await panel(page).getByRole('button', {name: 'Preview replacement'}).click();
+  await expect(flow(page).getByRole('row', {name: /^Customers/})).toHaveText(/Customers\s*4\s*12/);
+  await flow(page).getByLabel('Replace without keeping a copy').check();
+  await flow(page)
+    .getByLabel(/I understand that the current workspace/)
+    .check();
+  await flow(page).getByRole('button', {name: 'Replace workspace'}).click();
+  await expect(page.getByRole('status', {name: 'Workspace notice'})).toHaveText(
+    'Workspace replaced with “Full agency (12 stories)”.',
+  );
+  const ws = await readStoredWorkspace(page);
+  expect(ws.scenario).toMatchObject({key: 'full', referenceDate: '2026-12-04'});
+  expect(ws.travel.customers).toHaveLength(12);
+
+  await openModule(page, 'Sales pipeline');
+  const column = (stage) =>
+    page.locator('.kanban-column').filter({has: page.getByRole('heading', {name: stage})});
+  for (const [stage, title] of [
+    [/^New/, 'Australia Discovery'],
+    [/^Qualified/, 'Mexico & Caribbean'],
+    [/^Proposal/, 'Japan Grand Tour'],
+    [/^Won/, 'Disneyland Paris'],
+    [/^Lost/, 'New York city break'],
+  ])
+    await expect(column(stage).getByRole('heading', {name: title, exact: true})).toBeVisible();
+  await mkdir('preview-screenshots/ux-scenarios', {recursive: true});
+  await page.screenshot({
+    path: 'preview-screenshots/ux-scenarios/1440x900-light-full-pipeline.png',
+    fullPage: true,
+  });
+
+  await openModule(page, 'Trips & itineraries');
+  const files = page.getByRole('region', {name: 'Trip files'});
+  await expect(files.getByRole('row', {name: /^Disneyland Paris/})).toContainText('Upcoming');
+  await expect(files.getByRole('row', {name: /^Lisbon and Porto/})).toContainText('Completed');
+  await expect(files.getByRole('row', {name: /^Mexico & Caribbean/})).toContainText('Quoting');
+});

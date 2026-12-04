@@ -18,6 +18,31 @@ Fixed dates are not moved to the reference date; the preview says so. Operationa
 
 `workspaceCounts` counts what the app shows, including the seed fallbacks for an older workspace without `travel` or `leads`: customers, trips, active and archived inquiries, quotes, bookings, payment and refund movements, services, itinerary activities, tasks, communications, commission records, client packs, attachments (count and bytes) and whether supplier research was imported.
 
+## The twelve stories (DEMO-02)
+
+`src/scenario-stories.ts` builds each story only through domain commands (`saveCustomer`, `createLead`, `createTripFromInquiry`, `createOffer`/`createDetailedProposal`, `approve*`, `attachProposal`/`moveLead`, `acceptAndBook`, `recordPayment`, `createService`/`updateService`, `addItem`, `addTraveler`, `confirmCommission`/`recordCommissionReceipt`, `saveGuide`, `createClientPacket`, `createTask`, `composeCommunication`, `archiveLead`). A command that refuses stops the generator: no state is written by hand.
+
+- **IDs:** stable UUIDs from `atlas-demo:<seed>:<name>` (FNV-1a lanes), so routes accept them; another seed gives other IDs and the same stories.
+- **Dates:** offsets from the reference date R. Trips, deadlines, installments and receipts move together.
+- **People and suppliers:** fictional, `(demo)` in the name, `@example.invalid`. Bookings use three fictional example suppliers (`origin: 'example'`); the public catalog is untouched.
+
+| Story | What it shows | Stage |
+|---|---|---|
+| Orlando Family Adventure | Disney + Universal brief with child ages, offer with Value/Premium, Premium accepted and booked, deposit, hotel/flight/tickets, travelers, itinerary | Won |
+| Mediterranean Cruise | Interior/Balcony offer, Balcony booked, cruise service with ship and cabin, commission confirmed | Won |
+| Japan Grand Tour | Approved quote, 8 itinerary days, 3 guide notes, published client pack | Proposal |
+| Disneyland Paris | Departs R+10, fully paid, services issued, documents task | Won |
+| Virgin Voyages Experience | Premium adults-only cruise quote, follow-up task (no brand agreement in the demo) | Proposal |
+| Mexico & Caribbean | Trip created from the inquiry, no quote yet | Qualified |
+| Australia Discovery | Flexible dates and a next action | New |
+| Iceland in winter | Archived with reason, tag and review date R+90 | Archived |
+| Greek islands cruise | Deposit paid, balance due R−5 unpaid, departure R+25 | Won |
+| Lisbon and Porto | Travelled (R−40…R−33), fully paid, commission confirmed and partly received | Won |
+| Seville and Granada | Hotel reserved on a booking, supplier confirmation to review | Won |
+| New York city break | Moved to Lost, with a note | Lost |
+
+Scenarios: **Full** (all 12), **Disney & Universal** (Orlando, Paris), **Cruise specialist** (Mediterranean, Virgin, Greek islands, Lisbon commission), **Tailor-made** (Japan, Australia, Mexico). Invariants are in `tests/scenario-stories.test.mjs` (unique UUIDs, stage coverage, fictional data, whole cents, dates across a month and year change, seeds); `e2e/scenarios.spec.mjs` loads Full through Settings and checks the board and trip statuses.
+
 ## Replacement (DEMO-03, UX-08)
 
 Settings → Demo scenarios (load) and Local data → Reset demo (the `original` scenario) share `ReplaceWorkspace`:
@@ -31,5 +56,5 @@ If the selected scenario, generator version, reference date and seed match the l
 
 ## Pending
 
-- DEMO-02: Full, Disney & Universal, Cruise specialist and Tailor-made scenarios built through domain commands (12 stories, target volumes).
+- DEMO-02 (rest): grow Full toward the target volumes, and add companions, campaign drafts and rule runs, still through domain commands.
 - DEMO-04: valid synthetic PDF fixture as a real attachment.

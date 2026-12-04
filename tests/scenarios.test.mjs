@@ -85,7 +85,7 @@ test('same scenario only when key, generator version, date and seed all match; b
   assert.ok(!isSameScenario(snapshot.scenario, 'empty', '2027-01-01'));
   assert.ok(!isSameScenario({...snapshot.scenario, generatorVersion: 0}, 'original', '2027-01-01'));
   assert.ok(!isSameScenario(undefined, 'original', '2027-01-01'));
-  assert.throws(() => generateScenario('full', {referenceDate: '2027-01-01'}), /Unknown/);
+  assert.throws(() => generateScenario('nope', {referenceDate: '2027-01-01'}), /Unknown/);
   assert.throws(
     () => generateScenario('empty', {referenceDate: '2027-02-30'}),
     /valid reference date/,

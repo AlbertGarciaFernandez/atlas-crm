@@ -6,9 +6,25 @@ import {seedWorkspace} from './demo-model.ts';
 import {seedShowcaseTravel, type Travel} from './travel.ts';
 import {seedLeads, isArchived, type Lead} from './sales.ts';
 import {addSampleData} from './sample-data.ts';
+import {buildStories, storyKeys, type StoryKey, type StoryWorkspace} from './scenario-stories.ts';
 
 export const SCENARIO_GENERATOR_VERSION = 1;
-export const scenarioKeys = ['empty', 'original', 'original-samples'] as const;
+export const scenarioKeys = [
+  'empty',
+  'original',
+  'original-samples',
+  'full',
+  'disney-universal',
+  'cruise',
+  'tailor-made',
+] as const;
+/** Which of the twelve stories each story-based scenario loads (DEMO-02). */
+export const scenarioStories: Partial<Record<ScenarioKey, readonly StoryKey[]>> = {
+  full: storyKeys,
+  'disney-universal': ['orlando', 'paris'],
+  cruise: ['mediterranean', 'virgin', 'overdue', 'commission'],
+  'tailor-made': ['japan', 'australia', 'mexico'],
+};
 export type ScenarioKey = (typeof scenarioKeys)[number];
 export const scenarioInfo: Record<ScenarioKey, {title: string; description: string}> = {
   empty: {
@@ -24,6 +40,26 @@ export const scenarioInfo: Record<ScenarioKey, {title: string; description: stri
     title: 'Original demo with sample files',
     description:
       'The original demo plus five fictional customers with itineraries, quotes and inquiries.',
+  },
+  full: {
+    title: 'Full agency (12 stories)',
+    description:
+      'Twelve fictional customers covering every stage: new, qualified, quoted, won, lost and archived inquiries, bookings, payments, an overdue balance, commission and a published client pack. Dates are counted from the day you pick.',
+  },
+  'disney-universal': {
+    title: 'Disney & Universal',
+    description:
+      'Two theme-park families: an Orlando trip with two options and a booking, and a fully paid Disneyland Paris weekend. Dates are counted from the day you pick.',
+  },
+  cruise: {
+    title: 'Cruise specialist',
+    description:
+      'Four cruise files: a booked Mediterranean cruise with commission, a premium proposal, an overdue balance and a settled commission. Dates are counted from the day you pick.',
+  },
+  'tailor-made': {
+    title: 'Tailor-made',
+    description:
+      'Three tailor-made files: Japan with a quote and a published client pack, a new Australia inquiry and a qualified Mexico trip. Dates are counted from the day you pick.',
   },
 };
 export type ScenarioMeta = {
@@ -91,6 +127,16 @@ export function generateScenario(
       leads: [],
       scenario,
     };
+  } else if (scenarioStories[key]) {
+    const empty = {
+      ...base,
+      travel: {customers: [], trips: [], bookings: [], items: []},
+      leads: [],
+    } as unknown as StoryWorkspace;
+    snapshot = {
+      ...(buildStories(empty, scenarioStories[key], referenceDate, seed) as object),
+      scenario,
+    } as ScenarioSnapshot;
   } else {
     const travel = seedShowcaseTravel();
     snapshot = {...base, travel, leads: seedLeads(travel), scenario};
