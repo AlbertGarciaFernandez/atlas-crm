@@ -23,17 +23,17 @@ export function DemoLaunchpad({
   return (
     <section className="panel demo-launchpad" aria-labelledby="demo-launchpad-title">
       <div>
-        <p className="eyebrow">Demo data · Saved in this browser</p>
-        <h2 id="demo-launchpad-title">Start with a sample travel file</h2>
+        <p className="eyebrow">Getting started</p>
+        <h2 id="demo-launchpad-title">Pick up a travel file</h2>
         <p>
           {trip
-            ? 'Follow the Orlando example, or go straight to your existing trips. Opening these links won’t change any records.'
-            : 'The Orlando sample isn’t in this workspace. Continue with the trips saved here.'}
+            ? 'Start from the Orlando trip, or go straight to your trips. Opening these links doesn’t change any records.'
+            : 'Continue with the trips saved in this workspace.'}
         </p>
         <div className="actions">
           {trip && (
             <RouteLink className="button-link" route={sample('overview')} navigate={navigate}>
-              Explore sample data
+              Open the Orlando trip
             </RouteLink>
           )}
           <RouteLink
@@ -46,7 +46,7 @@ export function DemoLaunchpad({
         </div>
       </div>
       {trip && (
-        <ol aria-label="Sample walkthrough">
+        <ol aria-label="Walkthrough">
           <li>
             <RouteLink route={sample('overview')} navigate={navigate}>
               Open the Orlando travel file
@@ -54,7 +54,7 @@ export function DemoLaunchpad({
           </li>
           <li>
             <RouteLink route={sample('itinerary')} navigate={navigate}>
-              Review the sample itinerary
+              Review the itinerary
             </RouteLink>
           </li>
           {booking && (
@@ -63,7 +63,7 @@ export function DemoLaunchpad({
                 route={sample('reservations', {kind: 'booking', id: booking.id})}
                 navigate={navigate}
               >
-                Inspect the sample booking
+                Check the booking and payments
               </RouteLink>
             </li>
           )}

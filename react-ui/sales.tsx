@@ -102,7 +102,7 @@ export function Sales({state, change, openTrip}: Props) {
           <strong>{money(m.openBudget)}</strong>
         </div>
         <div className="metric-card">
-          <span>Won (demo)</span>
+          <span>Won</span>
           <strong>{m.won}</strong>
         </div>
       </div>

@@ -12,7 +12,7 @@ test('an unreadable workspace is preserved; a thrown change also leaves it untou
  },broken);
  await page.goto('/#/settings');
  await expect(page.getByRole('status',{name:'Workspace notice'})).toContainText('No data was changed');
- await expect(page.getByRole('button',{name:'Reset demo'})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'Reset workspace'})).toBeDisabled();
  const result=await page.evaluate(async()=>{
   const {openWorkspace,readWorkspace,changeWorkspace}=await import('/store.mjs');
   const db=await openWorkspace();
@@ -58,11 +58,11 @@ test(`a React save preserves an unreadable workspace after startup (${label})`,a
   try{await changeWorkspace(db,()=>snapshot);}finally{db.close();}
  },broken);
  await openModule(page,'Settings');
- await page.getByRole('button',{name:'Reset demo'}).click();
- const flow=page.getByRole('region',{name:'Reset demo'});
+ await page.getByRole('button',{name:'Reset workspace'}).click();
+ const flow=page.getByRole('region',{name:'Reset workspace'});
  await flow.getByLabel('Replace without keeping a copy').check();
  await flow.getByLabel(/I understand that the current workspace/).check();
- await flow.getByRole('button',{name:'Reset demo now'}).click();
+ await flow.getByRole('button',{name:'Reset workspace now'}).click();
  await expect(page.getByRole('status',{name:'Workspace notice'})).toContainText('No data was changed');
  expect(await page.evaluate(async()=>{
   const {openWorkspace}=await import('/store.mjs');
@@ -100,7 +100,7 @@ test('legacy and React preserve optional and unknown data through saves',async({
  await expect(page.getByText('Review amended itinerary',{exact:true})).toBeVisible();
  await page.reload();
  await openModule(page,'Settings');
- await expect(page.getByRole('button',{name:'Reset demo'})).toBeEnabled();
+ await expect(page.getByRole('button',{name:'Reset workspace'})).toBeEnabled();
  expect(await page.evaluate(async()=>{
   const {openWorkspace,readWorkspace}=await import('/store.mjs');
   const db=await openWorkspace();
@@ -126,7 +126,7 @@ test('a React save does not silently reseed a missing workspace after startup',a
  });
  await openModule(page,'Customers');
  await openModule(page,'Tasks & follow-up');
- await page.getByLabel('Task customer').selectOption({label:'Morgan Family (demo)'});
+ await page.getByLabel('Task customer').selectOption({label:'Morgan Family'});
  await page.getByLabel('Task description').fill('Keep this draft');
  await page.getByRole('button',{name:'Add task',exact:true}).click();
  await expect(page.getByRole('status')).toContainText('Reload before trying again');

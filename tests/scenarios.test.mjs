@@ -50,7 +50,7 @@ test("original matches today's reset; samples add five files dated from the refe
       .filter((l) => l.id.startsWith('sample-'))
       .every((l) => l.receivedAt === '2027-01-01T09:00:00.000Z'),
   );
-  assert.match(samples.diagnostics[0], /fixed dates/);
+  assert.match(samples.diagnostics[0], /fixed/);
 });
 test('counts include attachments, payments, archived inquiries and imported research', () => {
   const ws = {

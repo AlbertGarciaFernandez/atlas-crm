@@ -97,7 +97,7 @@ test('H2 connected sale: inquiry → comparison → reviewed Beta quote → one 
   await form.getByLabel('Balance due',{exact:true}).fill('2027-06-01');
   await form.getByLabel('Balance installments').selectOption('2');
   await form.getByLabel('Acceptance source').selectOption('email');
-  await form.getByLabel('I recorded customer acceptance and a simulated supplier confirmation').check();
+  await form.getByLabel('I recorded customer acceptance and the supplier confirmation').check();
   await form.getByRole('button',{name:'Record booking from quote'}).click();
  };
  await convert();

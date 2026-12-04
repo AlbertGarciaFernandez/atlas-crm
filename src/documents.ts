@@ -121,7 +121,7 @@ export function approveProposal(rows: Proposal[], id: string): Proposal[] {
 export function proposalText(p: Proposal, destination: string) {
   if (p.status !== 'approved' || p.supersededBy) throw Error('Approve the proposal before export.');
   return [
-    'ATLAS CRM — DEMO PROPOSAL',
+    'ATLAS CRM — PROPOSAL',
     'Destination: ' + destination,
     'Description: ' + p.title,
     ...(p.lines ?? []).map(
@@ -133,6 +133,6 @@ export function proposalText(p: Proposal, destination: string) {
         ((l.quantity * l.unitCents) / 100).toFixed(2),
     ),
     'Total: EUR ' + (p.amountCents / 100).toFixed(2),
-    'Illustrative only. No confirmed availability or booking.',
+    'Subject to availability. Not a confirmed booking.',
   ].join('\n');
 }

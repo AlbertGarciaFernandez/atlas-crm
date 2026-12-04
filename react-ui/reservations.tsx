@@ -275,7 +275,7 @@ export function TripFile({state, trip, change, section}: Props) {
       {(!section || section === 'travelers') && (
         <section className="panel">
           <h2>Travelers</h2>
-          <p>Names and age categories only. No identity documents in this public demo.</p>
+          <p>Names and age categories only; identity documents are not stored.</p>
           {travelers.map((r) => (
             <div className="customer-trip" key={r.id}>
               <strong>
@@ -547,8 +547,8 @@ export function TripFile({state, trip, change, section}: Props) {
                     </p>
                     <SelectedQuote proposal={proposal} state={state} />
                     <p>
-                      Record a fictional supplier confirmation. This does not book with a supplier,
-                      send a message or process payment.
+                      Record the booking confirmed with the supplier. Atlas does not contact the
+                      supplier or take payment.
                     </p>
                     {bookings.length > 0 && (
                       <p>
@@ -649,7 +649,7 @@ export function TripFile({state, trip, change, section}: Props) {
                     </p>
                     <label className="check">
                       <input type="checkbox" name="accepted" required />I recorded customer
-                      acceptance and a simulated supplier confirmation
+                      acceptance and the supplier confirmation
                     </label>
                     <button>Record booking from quote</button>
                   </fieldset>

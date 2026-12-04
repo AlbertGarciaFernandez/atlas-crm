@@ -13,10 +13,10 @@ test('React commercial flow requires review and creates linked draft and itinera
  await page.getByRole('button',{name:'Create draft and planned activity'}).click();
  await expect(page.getByText('Draft and planned activity saved. Nothing booked or sent.')).toBeVisible();
  await openModule(page,'Proposals');
- await expect(page.getByRole('cell',{name:'Example park visit',exact:true})).toBeVisible();
+ await expect(page.getByRole('cell',{name:'Park visit',exact:true})).toBeVisible();
  await expect(page.getByRole('cell',{name:'draft',exact:true})).toBeVisible();
  await openModule(page,'Traveler portal');
- await expect(page.getByText('Example park visit',{exact:true})).toBeVisible();
+ await expect(page.getByText('Park visit',{exact:true})).toBeVisible();
 });
 test('React document evidence rejects conflicting dates and accepts reviewed activity',async({page})=>{
  await page.goto('/react/');
@@ -26,7 +26,7 @@ test('React document evidence rejects conflicting dates and accepts reviewed act
  await page.getByRole('button',{name:'Inspect document'}).click();
  await expect(page.getByRole('cell',{name:'conflict',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Add planned activity'})).toHaveCount(0);
- await page.getByRole('button',{name:'Load example'}).click();
+ await page.getByRole('button',{name:'Use sample text'}).click();
  await page.getByRole('button',{name:'Inspect document'}).click();
  await page.getByLabel('Trip',{exact:true}).selectOption('t1');
  await page.getByLabel('I reviewed the source and date').check();
@@ -38,7 +38,7 @@ test('React automation rules persist execution and support disable',async({page}
  await openModule(page,'Automation builder');
  await page.getByRole('button',{name:'Save rule'}).click();
  await page.getByLabel('Rule',{exact:true}).selectOption({label:'Upcoming payment check'});
- await page.getByRole('button',{name:'Run simulation'}).click();
+ await page.getByRole('button',{name:'Run preview'}).click();
  await expect(page.getByText('1 candidate(s). No messages sent.')).toBeVisible();
  await expect(page.getByRole('cell',{name:'completed',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Disable',exact:true}).click();

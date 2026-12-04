@@ -36,8 +36,8 @@ export function Companions({state, change, customerId}: Props & {customerId: str
     <section className="panel">
       <h2>Saved travel companions</h2>
       <p>
-        Reusable fictional traveler names. Age category must be checked for each departure. Removing
-        a saved profile does not alter historical travel records.
+        Reusable traveler profiles. Age category must be checked for each departure. Removing a
+        saved profile does not alter historical travel records.
       </p>
       <form className="fields" onSubmit={save}>
         <label>

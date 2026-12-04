@@ -270,9 +270,8 @@ export function TripDocuments({
     <section className="panel">
       <h2>Trip documents</h2>
       <p>
-        Store example PDFs and text files in the local browser (5 MB each, 30 MB total). Do not
-        upload passports, real traveler information or confidential documents to this public demo.
-        Files are not sent or synchronized; they are read locally only when you review one.
+        Store PDFs and text files with this trip (5 MB each, 30 MB total). Files stay in this
+        workspace and are read only when you review one. Do not store passport scans here.
       </p>
       <form className="fields" onSubmit={save}>
         <label>

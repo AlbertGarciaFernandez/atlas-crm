@@ -109,7 +109,7 @@ export const guideTemplates: readonly GuideTemplate[] = [
     title: 'Arrival day: what to have at hand',
     description:
       'Keep passports, booking references and the first night address together. Allow time for immigration and luggage before any planned activity.',
-    source: 'Atlas demo template (synthetic)',
+    source: 'Atlas template',
     checkedOn: '2026-11-01',
   },
   {
@@ -119,7 +119,7 @@ export const guideTemplates: readonly GuideTemplate[] = [
     title: 'Getting from the airport',
     description:
       'Confirm the pickup point and contact number with the transfer provider the day before. If no transfer is booked, check official taxi ranks on arrival.',
-    source: 'Atlas demo template (synthetic)',
+    source: 'Atlas template',
     checkedOn: '2026-11-01',
   },
   {
@@ -129,7 +129,7 @@ export const guideTemplates: readonly GuideTemplate[] = [
     title: 'Planning a theme park day with children',
     description:
       'Arrive before opening, plan rest breaks and agree a meeting point. Check opening hours and ride restrictions on the official site before the day.',
-    source: 'Atlas demo template (synthetic)',
+    source: 'Atlas template',
     checkedOn: '2026-11-01',
   },
   {
@@ -139,7 +139,7 @@ export const guideTemplates: readonly GuideTemplate[] = [
     title: 'Booking restaurants in advance',
     description:
       'Popular restaurants fill weeks ahead. Note dietary needs when booking and keep the confirmation with your travel documents.',
-    source: 'Atlas demo template (synthetic)',
+    source: 'Atlas template',
     checkedOn: '2026-11-01',
   },
 ];
@@ -484,7 +484,7 @@ export function packetHtml(p: ClientPacket) {
             .join(''),
         )
       : '') +
-    '<footer>Illustrative Atlas CRM demo. Prices subject to availability and terms. Not a confirmed booking, payment receipt or signed acceptance. Snapshot created ' +
+    '<footer>Prices subject to availability and terms. Not a confirmed booking, payment receipt or signed acceptance. Snapshot created ' +
     esc(p.publishedAt) +
     '. This saved copy cannot be revoked remotely.</footer></main></body></html>'
   );

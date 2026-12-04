@@ -36,7 +36,7 @@ export type CommercialPage =
   | 'reminders';
 type Change = (fn: (s: AppWorkspace) => AppWorkspace) => Promise<boolean>;
 type Props = {state: AppWorkspace; change: Change; notice: (m: string) => void};
-const sample = 'Activity: Example park visit\nDate: 2027-04-04\nTotal EUR: 120.50';
+const sample = 'Activity: Park visit\nDate: 2027-04-04\nTotal EUR: 120.50';
 const money = (n: number | string | bigint | null) =>
   n === null
     ? 'Unknown'
@@ -115,11 +115,11 @@ function Quotes({state, withSuppliers = false}: {state: AppWorkspace; withSuppli
           />
           <Field
             name={'gross' + n}
-            label={'Example gross % ' + n + ' (optional)'}
+            label={'Gross commission % ' + n + ' (optional)'}
             value={n === 1 ? '10' : ''}
             required={false}
           />
-          <Field name={'share' + n} label={'Example share % ' + n} value="80" />
+          <Field name={'share' + n} label={'Agency share % ' + n} value="80" />
         </fieldset>
       ))}
     </div>
@@ -238,7 +238,7 @@ function Documents({state, change, notice}: Props) {
         </label>
         <p className="small-note">
           Digital PDFs only: 5 MB, 30 pages and 20,000 characters. Complex layouts may need manual
-          correction. Scanned documents require OCR. Use fictional documents.
+          correction. Scanned documents require OCR.
         </p>
         <label>
           Document text
@@ -276,7 +276,7 @@ function Documents({state, change, notice}: Props) {
               invalidate();
             }}
           >
-            Load example
+            Use sample text
           </button>
         </div>
       </Panel>
@@ -416,7 +416,7 @@ function Proposals({state, change, notice}: Props) {
     <>
       <Heading
         title="Proposals"
-        description="Draft and internally approve example EUR quotes. No customer acceptance or external booking."
+        description="Draft and internally approve EUR quotes before they go to the customer. Nothing is booked from here."
       />
       <Panel title="Create proposal">
         <form
@@ -721,7 +721,7 @@ function Commercial({state, change, notice}: Props) {
       )}
       <Panel title="Linked draft history">
         <Table
-          heads={['Proposal', 'Supplier snapshot', 'Price', 'Example net commission']}
+          heads={['Proposal', 'Supplier snapshot', 'Price', 'Net commission']}
           rows={(state.commercialLinks ?? []).map((l) => [
             (state.proposals ?? []).find((p) => p.id === l.proposalId)?.title ?? l.proposalId,
             l.supplierName,
@@ -790,7 +790,7 @@ function Rules({state, change, notice}: Props) {
         notice(
           result.history.status === 'completed'
             ? result.history.matches + ' candidate(s). No messages sent.'
-            : 'Simulation failed.',
+            : 'Preview failed.',
         );
     } catch (e) {
       notice(error(e));
@@ -883,14 +883,14 @@ function Rules({state, change, notice}: Props) {
             </select>
           </label>
           <Field name="date" label="Reference date" value="2027-03-15" type="date" />
-          <button disabled={busy || !selected?.enabled}>Run simulation</button>
+          <button disabled={busy || !selected?.enabled}>Run preview</button>
         </form>
       </Panel>
       <Panel title="Workflow preview">
         <p>
           {selected
             ? 'Rule: ' + selected.name + (selected.enabled ? ' · Enabled' : ' · Disabled')
-            : 'Illustrative default. Save a rule to run it.'}
+            : 'Default preview. Save a rule to run it.'}
         </p>
         <ol className="flow-preview">
           {nodes.map(([type, label], i) => (

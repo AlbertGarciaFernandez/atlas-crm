@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test';
 
 test('a change in legacy warns the React tab and cannot be overwritten by its stale draft',async({page,context})=>{
  await page.goto('/#/tasks');
- await page.getByLabel('Task customer').selectOption({label:'Morgan Family (demo)'});
+ await page.getByLabel('Task customer').selectOption({label:'Morgan Family'});
  await page.getByLabel('Task description').fill('Keep this draft');
  const other=await context.newPage();
  await other.goto('/legacy.html');
@@ -33,7 +33,7 @@ test('a later workspace format is not migrated or replaced by either interface',
  });
  for(const path of ['/#/settings','/legacy.html']){
   await page.goto(path);
-  await expect(page.getByRole('button',{name:'Reset demo'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:path==='/legacy.html'?'Reset demo':'Reset workspace'})).toBeDisabled();
   await expect(page.locator(path==='/legacy.html'?'#notice':'.notice')).toContainText('No data was changed');
  }
  expect(await page.evaluate(async()=>{
@@ -52,7 +52,7 @@ test('two saves from the same revision commit only one snapshot even without bro
  await page.goto('/#/tasks');
  await other.goto('/#/tasks');
  const fill=async(tab,title)=>{
-  await tab.getByLabel('Task customer').selectOption({label:'Morgan Family (demo)'});
+  await tab.getByLabel('Task customer').selectOption({label:'Morgan Family'});
   await tab.getByLabel('Task description').fill(title);
  };
  await fill(page,'First concurrent task');
@@ -102,7 +102,7 @@ test('upgrading closes a pre-upgrade writer and keeps its records and files',asy
 
 test('a recreated workspace cannot reuse a stale tab’s save token',async({page,context})=>{
  await page.goto('/#/tasks');
- await page.getByLabel('Task customer').selectOption({label:'Morgan Family (demo)'});
+ await page.getByLabel('Task customer').selectOption({label:'Morgan Family'});
  await page.getByLabel('Task description').fill('Never save this stale draft');
  await page.evaluate(async()=>{
   const {openWorkspace}=await import('/store.mjs');

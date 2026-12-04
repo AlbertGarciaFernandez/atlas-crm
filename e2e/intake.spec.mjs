@@ -85,7 +85,7 @@ test('TASS-02 a known email is proposed, never merged; a shared mailbox then nee
   });
   await form.getByRole('button', {name: 'Submit request'}).click();
   const matches = page.getByRole('group', {name: 'Agency check: this contact is already known'});
-  await expect(matches).toContainText('Navarro Family (sample) · matches email');
+  await expect(matches).toContainText('Navarro Family · matches email');
   await expect(matches.getByRole('radio', {name: /Navarro Family/})).toBeChecked();
   const before = await readStoredWorkspace(page);
   await matches.getByRole('button', {name: 'Link and save request'}).click();

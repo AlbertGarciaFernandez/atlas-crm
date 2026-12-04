@@ -94,7 +94,9 @@ export function ReplaceWorkspace({
       );
       if (ok) {
         notice(
-          target.reason === 'reset' ? 'Demo reset.' : `Workspace replaced with “${info.title}”.`,
+          target.reason === 'reset'
+            ? 'Workspace reset.'
+            : `Workspace replaced with “${info.title}”.`,
         );
         onClose();
       }
@@ -106,7 +108,7 @@ export function ReplaceWorkspace({
   return (
     <section className="replace-workspace" aria-labelledby="replace-title">
       <h3 id="replace-title" tabIndex={-1} ref={heading}>
-        {target.reason === 'reset' ? 'Reset demo' : `Replace workspace with “${info.title}”`}
+        {target.reason === 'reset' ? 'Reset workspace' : `Replace workspace with “${info.title}”`}
       </h3>
       <p>
         {info.description} Reference date {target.referenceDate}. Everything in the current
@@ -195,7 +197,11 @@ export function ReplaceWorkspace({
       </label>
       <div className="actions">
         <button type="button" disabled={!ready} onClick={() => void replace()}>
-          {busy ? 'Replacing…' : target.reason === 'reset' ? 'Reset demo now' : 'Replace workspace'}
+          {busy
+            ? 'Replacing…'
+            : target.reason === 'reset'
+              ? 'Reset workspace now'
+              : 'Replace workspace'}
         </button>
         <button type="button" className="secondary" disabled={busy} onClick={onClose}>
           Cancel

@@ -175,9 +175,7 @@ function CustomerForm({
         <input type="checkbox" name="consent" defaultChecked={p.newsletterConsent} />
         Newsletter consent recorded
       </label>
-      <p className="small-note">
-        Use fictional data in this public demo. Contact information stays in this browser.
-      </p>
+      <p className="small-note">Contact details are stored in this workspace only.</p>
       <div className="actions customer-form-actions">
         {onCancel && (
           <button type="button" className="secondary" disabled={busy} onClick={onCancel}>

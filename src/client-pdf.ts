@@ -40,7 +40,7 @@ export async function buildClientPdf(p: ClientPacket) {
   const pdf = await PDFDocument.create();
   pdf.setTitle('Atlas travel pack · ' + p.destination);
   pdf.setAuthor('Atlas by Albert');
-  pdf.setSubject('Illustrative travel proposal / guide');
+  pdf.setSubject('Travel proposal and guide');
   const regular = await pdf.embedFont(StandardFonts.Helvetica),
     bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   let page: PDFPage = pdf.addPage([W, H]),
@@ -193,14 +193,14 @@ export async function buildClientPdf(p: ClientPacket) {
   }
   heading('Important information');
   paragraph(
-    'Illustrative Atlas CRM demo. Prices subject to availability and terms. Not a confirmed booking, payment receipt or signed acceptance. Downloaded copies cannot be revoked remotely.',
+    'Prices subject to availability and terms. Not a confirmed booking, payment receipt or signed acceptance. Downloaded copies cannot be revoked remotely.',
     {size: 10, color: muted},
   );
   paragraph('Snapshot created ' + p.publishedAt, {size: 9, color: muted});
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
     p.drawLine({start: {x: M, y: 48}, end: {x: W - M, y: 48}, color: line, thickness: 1});
-    p.drawText('ATLAS  /  PRIVATE LOCAL DEMO', {x: M, y: 31, size: 8, font: regular, color: muted});
+    p.drawText('ATLAS  /  TRAVEL PACK', {x: M, y: 31, size: 8, font: regular, color: muted});
     p.drawText(String(i + 1) + ' / ' + pages.length, {
       x: W - M - 34,
       y: 31,

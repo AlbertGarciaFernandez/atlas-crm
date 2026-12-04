@@ -92,13 +92,11 @@ function linkFields(tripId: string, link?: ItemLink): Pick<Item, 'serviceId' | '
 export type Travel = {customers: Customer[]; trips: Trip[]; bookings: Booking[]; items: Item[]};
 export function seedTravel(): Travel {
   return {
-    customers: [{id: 'c1', name: 'Morgan Family (demo)'}],
+    customers: [{id: 'c1', name: 'Morgan Family'}],
     trips: [
       {id: 't1', customerId: 'c1', destination: 'Orlando', start: '2027-04-03', end: '2027-04-12'},
     ],
-    bookings: [
-      {id: 'b1', tripId: 't1', title: 'Example hotel package', total: 240000, paid: 60000},
-    ],
+    bookings: [{id: 'b1', tripId: 't1', title: 'Hotel package', total: 240000, paid: 60000}],
     items: [{id: 'i1', tripId: 't1', date: '2027-04-04', title: 'Disney park day (planned)'}],
   };
 }
@@ -330,20 +328,20 @@ export function paymentReminders(t: Travel, today: string, days: number) {
 /** Synthetic showcase; the small unit-test fixture remains unchanged. */
 export function seedShowcaseTravel(): Travel {
   let t = seedTravel();
-  t = addCustomer(t, 'c2', 'Sato Family (demo)');
+  t = addCustomer(t, 'c2', 'Sato Family');
   t = addTrip(t, 't2', 'c2', 'Japan · Tokyo & Kyoto', '2027-05-10', '2027-05-23');
-  t = addBooking(t, 'b2', 't2', 'Example hotel and rail package', '4800', '1200');
+  t = addBooking(t, 'b2', 't2', 'Hotel and rail package', '4800', '1200');
   t = addItem(t, 'i2', 't2', '2027-05-11', 'Tokyo neighborhood discovery (planned)');
   t = addItem(t, 'i3', 't2', '2027-05-16', 'Train to Kyoto (planned)');
   t = addItem(t, 'i4', 't2', '2027-05-18', 'Kyoto cultural visit (planned)');
-  t = addCustomer(t, 'c3', 'Rivera Couple (demo)');
+  t = addCustomer(t, 'c3', 'Rivera Couple');
   t = addTrip(t, 't3', 'c3', 'Western Mediterranean cruise', '2027-06-05', '2027-06-12');
-  t = addBooking(t, 'b3', 't3', 'Example balcony cabin', '3200', '800');
+  t = addBooking(t, 'b3', 't3', 'Balcony cabin', '3200', '800');
   t = addItem(t, 'i5', 't3', '2027-06-05', 'Barcelona embarkation (planned)');
   t = addItem(t, 'i6', 't3', '2027-06-08', 'Port excursion (planned)');
-  t = addCustomer(t, 'c4', 'Taylor Family (demo)');
+  t = addCustomer(t, 'c4', 'Taylor Family');
   t = addTrip(t, 't4', 'c4', 'Disneyland Paris', '2027-02-15', '2027-02-19');
-  t = addBooking(t, 'b4', 't4', 'Example hotel and park package', '1850', '1850');
+  t = addBooking(t, 'b4', 't4', 'Hotel and park package', '1850', '1850');
   t = addItem(t, 'i7', 't4', '2027-02-16', 'Disneyland Park (planned)');
   t = addItem(t, 'i8', 't4', '2027-02-17', 'Second park day (planned)');
   const demoProfiles: Record<
@@ -352,25 +350,25 @@ export function seedShowcaseTravel(): Travel {
   > = {
     c1: {
       firstName: 'Morgan',
-      lastName: 'Family (demo)',
+      lastName: 'Family',
       preferences: 'Family parks and hotel package; flexible activities.',
       language: 'en',
     },
     c2: {
       firstName: 'Sato',
-      lastName: 'Family (demo)',
+      lastName: 'Family',
       preferences: 'Rail travel, neighborhood walks and cultural visits.',
       language: 'en',
     },
     c3: {
       firstName: 'Rivera',
-      lastName: 'Couple (demo)',
+      lastName: 'Couple',
       preferences: 'Mediterranean cruise, balcony cabin and flexible excursions.',
       language: 'es',
     },
     c4: {
       firstName: 'Taylor',
-      lastName: 'Family (demo)',
+      lastName: 'Family',
       preferences: 'Disneyland Paris, two park days and family hotel.',
       language: 'en',
     },
@@ -386,8 +384,8 @@ export function seedShowcaseTravel(): Travel {
         country: 'ES',
         newsletterConsent: false,
         status: 'active',
-        notes: 'Fictional showcase record only.',
-        origin: 'Demo inquiry',
+        notes: '',
+        origin: 'Website inquiry',
       },
     })),
   };

@@ -15,9 +15,7 @@ export function SalesAnalytics({state}: {state: AppWorkspace}) {
       <div className="heading">
         <p>ATLAS · BUSINESS INTELLIGENCE</p>
         <h1 tabIndex={-1}>Business intelligence</h1>
-        <div>
-          Separate operational balances, open opportunities and illustrative commission estimates.
-        </div>
+        <div>Separate operational balances, open opportunities and commission estimates.</div>
       </div>
       <div className="metrics">
         {explained.map((x) => (

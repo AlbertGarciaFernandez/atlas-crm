@@ -31,7 +31,7 @@ export function syntheticPdf({
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
     `<< /Length ${text.length} >>\nstream\n${text}\nendstream`,
-    `<< /Title (${esc(title)}) /Producer (Atlas demo generator, synthetic data) >>`,
+    `<< /Title (${esc(title)}) /Producer (Atlas) >>`,
   ];
   let out = '%PDF-1.4\n';
   const offsets: number[] = [];

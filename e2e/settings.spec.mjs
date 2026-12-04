@@ -44,16 +44,16 @@ test('reset explains what will be replaced; cancel preserves data and confirm re
   await page.getByRole('complementary').getByRole('button', {name: 'Settings', exact: true}).click();
   const before = await readStoredWorkspace(page);
   // UX-08: the reset shows what is removed and asks before anything changes; cancelling writes nothing.
-  await page.getByRole('button', {name: 'Reset demo'}).click();
-  const flow = page.getByRole('region', {name: 'Reset demo'});
+  await page.getByRole('button', {name: 'Reset workspace'}).click();
+  const flow = page.getByRole('region', {name: 'Reset workspace'});
   await expect(flow.getByRole('row', {name: /^Customers/})).toContainText('5');
-  await expect(flow.getByRole('button', {name: 'Reset demo now'})).toBeDisabled();
+  await expect(flow.getByRole('button', {name: 'Reset workspace now'})).toBeDisabled();
   await flow.getByRole('button', {name: 'Cancel'}).click();
   expect(await readStoredWorkspace(page)).toEqual(before);
-  await page.getByRole('button', {name: 'Reset demo'}).click();
+  await page.getByRole('button', {name: 'Reset workspace'}).click();
   await flow.getByLabel('Replace without keeping a copy').check();
   await flow.getByLabel(/I understand that the current workspace/).check();
-  await flow.getByRole('button', {name: 'Reset demo now'}).click();
-  await expect(page.getByRole('status', {name: 'Workspace notice'})).toHaveText('Demo reset.');
+  await flow.getByRole('button', {name: 'Reset workspace now'}).click();
+  await expect(page.getByRole('status', {name: 'Workspace notice'})).toHaveText('Workspace reset.');
   expect((await readStoredWorkspace(page)).travel.customers).toHaveLength(4);
 });

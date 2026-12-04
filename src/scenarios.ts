@@ -33,18 +33,17 @@ export const scenarioInfo: Record<ScenarioKey, {title: string; description: stri
       'No customers, trips, quotes or tasks. The public supplier catalog stays as a reference.',
   },
   original: {
-    title: 'Original demo',
-    description: 'The built-in synthetic agency: four customers, their trips and bookings.',
+    title: 'Starter agency',
+    description: 'Four customers with their trips, bookings and open balances.',
   },
   'original-samples': {
-    title: 'Original demo with sample files',
-    description:
-      'The original demo plus five fictional customers with itineraries, quotes and inquiries.',
+    title: 'Starter agency with sample files',
+    description: 'The starter agency plus five customers with itineraries, quotes and inquiries.',
   },
   full: {
-    title: 'Full agency (12 stories)',
+    title: 'Full agency',
     description:
-      'Twelve fictional customers covering every stage: new, qualified, quoted, won, lost and archived inquiries, bookings, payments, an overdue balance, commission and a published client pack. Dates are counted from the day you pick.',
+      'Twelve customers covering every stage: new, qualified, quoted, won, lost and archived inquiries, bookings, payments, an overdue balance, commission and a published client pack. Dates are counted from the day you pick.',
   },
   'disney-universal': {
     title: 'Disney & Universal',
@@ -104,7 +103,7 @@ export function generateScenario(
   key: ScenarioKey,
   {referenceDate, seed = 1, now = new Date()}: {referenceDate: string; seed?: number; now?: Date},
 ): {snapshot: ScenarioSnapshot; counts: WorkspaceCounts; diagnostics: string[]} {
-  if (!scenarioKeys.includes(key)) throw Error('Unknown demo scenario.');
+  if (!scenarioKeys.includes(key)) throw Error('Unknown sample workspace.');
   if (!isDate(referenceDate)) throw Error('Choose a valid reference date.');
   if (!Number.isSafeInteger(seed) || seed < 1) throw Error('Invalid scenario seed.');
   const scenario: ScenarioMeta = {
@@ -145,9 +144,7 @@ export function generateScenario(
       const added = addSampleData(snapshot, travel, new Date(referenceDate + 'T09:00:00Z'));
       snapshot = {...snapshot, ...added};
     }
-    diagnostics.push(
-      'Trip and payment dates are the fixed dates of the built-in demo; they are not moved to the reference date.',
-    );
+    diagnostics.push('Trip and payment dates are fixed; they are not moved to the reference date.');
   }
   return {snapshot, counts: workspaceCounts(snapshot), diagnostics};
 }

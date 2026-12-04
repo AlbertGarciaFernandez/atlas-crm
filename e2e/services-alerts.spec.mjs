@@ -242,7 +242,7 @@ test('OPS-01 hotel details, superseded evidence and a reasoned cancellation surv
 
   await page.reload();
   await openReservations(page);
-  await expect(service.getByText(/Cancellation reason: Family moved to another hotel\. No refund was simulated/)).toBeVisible();
+  await expect(service.getByText(/Cancellation reason: Family moved to another hotel\. Refunds are recorded separately/)).toBeVisible();
   await service.getByText('Change history (4)').click();
   await expect(service.getByText(/confirmed → confirmed · previous reference DEMO-HOTEL-1 · earlier reviewed evidence kept as history/)).toBeVisible();
   await openAlerts(page);

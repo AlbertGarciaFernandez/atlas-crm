@@ -81,7 +81,7 @@ export async function runCopilot(
               summary: rows.length + ' reminder candidates. No messages sent.',
               columns: ['Trip', 'Departure', 'Outstanding'],
               rows: rows.map((r) => [r.destination, r.start, eur(r.outstanding)]),
-              source: 'Local simulated trip and booking records',
+              source: 'Trip and booking records',
             };
             break;
           }
@@ -98,7 +98,7 @@ export async function runCopilot(
                 eur(trip.outstanding),
               columns: ['Date', 'Planned activity'],
               rows: trip.items.map((r) => [r.date, r.title]),
-              source: 'Selected local example trip',
+              source: 'Selected trip',
             };
             break;
           }

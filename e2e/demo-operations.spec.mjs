@@ -13,7 +13,7 @@ test('operations: inquiry, itinerary, quote, prepared contact and automation his
  await expect(page.getByText('Arenal hanging bridges walk').first()).toBeVisible();
  await page.getByRole('tab',{name:'Quotes',exact:true}).click();
  await expect(page.getByText('Costa Rica family adventure').first()).toBeVisible();
- await openModule(page,'Customers');await page.getByRole('button',{name:'Navarro Family (sample)',exact:true}).click();
+ await openModule(page,'Customers');await page.getByRole('button',{name:'Navarro Family',exact:true}).click();
  await page.getByRole('tab',{name:'Activity',exact:true}).click();
  await page.getByLabel('Channel',{exact:true}).selectOption('email');await page.getByLabel('Related trip (optional)').selectOption('sample-t-navarro');
  await page.getByLabel('Subject',{exact:true}).fill('Your Costa Rica proposal');await page.getByLabel('Summary',{exact:true}).fill('Proposal ready for review');

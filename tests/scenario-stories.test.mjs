@@ -58,19 +58,37 @@ test('presets load only their stories, and every story is in Full', () => {
   assert.deepEqual([...scenarioStories.full].sort(), [...storyKeys].sort());
 });
 
-test('people are fictional: example.invalid emails, demo-marked names, fictional suppliers only', () => {
+test('data reads as a real agency but stays fictional: example.invalid emails, invented suppliers', () => {
   const s = full('2026-12-04');
-  for (const c of s.travel.customers) {
-    assert.match(c.profile.email, /@example\.invalid$/);
-    assert.match(c.name, /\(demo\)/);
-  }
+  for (const c of s.travel.customers) assert.match(c.profile.email, /@example\.invalid$/);
   const examples = s.suppliers.filter((x) => x.origin === 'example');
   assert.equal(examples.length, fictionalSuppliers.length);
-  for (const b of s.travel.bookings) {
-    assert.ok(examples.some((x) => x.id === b.supplierId), b.title);
-    assert.match(b.supplierName, /\(fictional\)/);
-  }
+  const catalog = new Set(
+    s.suppliers.filter((x) => x.origin !== 'example').map((x) => x.name.toLowerCase()),
+  );
+  for (const x of examples) assert.ok(!catalog.has(x.name.toLowerCase()), x.name);
+  for (const b of s.travel.bookings)
+    assert.ok(
+      examples.some((x) => x.id === b.supplierId && x.name === b.supplierName),
+      b.title,
+    );
   assert.doesNotMatch(JSON.stringify(s), /@(?!example\.invalid)[a-z0-9-]+\.[a-z]{2,}/i);
+  // No placeholder wording in anything a person reads.
+  const visible = JSON.stringify([
+    s.travel,
+    s.leads,
+    s.proposals,
+    s.services,
+    s.tasks,
+    s.communications,
+    s.guideEntries,
+    s.commissionLedger,
+    s.tripDocuments.map(({file, ...d}) => d),
+    examples,
+  ])
+    .replace(/@example\.invalid/g, '')
+    .replace(/"origin":"example"/g, ''); // internal enum, never displayed
+  assert.doesNotMatch(visible, /\b(demo|fictional|synthetic|illustrative|example)\b/i);
 });
 
 test('money is whole cents and never more paid than owed', () => {
@@ -126,7 +144,8 @@ test('timelines are coherent: no service change or payment before its booking wa
       const accepted = s.acceptances.find((a) => a.bookingId === b.id).recordedAt;
       for (const p of b.payments ?? []) assert.ok(p.recordedAt >= accepted, b.title);
       for (const sv of s.services.filter((x) => x.bookingId === b.id))
-        for (const h of sv.history ?? []) assert.ok(h.at >= accepted && h.at < r + 'T23:59', sv.title);
+        for (const h of sv.history ?? [])
+          assert.ok(h.at >= accepted && h.at < r + 'T23:59', sv.title);
     }
   }
 });

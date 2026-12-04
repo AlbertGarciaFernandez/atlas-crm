@@ -18,5 +18,5 @@ test('sample customers, quotes and itineraries are added once, next to existing 
  expect(ws.suppliers.some(s=>s.id.startsWith('sample-'))).toBe(false);
  await expect(page.getByLabel('Sample data').getByRole('button')).toHaveCount(0);
  await openModule(page,'Customers');
- await expect(page.getByRole('button',{name:'Navarro Family (sample)',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Navarro Family',exact:true})).toBeVisible();
 });

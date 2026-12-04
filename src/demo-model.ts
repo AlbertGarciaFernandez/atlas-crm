@@ -269,7 +269,7 @@ export function exampleQuote(price: string, base: string, gross: string, share: 
           atlasShareBasisPoints: parsePercentBasisPoints(share),
           verified: true as const,
           currency: 'EUR',
-          reference: 'synthetic-demo-scenario',
+          reference: 'manual-scenario',
         };
   const result = calculateCommission({cents: commissionable, currency: 'EUR'}, agreement);
   return {

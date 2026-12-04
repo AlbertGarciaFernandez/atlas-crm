@@ -49,7 +49,7 @@ export function reviewCommercial(workspace: Workspace, travel: Travel, brief: Br
   const selected = options.find((q) => q.supplierId === brief.selectedSupplierId);
   if (!selected) throw Error('Choose one of the compared suppliers explicitly.');
   const warnings = [
-    'Manual example quotes: no verified rates or live availability.',
+    'Manual quotes: rates and availability are not checked live.',
     'Supplier suitability is not determined by commission.',
   ];
   for (const q of options) {

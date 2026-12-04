@@ -4,7 +4,7 @@ import {mkdir} from 'node:fs/promises';
 import {openModule} from './workspace-navigation.mjs';
 import {readStoredWorkspace} from './workspace-db.mjs';
 
-const panel = (page) => page.getByRole('region', {name: 'Demo scenarios'});
+const panel = (page) => page.getByRole('region', {name: 'Sample workspaces'});
 const flow = (page) => page.getByRole('region', {name: /Replace workspace with/});
 /** Load a scenario through Settings without keeping a copy (the guided flow itself is tested above). */
 async function loadScenario(page, name, referenceDate = '2026-12-04') {
@@ -157,7 +157,7 @@ test('DEMO-02 the Full scenario loads twelve stories dated from the reference da
     .check();
   await flow(page).getByRole('button', {name: 'Replace workspace'}).click();
   await expect(page.getByRole('status', {name: 'Workspace notice'})).toHaveText(
-    'Workspace replaced with “Full agency (12 stories)”.',
+    'Workspace replaced with “Full agency”.',
   );
   const ws = await readStoredWorkspace(page);
   expect(ws.scenario).toMatchObject({key: 'full', referenceDate: '2026-12-04'});
@@ -212,19 +212,19 @@ test('DEMO-04 the demo PDF downloads, is read locally and confirms the hotel onl
     .getByRole('link', {name: 'Seville and Granada'})
     .click();
   await page.getByRole('tab', {name: 'Documents', exact: true}).click();
-  const title = 'Seville hotel confirmation (demo)';
+  const title = 'Seville hotel confirmation';
   const download = page.waitForEvent('download');
   await page.getByRole('button', {name: 'Download ' + title}).click();
-  expect((await download).suggestedFilename()).toBe('seville-hotel-confirmation-demo.pdf');
+  expect((await download).suggestedFilename()).toBe('seville-hotel-confirmation.pdf');
 
   await page.getByRole('button', {name: `Review ${title} as confirmation`}).click();
   const values = page.getByRole('table', {name: 'Extracted values'});
   await expect(values.getByRole('row').filter({hasText: 'Reference'})).toContainText(
-    'page 1, line 6: Booking reference: DEMO-SEV-4821',
+    'page 1, line 5: Booking reference: SEV-4821',
     {timeout: 20000},
   );
   await expect(values.getByRole('row').filter({hasText: 'Supplier'})).toContainText(
-    'Example Tour Operator (fictional)',
+    'Caminara Tours',
   );
   const confirm = page.getByRole('button', {name: 'Confirm service from attachment'});
   await page
@@ -236,7 +236,7 @@ test('DEMO-04 the demo PDF downloads, is read locally and confirms the hotel onl
   await expect(page.getByText(/Reviewed confirmation recorded from this attachment/)).toBeVisible();
   const ws = await readStoredWorkspace(page);
   const hotel = ws.services.find((s) => s.title === 'Hotel in Seville');
-  expect(hotel).toMatchObject({status: 'confirmed', reference: 'DEMO-SEV-4821'});
+  expect(hotel).toMatchObject({status: 'confirmed', reference: 'SEV-4821'});
   expect(hotel.confirmationEvidence.source.documentId).toBe(ws.tripDocuments[0].id);
 });
 

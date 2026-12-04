@@ -125,7 +125,7 @@ export function compareSourcing(
       warnings.push(
         'Research rate: ' + r.status + '. Verify itinerary, dates, terms and commissionable base.',
       );
-    else if (rate.trim()) warnings.push('Manually entered illustrative estimate.');
+    else if (rate.trim()) warnings.push('Manually entered estimate.');
     if (!rate.trim())
       warnings.push('Commission unknown; ranges are not converted to a point estimate.');
     if (!o.comparable) warnings.push('Route, dates and cabin/service equivalence not confirmed.');

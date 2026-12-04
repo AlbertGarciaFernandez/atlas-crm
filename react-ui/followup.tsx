@@ -200,8 +200,7 @@ export function Templates({state, customerId}: {state: AppWorkspace; customerId:
       <h2>Communication templates</h2>
       <p>
         Prepare a personalized message for this customer. Review the content and open your own
-        messaging application. Nothing is sent or logged automatically. Use fictional contacts only
-        in this demo.
+        messaging application. Nothing is sent or logged automatically.
       </p>
       <div className="fields">
         <label>

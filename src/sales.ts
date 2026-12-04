@@ -211,7 +211,7 @@ export function moveLead(rows: Lead[], ctx: SalesContext, id: string, to: Stage)
         (b) => b.tripId === t?.id && (!tripSourcingDefaults(l).brief || b.proposalId === p?.id),
       ))
   )
-    throw Error('Won requires an internally approved proposal and a recorded example booking.');
+    throw Error('Won requires an internally approved proposal and a recorded booking.');
   return rows.map((x) => (x.id === id ? {...x, stage: to} : x));
 }
 export function nextStages(stage: Stage): Stage[] {

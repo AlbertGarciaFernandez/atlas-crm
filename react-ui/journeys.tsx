@@ -183,8 +183,8 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
   const travelNotes = (
     <Section title="Travel notes">
       <p>
-        All activities are planned, not confirmed. No live tickets, reservations or payment
-        processing are available in this demo.
+        Activities marked planned are not confirmed yet. Your travel agent confirms tickets and
+        reservations before departure.
       </p>
     </Section>
   );
@@ -192,7 +192,7 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
     return (
       <Section title="Booking summary">
         <div className="payment-summary">
-          <small>Collected (simulated)</small>
+          <small>Collected</small>
           <strong>
             {money(paid)} / {money(total)}
           </strong>
@@ -213,7 +213,7 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
               </span>
             </div>
           ))}
-          {!bookings.length && <p>No example bookings yet.</p>}
+          {!bookings.length && <p>No bookings yet.</p>}
         </div>
       </Section>
     );
@@ -429,7 +429,7 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
         <>
           <section className="journey-hero">
             <div>
-              <p className="eyebrow">{portal ? 'YOUR TRIP' : 'SELECTED JOURNEY'} · DEMO</p>
+              <p className="eyebrow">{portal ? 'YOUR TRIP' : 'TRAVEL FILE'}</p>
               <h2 tabIndex={-1} data-route-detail={route.entityId ? '' : undefined}>
                 {trip.destination}
               </h2>
@@ -453,7 +453,7 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
               <strong>{view.items.length}</strong>
             </div>
             <div>
-              <small>Example booking value</small>
+              <small>Booking value</small>
               <strong>{money(total)}</strong>
             </div>
             <div>
@@ -773,7 +773,7 @@ function JourneyScreen({state, change, portal = false, route, go, trip}: Props &
         </>
       ) : (
         <Section title="No journeys">
-          <p>Create a demo trip in Trips & itineraries to get started.</p>
+          <p>Create a trip to get started.</p>
         </Section>
       )}
     </div>

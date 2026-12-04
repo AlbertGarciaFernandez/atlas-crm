@@ -52,9 +52,8 @@ function TemplatePicker({
     <details>
       <summary>Guide templates ({guideTemplates.length})</summary>
       <p className="small-note">
-        Synthetic starting points. Copying makes an independent entry for this trip: editing it
-        never changes the template or a reviewed pack. Copies are marked not verified until you
-        check them.
+        Starting points. Copying makes an independent entry for this trip: editing it never changes
+        the template or a reviewed pack. Copies are marked not verified until you check them.
       </p>
       <div className="guide-grid">
         {guideTemplates.map((t) => (
@@ -359,8 +358,8 @@ export function ClientSheet({packet, preview = false}: {packet: ClientPacket; pr
         </section>
       )}
       <p className="small-note">
-        Illustrative travel pack, subject to availability and terms. Not a signed acceptance or
-        booking confirmation. Saved/downloaded copies cannot be revoked remotely.
+        Travel pack, subject to availability and terms. Not a signed acceptance or booking
+        confirmation. Saved/downloaded copies cannot be revoked remotely.
       </p>
       {!preview && (
         <>
@@ -472,8 +471,8 @@ export function ClientPublication({state, tripId, change}: Props) {
     <section className="panel">
       <h2>Client publication & proposal studio</h2>
       <p>
-        Create a reviewed, immutable local snapshot. Choose only customer-facing information. No
-        private web link, external delivery or real customer data in this demo.
+        Create a reviewed, immutable snapshot. Choose only customer-facing information, then share
+        it as HTML or PDF.
       </p>
       <fieldset disabled={busy}>
         <legend>Approved quote or alternatives of one offer</legend>

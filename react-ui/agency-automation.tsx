@@ -62,7 +62,7 @@ export function AgencyAutomation({state, change}: Props) {
         days,
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Simulation failed.');
+      setError(e instanceof Error ? e.message : 'Preview failed.');
       return;
     }
     const when = new Date().toISOString();
@@ -93,7 +93,7 @@ export function AgencyAutomation({state, change}: Props) {
         <h2>Review automation candidates</h2>
         <div className="fields">
           <label>
-            Simulation date
+            Preview date
             <input
               type="date"
               value={date}
@@ -138,7 +138,8 @@ export function AgencyAutomation({state, change}: Props) {
                     )
                   }
                 />
-                {r.title} · {r.due} · {r.reason} · {stateOf(r.id)}
+                {r.title} · {r.due} · {r.reason} ·{' '}
+                {stateOf(r.id) === 'simulated' ? 'previewed' : stateOf(r.id)}
               </label>
             ))}
             <div className="actions">
@@ -234,7 +235,7 @@ function AutomationHistory({history}: {history: AutomationEntry[]}) {
                   : ''}
               </span>
               <small>
-                Simulated {h.simulatedAt.slice(0, 16).replace('T', ' ')}
+                Previewed {h.simulatedAt.slice(0, 16).replace('T', ' ')}
                 {h.reviewedAt ? ' · reviewed ' + h.reviewedAt.slice(0, 16).replace('T', ' ') : ''}
                 {h.appliedAt ? ' · applied ' + h.appliedAt.slice(0, 16).replace('T', ' ') : ''}
                 {h.rejectedAt ? ' · rejected ' + h.rejectedAt.slice(0, 16).replace('T', ' ') : ''}
@@ -247,7 +248,7 @@ function AutomationHistory({history}: {history: AutomationEntry[]}) {
           ))}
         </ul>
       ) : (
-        <p>No simulations recorded yet.</p>
+        <p>No previews recorded yet.</p>
       )}
     </section>
   );

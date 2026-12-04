@@ -63,20 +63,20 @@ export function Overview({
           icon="suppliers"
           label="Supplier records"
           value={state.suppliers.length}
-          detail={state.importedAt ? 'Imported research' : 'Research names only'}
+          detail={state.importedAt ? 'Imported research' : 'Supplier catalog'}
         />
         <Metric
           icon="customers"
           label="Customers"
           value={t.customers.length}
-          detail="Synthetic records"
+          detail="Active profiles"
         />
         <Metric icon="trips" label="Trips" value={t.trips.length} detail="Planned journeys" />
         <Metric
           icon="bookings"
           label="Outstanding"
           value={currency(balance)}
-          detail="Example booking balances"
+          detail="Customer balances due"
         />
       </div>
       <section className="launchpad" aria-label="Showcase quick actions">
@@ -94,7 +94,7 @@ export function Overview({
           </div>
         </div>
         <div className="balance-panel">
-          <span>Simulated booking value</span>
+          <span>Booking value</span>
           <strong>{currency(gross)}</strong>
           <span>Collected: {currency(paid)}</span>
           <progress aria-label="Collected booking amount" value={paid} max={gross || 1} />

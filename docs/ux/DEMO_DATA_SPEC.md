@@ -24,7 +24,7 @@ Fixed dates are not moved to the reference date; the preview says so. Operationa
 
 - **IDs:** stable UUIDs from `atlas-demo:<seed>:<name>` (FNV-1a lanes), so routes accept them; another seed gives other IDs and the same stories.
 - **Dates:** offsets from the reference date R. Trips, deadlines, installments and receipts move together.
-- **People and suppliers:** fictional, `(demo)` in the name, `@example.invalid`. Bookings use three fictional example suppliers (`origin: 'example'`); the public catalog is untouched.
+- **People and suppliers:** invented, with ordinary names (no `(demo)` marker since the product-language pass) and `@example.invalid` emails. Bookings use three invented suppliers (Velaro Parks Wholesale, Nautilia Cruise Partners, Caminara Tours; `origin: 'example'`, not shown) that match no name in the public catalog, which is untouched. No customer, booking, document or supplier text says demo, fictional, synthetic, illustrative or example (unit test).
 
 | Story | What it shows | Stage |
 |---|---|---|
@@ -56,7 +56,7 @@ The Seville story stores the supplier's hotel confirmation as a real trip attach
 
 ## Replacement (DEMO-03, UX-08)
 
-Settings → Demo scenarios (load) and Local data → Reset demo (the `original` scenario) share `ReplaceWorkspace`:
+Settings → Sample workspaces (load) and Local data → Reset workspace (the `original` scenario) share `ReplaceWorkspace`:
 
 1. Preview without writing: current and resulting counts, imported research, diagnostics.
 2. Copy offered: downloads the private archive. A failed copy does not count; replacing then needs "Replace without keeping a copy" again.

@@ -81,7 +81,7 @@ export function CommissionLedger({state, change, tripId, openTrip}: Props) {
           <h1 tabIndex={-1}>Commission ledger</h1>
           <div>
             Separate quote estimates, supplier-confirmed net agency commission and recorded
-            receipts. Synthetic data only.
+            receipts.
           </div>
         </div>
       )}
@@ -336,8 +336,8 @@ export function CommissionLedger({state, change, tripId, openTrip}: Props) {
                 }
               >
                 <p className="small-note">
-                  Paste a fictional supplier statement in the comparison box below, check each line,
-                  then confirm.
+                  Paste the supplier statement in the comparison box below, check each line, then
+                  confirm.
                 </p>
                 <label>
                   Statement reference

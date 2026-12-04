@@ -42,9 +42,9 @@ export function LocalDataActions({state, failed, change, notice}: Props) {
       <button className="secondary" disabled={!state || !!pending} onClick={handleExport}>
         {pending === 'export' ? 'Exporting…' : 'Export local data'}
       </button>
-      <h3>Reset demo</h3>
+      <h3>Reset workspace</h3>
       <p>
-        Replace the current workspace with the original demo. You will see what is removed and can
+        Replace the current workspace with the starter agency. You will see what is removed and can
         keep a copy before anything changes.
       </p>
       {!state && (
@@ -68,7 +68,7 @@ export function LocalDataActions({state, failed, change, notice}: Props) {
           disabled={!state || !!pending}
           onClick={() => setResetting(true)}
         >
-          Reset demo
+          Reset workspace
         </button>
       )}
     </Panel>

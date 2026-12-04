@@ -46,7 +46,7 @@ const line = (id: string, description: string, quantity: number, unit: string): 
 export const sampleFiles: readonly SampleFile[] = [
   {
     key: 'navarro',
-    name: 'Navarro Family (sample)',
+    name: 'Navarro Family',
     profile: {
       firstName: 'Lucía',
       lastName: 'Navarro',
@@ -125,7 +125,7 @@ export const sampleFiles: readonly SampleFile[] = [
   },
   {
     key: 'okafor',
-    name: 'Okafor Couple (sample)',
+    name: 'Okafor Couple',
     profile: {
       firstName: 'Ada',
       lastName: 'Okafor',
@@ -188,7 +188,7 @@ export const sampleFiles: readonly SampleFile[] = [
   },
   {
     key: 'lindqvist',
-    name: 'Lindqvist Friends (sample)',
+    name: 'Lindqvist Friends',
     profile: {
       firstName: 'Erik',
       lastName: 'Lindqvist',
@@ -241,7 +241,7 @@ export const sampleFiles: readonly SampleFile[] = [
   },
   {
     key: 'moreau',
-    name: 'Moreau Family (sample)',
+    name: 'Moreau Family',
     profile: {
       firstName: 'Claire',
       lastName: 'Moreau',
@@ -299,7 +299,7 @@ export const sampleFiles: readonly SampleFile[] = [
   },
   {
     key: 'haddad',
-    name: 'Haddad Couple (sample)',
+    name: 'Haddad Couple',
     profile: {
       firstName: 'Samir',
       lastName: 'Haddad',
@@ -371,7 +371,7 @@ export function addSampleData<T extends SampleWorkspace>(
               ...c,
               profile: {
                 ...f.profile,
-                notes: 'Fictional sample record.',
+                notes: '',
                 status: 'active',
                 origin: 'sample data',
                 newsletterConsent: false,

@@ -93,7 +93,7 @@ export function offerText(rows: Proposal[], groupId: string, destination: string
   const s = offerSummary(rows, groupId);
   if (!s.ready) throw Error('Approve all current alternatives before preparing the comparison.');
   return [
-    'ATLAS · TRAVEL OFFER (DEMO)',
+    'ATLAS · TRAVEL OFFER',
     destination,
     'Select ONE alternative; totals are not additive.',
     ...s.current.flatMap((p) => [
@@ -112,6 +112,6 @@ export function offerText(rows: Proposal[], groupId: string, destination: string
       'Includes: ' + (p.inclusions || 'Not specified'),
       'Excludes: ' + (p.exclusions || 'Not specified'),
     ]),
-    'Illustrative quotes only; subject to availability and terms.',
+    'Quotes subject to availability and terms.',
   ].join('\n');
 }

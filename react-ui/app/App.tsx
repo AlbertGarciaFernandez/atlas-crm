@@ -73,10 +73,6 @@ export function App() {
           go={go}
           navigate={navigate}
         />
-        <div className="banner">
-          <span className="local-dot" /> <strong>Demo workspace</strong>
-          <span>Research-derived supplier names · Synthetic travel data</span>
-        </div>
         <div role="status" aria-label="Workspace notice" aria-live="polite" className="notice">
           {message}
         </div>

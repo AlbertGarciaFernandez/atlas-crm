@@ -400,7 +400,7 @@ export function candidateContext(s: Supplier, query: string, today: string): Can
       : s.origin === 'public-name'
         ? 'Public supplier name only'
         : s.origin === 'example'
-          ? 'Fictional example'
+          ? 'Agency record'
           : 'Local research',
     checkedAt: r?.checkedAt || null,
   };

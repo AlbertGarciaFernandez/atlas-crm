@@ -5,7 +5,7 @@ const idb=(page,fn)=>page.evaluate(fn);
 const seedTwoInquiries=()=>new Promise((resolve,reject)=>{const r=indexedDB.open('atlas-crm-demo-v1');r.onerror=()=>reject(r.error);r.onsuccess=()=>{const db=r.result,tx=db.transaction('workspace','readwrite'),store=tx.objectStore('workspace'),g=store.get('current');g.onsuccess=()=>{const w=g.result;const lead=(id,destination)=>({id,customerId:'c1',destination,budgetCents:400000,stage:'qualified',tripId:'t1',proposalId:null});w.leads=[lead('lead-a','Orlando parks'),lead('lead-b','Orlando parks and cruise')];w.workspaceMeta={...w.workspaceMeta,revision:w.workspaceMeta.revision+1,token:crypto.randomUUID()};store.put(w,'current');};tx.oncomplete=()=>{db.close();resolve(true);};tx.onerror=()=>reject(tx.error);};});
 const leads=async page=>(await readStoredWorkspace(page)).leads.map(l=>[l.id,l.proposalId,l.stage]);
 test('a quote on a trip with two open inquiries asks which one it answers',async({page})=>{
- await page.goto('/');await expect(page.getByRole('link',{name:'Explore sample data'})).toBeVisible();
+ await page.goto('/');await expect(page.getByRole('link',{name:'Open the Orlando trip'})).toBeVisible();
  await idb(page,seedTwoInquiries);
  await page.goto('/#/trips/t1/quotes');await page.reload();
  await page.getByLabel('Proposal description').fill('Parks and cruise draft');

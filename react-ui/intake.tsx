@@ -115,13 +115,10 @@ export function CustomerIntake({
         <p>ATLAS · CUSTOMER REQUEST</p>
         <h1 tabIndex={-1}>Customer request form</h1>
         <div>
-          The form a customer fills in to ask for a quote. In this demo it stays in this browser:
-          nothing is sent, and the request becomes an inquiry in the inbox.
+          The form a customer fills in to ask for a quote. Each request becomes an inquiry in the
+          inbox.
         </div>
       </div>
-      <p className="notice">
-        Demo form · use fictional details only (for example @example.invalid).
-      </p>
       {done ? (
         <section className="panel" role="status">
           <h2>{done.status === 'saved' ? 'Request received' : 'Request already received'}</h2>

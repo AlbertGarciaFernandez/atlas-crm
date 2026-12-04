@@ -53,10 +53,10 @@ export function Bookings({
     <>
       <Heading
         title="Bookings & payments"
-        description="Illustrative booking records and simulated payment balances. No real money is moved."
+        description="Bookings and customer payments. Record each payment when it is received; Atlas does not take card or bank payments."
       />
       <GlobalPayments state={state} openTrip={openTrip} />
-      <Panel title="Record example booking">
+      <Panel title="Record booking">
         <SubmitForm
           action="Add booking"
           onSave={(g) =>
@@ -82,7 +82,7 @@ export function Bookings({
           ])}
         />
       </Panel>
-      <Panel title="Record simulated payment">
+      <Panel title="Record payment received">
         <SubmitForm
           action="Record payment"
           onSave={(g) =>

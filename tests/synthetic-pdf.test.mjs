@@ -57,7 +57,7 @@ test('Full stores the confirmation as a real PDF attachment on the Seville trip,
     doc = attachmentOf(s),
     trip = s.travel.trips.find((t) => t.id === doc.tripId);
   assert.equal(trip.destination, 'Seville and Granada');
-  assert.equal(doc.fileName, 'seville-hotel-confirmation-demo.pdf');
+  assert.equal(doc.fileName, 'seville-hotel-confirmation.pdf');
   assert.equal(await inspectAttachment(doc.file, doc.fileName), 'application/pdf');
   assert.ok(doc.file.size > 500 && doc.file.size < 5 * 1024 * 1024);
   const service = s.services.find((x) => x.title === 'Hotel in Seville');
@@ -74,12 +74,12 @@ test('the extracted text matches the service across reference dates and confirms
       doc = attachmentOf(s),
       text = await pdfText(await doc.file.arrayBuffer()),
       service = s.services.find((x) => x.title === 'Hotel in Seville');
-    assert.match(text, /Synthetic document for the Atlas demo/);
+    assert.match(text, /^Hotel booking confirmation\n/);
     const found = inspectDocument(text);
     assert.equal(found.title.value, 'Hotel in Seville');
     assert.equal(found.date.value, service.date);
-    assert.equal(found.reference.value, 'DEMO-SEV-4821');
-    assert.equal(found.supplier.value, 'Example Tour Operator (fictional)');
+    assert.equal(found.reference.value, 'SEV-4821');
+    assert.equal(found.supplier.value, 'Caminara Tours');
     const input = {text, serviceId: service.id, reviewed: true, reviewedAt: `${r}T12:00:00Z`};
     assert.throws(
       () => applyDocumentConfirmation(s.services, s.travel, {...input, reviewed: false}),
@@ -89,7 +89,7 @@ test('the extracted text matches the service across reference dates and confirms
       (x) => x.id === service.id,
     );
     assert.equal(confirmed.status, 'confirmed');
-    assert.equal(confirmed.reference, 'DEMO-SEV-4821');
+    assert.equal(confirmed.reference, 'SEV-4821');
     // Negative evidence: the same file does not confirm another service, nor a shifted date.
     const other = s.services.find((x) => x.status === 'reserved' && x.id !== service.id);
     assert.throws(

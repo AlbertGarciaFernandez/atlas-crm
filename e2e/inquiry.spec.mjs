@@ -2,7 +2,7 @@ import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 test('customer inquiry reuses dates budget and preferences in trip sourcing',async({page})=>{
  await page.goto('/');await openModule(page,'Customers');
- await page.getByRole('button',{name:'Morgan Family (demo)',exact:true}).click();
+ await page.getByRole('button',{name:'Morgan Family',exact:true}).click();
  await page.getByRole('tab',{name:'Inquiries',exact:true}).click();
  await page.getByLabel('Inquiry destination',{exact:true}).fill('Example Mediterranean cruise');
  await page.getByLabel('Travel type',{exact:true}).selectOption('cruise');
@@ -22,7 +22,7 @@ test('reopens one converted trip from the customer after the inbox brief changes
  await page.goto('/');
  const openCustomerInquiries=async()=>{
   await openModule(page,'Customers');
-  await page.getByRole('button',{name:'Morgan Family (demo)',exact:true}).click();
+  await page.getByRole('button',{name:'Morgan Family',exact:true}).click();
   await page.getByRole('tab',{name:'Inquiries',exact:true}).click();
  };
  await openCustomerInquiries();

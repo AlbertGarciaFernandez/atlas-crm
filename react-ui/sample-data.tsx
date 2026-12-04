@@ -17,19 +17,19 @@ export function SampleDataLoader({
     <section className="panel" aria-label="Sample data">
       <h2>Sample customers, quotes and itineraries</h2>
       <p>
-        Adds {sampleFiles.length} fictional customers, each with a trip, a day-by-day itinerary, a
+        Adds {sampleFiles.length} sample customers, each with a trip, a day-by-day itinerary, a
         quote and the inquiry it answers. Nothing already in this workspace is changed or removed,
         and no suppliers, bookings or payments are created.
       </p>
       {loaded ? (
-        <p>{done ? 'Sample data added. ' : ''}Sample records are loaded and marked “(sample)”.</p>
+        <p>{done ? 'Sample data added. ' : ''}Sample records are loaded.</p>
       ) : (
         <button
           disabled={busy}
           onClick={async () => {
             if (
               !confirm(
-                'Add fictional sample customers, quotes and itineraries to this workspace? Existing records stay as they are.',
+                'Add sample customers, quotes and itineraries to this workspace? Existing records stay as they are.',
               )
             )
               return;

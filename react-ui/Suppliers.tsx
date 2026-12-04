@@ -300,7 +300,7 @@ export function Suppliers({
         </label>
       </Panel>
       <SupplierPerformance state={state} />
-      <Panel title="Add example supplier">
+      <Panel title="Add supplier">
         <SubmitForm
           action="Add supplier"
           onSave={(g) =>

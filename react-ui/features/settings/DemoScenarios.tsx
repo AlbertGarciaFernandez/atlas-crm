@@ -26,7 +26,7 @@ export function DemoScenarios({
   const current = state?.scenario;
   const same = isSameScenario(current, key, referenceDate);
   return (
-    <Panel title="Demo scenarios" label="Demo scenarios">
+    <Panel title="Sample workspaces" label="Sample workspaces">
       <p>
         {current
           ? `Loaded from “${scenarioInfo[current.key].title}”, reference date ${current.referenceDate}. Edits made since then are part of this workspace.`

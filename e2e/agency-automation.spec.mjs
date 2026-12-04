@@ -6,7 +6,7 @@ test('communication recorded centrally is visible in customer history',async({pa
  await page.getByLabel('Summary',{exact:true}).fill('Example consultation note');
  await page.getByRole('button',{name:'Record communication',exact:true}).click();
  await expect(page.getByText('Example consultation note',{exact:true})).toBeVisible();
- await openModule(page,'Customers');await page.getByRole('button',{name:'Morgan Family (demo)',exact:true}).click();
+ await openModule(page,'Customers');await page.getByRole('button',{name:'Morgan Family',exact:true}).click();
  await page.getByRole('tab',{name:'Activity',exact:true}).click();await expect(page.getByText('Example consultation note',{exact:true})).toBeVisible();
 });
 
@@ -20,7 +20,7 @@ test('AUTO-02 simulate, review, apply once and reject with a reason; history sur
  await expect(options.first()).toBeVisible();const total=await options.count();expect(total).toBeGreaterThan(1);
  const firstTitle=(await options.nth(0).innerText()).split(' · ')[0],secondTitle=(await options.nth(1).innerText()).split(' · ')[0];
  await options.nth(0).locator('input').check();await page.getByRole('button',{name:'Mark selected reviewed'}).click();
- await expect(options.nth(0)).toContainText('reviewed');
+ await expect(options.nth(0)).toContainText('· reviewed');
  await options.nth(0).locator('input').check();await page.getByRole('button',{name:'Record selected tasks'}).click();
  const hist=page.getByLabel('Automation history');
  await expect(hist.getByLabel('Automation '+firstTitle)).toContainText('applied');

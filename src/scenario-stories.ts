@@ -64,7 +64,7 @@ export const storyTitles: Record<StoryKey, string> = {
   mediterranean: 'Mediterranean Cruise',
   japan: 'Japan Grand Tour',
   paris: 'Disneyland Paris',
-  virgin: 'Virgin Voyages Experience',
+  virgin: 'Adults-only Caribbean Cruise',
   mexico: 'Mexico & Caribbean',
   australia: 'Australia Discovery',
   archived: 'Archived Opportunity',
@@ -101,9 +101,9 @@ export function stableId(name: string): string {
 }
 
 export const fictionalSuppliers = [
-  {key: 'parks', name: 'Example Parks Wholesaler (fictional)', category: 'Theme parks'},
-  {key: 'cruise', name: 'Example Cruise Partner (fictional)', category: 'Cruise'},
-  {key: 'tours', name: 'Example Tour Operator (fictional)', category: 'Tour operator'},
+  {key: 'parks', name: 'Velaro Parks Wholesale', category: 'Theme parks'},
+  {key: 'cruise', name: 'Nautilia Cruise Partners', category: 'Cruise'},
+  {key: 'tours', name: 'Caminara Tours', category: 'Tour operator'},
 ] as const;
 
 type Ctx = {
@@ -136,16 +136,16 @@ function customer(
   const id = c.id('customer-' + key);
   c.ws.travel = saveCustomer(c.ws.travel, id, {
     firstName: first,
-    lastName: last + ' (demo)',
-    email: `${key}-demo@example.invalid`,
+    lastName: last,
+    email: `${key}@example.invalid`,
     phone: `+3460000${String(300 + n).padStart(4, '0')}`,
     country: 'ES',
     language: 'es',
     newsletterConsent: extra.consent ?? false,
     status: 'active',
-    notes: 'Fictional demo record.',
+    notes: '',
     preferences: extra.preferences ?? '',
-    origin: 'demo scenario',
+    origin: 'Website',
     tags: extra.tags ?? [],
   });
   return id;
@@ -224,7 +224,7 @@ function book(
     bookingId: c.id('booking-' + key),
     proposalId,
     supplierId: supplier,
-    reference: 'DEMO-' + key.toUpperCase().slice(0, 10),
+    reference: 'BK-' + key.toUpperCase().slice(0, 10),
     deposit: plan.deposit,
     depositDue: c.day(plan.depositDue),
     balanceDue: c.day(plan.balanceDue),
@@ -559,7 +559,7 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
       status: 'confirmed',
       details: {
         kind: 'cruise',
-        ship: 'Example Sea (fictional ship)',
+        ship: 'Nautilia Aurora',
         cabin: 'Balcony',
         embark: c.day(50),
         disembark: c.day(57),
@@ -568,7 +568,7 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
     c.ws.commissionLedger = confirmCommission(c.ws.travel, c.ws.commissionLedger, {
       bookingId: b,
       amount: '590',
-      evidence: 'Fictional supplier booking confirmation DEMO-MED',
+      evidence: 'Supplier booking confirmation NCP-55817',
       at: c.at(-6),
       expectedAt: c.day(70),
     });
@@ -627,10 +627,28 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
       [12, 'Free day in Osaka', d('', 'Osaka')],
       [14, 'Return flight', d('11:00', 'Kansai airport', 'Train')],
     ]);
-    for (const [i, kind, title, location] of [
-      [0, 'visit', 'Senso-ji temple', 'Asakusa, Tokyo'],
-      [1, 'transport', 'Using the rail pass', 'Japan'],
-      [2, 'restaurant', 'Kuromon market', 'Osaka'],
+    for (const [i, kind, title, location, description] of [
+      [
+        0,
+        'visit',
+        'Senso-ji temple',
+        'Asakusa, Tokyo',
+        'Go before 8:00 to see the main hall without crowds; the Nakamise street shops open around 10:00.',
+      ],
+      [
+        1,
+        'transport',
+        'Using the rail pass',
+        'Japan',
+        'Activate the pass at the airport office. Reserve Shinkansen seats at any ticket machine; Nozomi trains are not included.',
+      ],
+      [
+        2,
+        'restaurant',
+        'Kuromon market',
+        'Osaka',
+        'Best at lunchtime on weekdays. Most stalls take cash; try grilled scallops and fresh tuna.',
+      ],
     ] as const)
       c.ws.guideEntries = saveGuide(c.ws.guideEntries, c.ws.travel, {
         id: c.id(`guide-japan-${i}`),
@@ -638,7 +656,7 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
         kind,
         title,
         location,
-        description: 'Fictional demo guide note.',
+        description,
         sourceUrl: '',
         checkedOn: c.day(-3),
       });
@@ -747,7 +765,7 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
       c,
       'virgin',
       cust,
-      'Virgin Voyages Experience',
+      'Adults-only Caribbean Cruise',
       '7500',
       brief({
         type: 'cruise',
@@ -756,7 +774,7 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
         products: ['cruise', 'flight'],
         productDetails: {
           cruise: {
-            line: 'Adults-only line (brand not contracted in this demo)',
+            line: 'Adults-only line',
             cabin: 'Sea terrace',
           },
         },
@@ -895,7 +913,7 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
       status: 'reserved',
       details: {
         kind: 'cruise',
-        ship: 'Example Wave (fictional ship)',
+        ship: 'Nautilia Breeze',
         cabin: 'Ocean view',
         embark: c.day(25),
         disembark: c.day(32),
@@ -950,14 +968,14 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
     c.ws.commissionLedger = confirmCommission(c.ws.travel, c.ws.commissionLedger, {
       bookingId: b,
       amount: '260',
-      evidence: 'Fictional supplier commission statement line DEMO-COM',
+      evidence: 'Supplier commission statement CT-2026-11, line 14',
       at: c.at(-25),
       expectedAt: c.day(-5),
     });
     c.ws.commissionLedger = recordCommissionReceipt(c.ws.commissionLedger, {
       bookingId: b,
       amount: '150',
-      reference: 'COMM-RCPT-DEMO-1',
+      reference: 'CT-REM-30418',
       at: c.at(-10),
     });
   },
@@ -1003,15 +1021,13 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
     // DEMO-04 · The supplier's confirmation arrives as a real PDF attachment. Attaching is not
     // verification: the service stays reserved until a person reviews this file in the trip.
     const pdf = syntheticPdf({
-      title: 'Hotel booking confirmation - DEMO, fictional',
+      title: 'Hotel booking confirmation',
       lines: [
-        'Synthetic document for the Atlas demo. Not a real booking.',
-        '',
         'Service: Hotel in Seville',
         `Date: ${c.day(40)}`,
-        'Booking reference: DEMO-SEV-4821',
+        'Booking reference: SEV-4821',
         `Supplier: ${fictionalSuppliers[2].name}`,
-        'Guest: Teresa Blanco (demo)',
+        'Guest: Teresa Blanco',
         `Check-in: ${c.day(40)}   Check-out: ${c.day(43)}`,
         'Room: Double, breakfast included',
       ],
@@ -1019,9 +1035,9 @@ const stories: Record<StoryKey, (c: Ctx) => void> = {
     c.ws.tripDocuments = attachDocument(c.ws.tripDocuments, c.ws.travel, {
       id: c.id('document-confirmation-hotel'),
       tripId: trip,
-      title: 'Seville hotel confirmation (demo)',
+      title: 'Seville hotel confirmation',
       kind: 'confirmation',
-      fileName: 'seville-hotel-confirmation-demo.pdf',
+      fileName: 'seville-hotel-confirmation.pdf',
       file: new Blob([pdf], {type: 'application/pdf'}),
       createdAt: c.at(-1, '16:00'),
     });

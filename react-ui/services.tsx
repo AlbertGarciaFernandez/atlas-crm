@@ -159,8 +159,8 @@ function ServiceRow({
       )}
       {service.cancellationReason && (
         <p>
-          Cancellation reason: {service.cancellationReason}. No refund was simulated; review
-          payments separately.
+          Cancellation reason: {service.cancellationReason}. Refunds are recorded separately in
+          payments.
         </p>
       )}
       {needsReview(service) && (

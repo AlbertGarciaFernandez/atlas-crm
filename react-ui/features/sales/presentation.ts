@@ -5,7 +5,7 @@ export const labels: Record<Stage, string> = {
   new: 'New inquiry',
   qualified: 'Qualified',
   proposal: 'Proposal',
-  won: 'Won (demo)',
+  won: 'Won',
   lost: 'Lost',
 };
 export const money = (n: number | string) =>

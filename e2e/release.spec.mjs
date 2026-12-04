@@ -39,8 +39,7 @@ test('mobile root layout keeps page within viewport',async({page},testInfo)=>{
 });
 test('demo entry opens seeded files and never overwrites local edits',async({page},testInfo)=>{
  await openWorkspace(page,testInfo);
- await expect(page.getByText('Demo data · Saved in this browser',{exact:true})).toBeVisible();
- await page.getByRole('link',{name:'Explore sample data'}).click();
+ await page.getByRole('link',{name:'Open the Orlando trip'}).click();
  await expect(page).toHaveURL(/#\/trips\/t1\/overview$/);
  await expect(page.getByRole('heading',{name:'Orlando',exact:true})).toBeVisible();
  await page.getByRole('tab',{name:'Itinerary',exact:true}).click();
@@ -48,12 +47,12 @@ test('demo entry opens seeded files and never overwrites local edits',async({pag
  await page.getByRole('button',{name:'Add activity',exact:true}).click();
  await expect(page.getByText('Retained local practice edit',{exact:true})).toBeVisible();
  await page.goto('/');
- await page.getByRole('link',{name:'Review the sample itinerary'}).click();
+ await page.getByRole('link',{name:'Review the itinerary'}).click();
  await page.reload();
  await expect(page.getByText('Retained local practice edit',{exact:true})).toBeVisible();
  await page.goto('/');
- await page.getByRole('link',{name:'Inspect the sample booking'}).click();
- await expect(page.getByRole('heading',{name:'Example hotel package',exact:true})).toBeFocused();
+ await page.getByRole('link',{name:'Check the booking and payments'}).click();
+ await expect(page.getByRole('heading',{name:'Hotel package',exact:true})).toBeFocused();
  await page.goto('/');
  await page.getByRole('link',{name:'Continue working'}).click();
  await expect(page).toHaveURL(/#\/trips$/);
