@@ -21,7 +21,7 @@ import {Journeys} from './journeys.tsx';
 import {DemoLaunchpad} from './features/demo/DemoLaunchpad.tsx';
 import {RouteLink} from './app/RouteLink.tsx';
 import {parseRoute,routeHash,sourceKey,type Route,type Navigate,type Page} from './app/route.ts';
-import {Icon,AtlasMark} from './icons.tsx';
+import {Icon} from './icons.tsx';
 import {Copilot} from './copilot.tsx';
 import {CommercialPages,type CommercialPage} from './commercial.tsx';
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode,type FormEvent} from 'react';
@@ -32,16 +32,12 @@ import {addCustomer,addTrip,addBooking,recordPayment,addItem,travelerView} from 
 import {initialWorkspace,normalizeWorkspace,saveWorkspace,workspaceSaveNotice,travelOf,type AppWorkspace} from './workspace.ts';
 import './style.css';
 import {Breadcrumb} from './app/Breadcrumb.tsx';
-import {moduleArea} from './app/navigation.ts';
+import {moduleArea,moduleLabels} from './app/navigation.ts';
+import {Sidebar,readCompactSidebar} from './app/Sidebar.tsx';
 
 type OperationsPage='customers'|'trips'|'bookings'|'portal';
 const isCommercial=(p:Page):p is CommercialPage=>['documents','proposals','pricing','commercial','rules','automation','reminders'].includes(p);
 type Change=import('./workspace.ts').WorkspaceChange;
-const navigation:{title:string;items:{key:Page;label:string;symbol:string}[]}[]=[
- {title:'Workspace',items:[{key:'overview',label:'Overview',symbol:'◫'},{key:'customers',label:'Customers',symbol:'◎'},{key:'inquiries',label:'Inquiry inbox',symbol:'▤'},{key:'sales',label:'Sales pipeline',symbol:'▤'},{key:'archive',label:'Archived inquiries',symbol:'▣'},{key:'tasks',label:'Tasks & follow-up',symbol:'◷'},{key:'communications',label:'Communication center',symbol:'◎'},{key:'campaigns',label:'Campaign drafts',symbol:'▣'},{key:'agency-automation',label:'Agency automation',symbol:'◫'},{key:'alerts',label:'Alerts & deadlines',symbol:'!'},{key:'calendar',label:'Agency calendar',symbol:'◷'},{key:'trips',label:'Trips & itineraries',symbol:'↗'},{key:'bookings',label:'Bookings & payments',symbol:'▤'},{key:'portal',label:'Traveler portal',symbol:'▣'}]},
- {title:'Intelligence',items:[{key:'analytics',label:'Business intelligence',symbol:'◫'},{key:'commission-ledger',label:'Commission ledger',symbol:'€'},{key:'suppliers',label:'Supplier intelligence',symbol:'◈'},{key:'documents',label:'Document intelligence',symbol:'▧'},{key:'pricing',label:'Pricing & commissions',symbol:'€'},{key:'commercial',label:'Commercial workflow',symbol:'⇄'},{key:'proposals',label:'Proposals',symbol:'▤'}]},
- {title:'Automation',items:[{key:'copilot',label:'Atlas Copilot',symbol:'✧'},{key:'rules',label:'Automation builder',symbol:'⚙'},{key:'automation',label:'Workflow engine',symbol:'↻'},{key:'reminders',label:'Payment reminders',symbol:'◷'}]}
-];
 const currency=(n:number)=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(n/100);
 const statuses={registered:'Registered',not_registered:'Not registered',pending_verification:'Needs review'};
 const statusKeys=Object.keys(statuses) as (keyof typeof statuses)[];
@@ -83,7 +79,7 @@ function Operations({page,state,change,openTrip,route,go}:{page:OperationsPage;s
 }
 function QuickJump({navigate,ready}:{navigate:(p:Page)=>void;ready:boolean}){
  const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null),[query,setQuery]=useState('');
- const items=navigation.flatMap(g=>g.items.map(item=>({...item,group:moduleArea.get(item.key)??g.title}))).filter(x=>(x.label+' '+x.group).toLowerCase().includes(query.trim().toLowerCase()));
+ const items=Array.from(moduleArea,([key,group])=>({key,group,label:moduleLabels[key]})).filter(x=>(x.label+' '+x.group).toLowerCase().includes(query.trim().toLowerCase()));
  function open(){if(!ready||document.querySelector('dialog:modal'))return;setQuery('');dialog.current?.showModal();input.current?.focus();}
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();open();}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler);},[ready]);
  function choose(page:Page){dialog.current?.close();navigate(page);}
@@ -97,6 +93,7 @@ function QuickJump({navigate,ready}:{navigate:(p:Page)=>void;ready:boolean}){
  }}><div className="dialog-head"><h2 id="jump-title">Go to a module</h2><button className="secondary icon-button" aria-label="Close search" onClick={()=>dialog.current?.close()}><Icon name="close"/></button></div><label>Search modules<input ref={input} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Suppliers, proposals, Copilot…"/></label><div className="jump-results">{items.map(item=><button key={item.key} className="jump-item" onClick={()=>choose(item.key)}><Icon name={item.key}/><span>{item.label}<small>{item.group}</small></span><Icon name="arrow"/></button>)}{!items.length&&<p>No matching modules.</p>}</div></dialog></>;
 }
 function App(){
+ const [compact,setCompact]=useState(readCompactSidebar);
  const [hash,setHash]=useState(()=>location.hash),[state,setState]=useState<AppWorkspace|null>(null),[message,setMessage]=useState(''),[failed,setFailed]=useState(false),[exporting,setExporting]=useState(false),[menuOpen,setMenuOpen]=useState(false),[dark,setDark]=useState(()=>{try{return localStorage.getItem('atlas-theme')==='dark';}catch{return false;}});
  const route=parseRoute(hash),page=route?.module??'overview';
  const main=useRef<HTMLElement>(null),currentHash=useRef(hash),navigationVersion=useRef(0);
@@ -146,11 +143,11 @@ function App(){
   if(tab){if(document.activeElement!==tab)tab.focus();return;}
   (detail??region.querySelector('h1'))?.focus();
  },[hash,!!state]);
- return <div className="shell">
+ return <div className={compact?'shell compact':'shell'}>
   <a className="skip" href="#main" onClick={e=>{e.preventDefault();main.current?.focus();}}>Skip to content</a>
-  <aside className={menuOpen?'menu-open':''}><div className="brand-row"><RouteLink className="brand" route={{module:'overview'}} navigate={go}><span><AtlasMark/></span><div>atlas.<small>TRAVEL OPERATIONS</small></div></RouteLink><button className="mobile-menu" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><Icon name="menu" size={22}/></button></div><div className="nav-content">{navigation.map(group=><nav key={group.title} aria-label={group.title}><p>{group.title}</p>{group.items.map(item=><button key={item.key} aria-current={page===item.key?'page':undefined} onClick={()=>navigate(item.key)} disabled={!state}><Icon name={item.key}/>{item.label}</button>)}</nav>)}<nav aria-label="Original workspace"><p>Original modules</p><a href={new URL('../legacy.html',import.meta.url).href}>Legacy interface ↗</a></nav><footer><span className="local-dot"/> LOCAL WORKSPACE<br/><small>No AI API · No external database</small></footer></div></aside>
+  <Sidebar page={page} ready={!!state} navigate={go} onNavigate={navigate} mobileOpen={menuOpen} setMobileOpen={setMenuOpen} compact={compact} setCompact={setCompact}/>
   <main id="main" tabIndex={-1} ref={main}>
-   <header><Breadcrumb route={route} label={navigation.flatMap(x=>x.items).find(x=>x.key===page)?.label} tripName={state&&route?.module==='trips'&&route.entityId?travelOf(state).trips.find(trip=>trip.id===route.entityId)?.destination:undefined} navigate={go}/><div className="header-actions"><QuickJump navigate={navigate} ready={!!state}/><button className="secondary theme-toggle" aria-pressed={dark} aria-label="Dark mode" onClick={()=>setDark(d=>!d)}>{dark?'Light mode':'Dark mode'}</button><button className="secondary" disabled={!state||exporting} onClick={async()=>{if(!state||!confirm('Export all local records, including any private agreements and attachments, as an unencrypted archive? Keep it private. It can be restored only as a separate copy (Overview).'))return;setExporting(true);try{const blob=await exportWorkspace(state),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='atlas-local-archive.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);setMessage('Local archive exported. Keep it private.');}catch(e){setMessage(e instanceof Error?e.message:'Export failed.');}finally{setExporting(false);}}}>{exporting?'Exporting…':'Export local data'}</button><button className="secondary" disabled={!state} onClick={()=>{if(confirm('Reset all local demo data?'))void change(()=>initialWorkspace());}}>Reset demo</button></div></header>
+   <header><Breadcrumb route={route} label={moduleLabels[page]} tripName={state&&route?.module==='trips'&&route.entityId?travelOf(state).trips.find(trip=>trip.id===route.entityId)?.destination:undefined} navigate={go}/><div className="header-actions"><QuickJump navigate={navigate} ready={!!state}/><button className="secondary theme-toggle" aria-pressed={dark} aria-label="Dark mode" onClick={()=>setDark(d=>!d)}>{dark?'Light mode':'Dark mode'}</button><button className="secondary" disabled={!state||exporting} onClick={async()=>{if(!state||!confirm('Export all local records, including any private agreements and attachments, as an unencrypted archive? Keep it private. It can be restored only as a separate copy (Overview).'))return;setExporting(true);try{const blob=await exportWorkspace(state),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='atlas-local-archive.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);setMessage('Local archive exported. Keep it private.');}catch(e){setMessage(e instanceof Error?e.message:'Export failed.');}finally{setExporting(false);}}}>{exporting?'Exporting…':'Export local data'}</button><button className="secondary" disabled={!state} onClick={()=>{if(confirm('Reset all local demo data?'))void change(()=>initialWorkspace());}}>Reset demo</button></div></header>
     <div className="banner"><span className="local-dot"/> <strong>Demo workspace</strong><span>Research-derived supplier names · Synthetic travel data</span></div><div role="status" aria-live="polite" className="notice">{message}</div>
     {externalChange&&<p className="banner" role="alert">Another tab changed this workspace. Copy any unsaved fields before reloading. Atlas will not overwrite the newer copy.</p>}
    {!state?<p>{failed?'Local storage unavailable.':'Opening workspace…'}</p>

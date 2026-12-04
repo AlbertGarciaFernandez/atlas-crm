@@ -1,6 +1,7 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 test('confirmed scoped agreement can be selected in trip sourcing',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Supplier intelligence',exact:true}).click();
+ await page.goto('/');await openModule(page,'Supplier intelligence');
  await page.getByLabel('Search suppliers').fill('Civitatis');await page.getByRole('button',{name:'Civitatis',exact:true}).click();
  await page.getByRole('tab',{name:'Commission agreements',exact:true}).click();
  await page.getByRole('button',{name:'Add local agreement'}).click();
@@ -23,7 +24,7 @@ test('confirmed scoped agreement can be selected in trip sourcing',async({page})
  await page.getByRole('button',{name:'Save applicability rule'}).click();
  await expect(page.getByText(/Structured rule · ES/)).toBeVisible();
  await page.getByRole('button',{name:'Close profile'}).click();
- await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();await page.getByRole('tab',{name:'Suppliers',exact:true}).click();
+ await openModule(page,'Trips & itineraries');await page.getByRole('tab',{name:'Suppliers',exact:true}).click();
  await page.getByLabel('Agreement brand (exact)').fill('Example Brand');await page.getByLabel('Agreement product (exact)').fill('Example Activity');await page.getByLabel('Quote booking date').fill('2026-12-03');
  await page.getByLabel('Sourcing supplier 1').selectOption('public-0');
  await page.getByRole('button',{name:/Apply matching rate/}).click();
@@ -33,7 +34,7 @@ test('confirmed scoped agreement can be selected in trip sourcing',async({page})
 });
 
 test('CAT-02 sourcing explains each candidate: matched field, Spain status, rate and source, with no availability claim',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.goto('/');await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Suppliers',exact:true}).click();
  const panel=page.locator('section.panel').filter({has:page.getByRole('heading',{name:'Supplier sourcing & commissions'})});
  await panel.getByLabel('Sourcing search').fill('Civitatis');

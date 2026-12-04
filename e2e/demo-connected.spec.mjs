@@ -1,3 +1,4 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 import {readStoredWorkspace} from './workspace-db.mjs';
 // DEMO-02 · Script steps 1–4 (parks + cruise) through the UI only. Synthetic family, fixed clock.
@@ -10,7 +11,7 @@ test('H2 connected sale: inquiry → comparison → reviewed Beta quote → one 
  const sourcing=page.locator('section.panel').filter({has:page.getByRole('heading',{name:'Supplier sourcing & commissions'})});
 
  // Fixture: a fictional family, consent off, created like any operator would.
- await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await openModule(page,'Customers');
  await page.getByRole('button',{name:'New customer',exact:true}).click();
  await page.getByLabel('Name',{exact:true}).fill('Familia Demo');
  await page.getByLabel('Last name',{exact:true}).fill('Parques');
@@ -37,7 +38,7 @@ test('H2 connected sale: inquiry → comparison → reviewed Beta quote → one 
  expect(lead.stage).toBe('qualified');expect(lead.brief.products).toEqual(['disney','cruise','hotel','transfer']);
  const tripId=lead.tripId;expect(w.travel.trips.filter(t=>t.destination==='Orlando parks and Caribbean cruise')).toHaveLength(1);
  // Back on the customer the inquiry reopens the same trip instead of creating another one.
- await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await openModule(page,'Customers');
  await page.getByRole('button',{name:/^Familia Demo Parques/}).click();
  await page.getByRole('tab',{name:'Inquiries',exact:true}).click();
  await expect(page.getByRole('button',{name:'Create trip from inquiry'})).toHaveCount(0);

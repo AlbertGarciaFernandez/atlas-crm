@@ -1,7 +1,8 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 import {readStoredWorkspace} from './workspace-db.mjs';
 async function bookQuote(page){
- await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.goto('/');await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Quotes',exact:true}).click();
  await page.getByLabel('Quote title',{exact:true}).fill('Demo cruise package');
  await page.getByLabel('Service 1',{exact:true}).fill('Cabin');
@@ -64,7 +65,7 @@ test('FIN-02 payment plan adjusts with a reason and a refund points at its recei
  await expect(record.getByText(/€1,650\.00 outstanding/)).toBeVisible();
  await refund();// identical retry changes nothing
  await page.reload();
- await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Reservations & payments',exact:true}).click();
  await expect(record.getByText(/€1,650\.00 outstanding/)).toBeVisible();
  await record.getByText('Recorded payment history',{exact:true}).click();

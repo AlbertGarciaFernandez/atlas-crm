@@ -1,6 +1,7 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 test('travel file tabs isolate views and support keyboard navigation',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.goto('/');await openModule(page,'Trips & itineraries');
  await expect(page.getByRole('tab',{name:'Overview',exact:true})).toHaveAttribute('aria-selected','true');
  await expect(page.getByLabel('Quote title',{exact:true})).not.toBeVisible();
  await page.getByRole('tab',{name:'Overview',exact:true}).focus();await page.keyboard.press('ArrowRight');

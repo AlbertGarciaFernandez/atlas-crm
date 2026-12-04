@@ -1,6 +1,7 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 test('customer details, communication history and trip proposals are linked',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await page.goto('/');await openModule(page,'Customers');
  await page.getByRole('button',{name:'Morgan Family (demo)',exact:true}).click();
  await page.getByRole('button',{name:'Edit customer',exact:true}).click();
  await page.getByLabel('Email',{exact:true}).fill('demo@example.invalid');
@@ -18,7 +19,7 @@ test('customer details, communication history and trip proposals are linked',asy
  await page.getByLabel('Proposal EUR').fill('2500');
  await page.getByRole('button',{name:'Create trip proposal'}).click();
  await expect(page.getByText('Example linked quote',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await openModule(page,'Customers');
  await page.getByRole('button',{name:'Morgan Family (demo)',exact:true}).click();
  await page.getByRole('tab',{name:'Quotes',exact:true}).click();
  await expect(page.getByText('Example linked quote',{exact:true})).toBeVisible();
@@ -26,7 +27,7 @@ test('customer details, communication history and trip proposals are linked',asy
 
 test('COMMS-01 a draft prepared in the customer file shows in the center, is recorded manually and links back to its trip',async({page})=>{
  const external=[];page.on('request',r=>{const u=new URL(r.url());if(!['localhost','127.0.0.1'].includes(u.hostname)&&!['blob:','data:'].includes(u.protocol))external.push(r.url());});
- await page.goto('/');await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await page.goto('/');await openModule(page,'Customers');
  await page.getByRole('button',{name:'Morgan Family (demo)',exact:true}).click();
  await page.getByRole('tab',{name:'Activity',exact:true}).click();
  await page.getByLabel('Channel',{exact:true}).selectOption('email');
@@ -37,14 +38,14 @@ test('COMMS-01 a draft prepared in the customer file shows in the center, is rec
  await page.getByRole('button',{name:'Prepare draft'}).click();
  const inFile=page.locator('.customer-trip').filter({hasText:'Example itinerary draft'});
  await expect(inFile).toContainText('Prepared, not sent');await expect(inFile).toContainText('Requested by: Family asked on the phone');
- await page.getByRole('button',{name:'Communication center',exact:true}).click();
+ await openModule(page,'Communication center');
  const inCenter=page.locator('.customer-trip').filter({hasText:'Example itinerary draft'});
  await expect(inCenter).toContainText('Morgan Family (demo) · email');
  await inCenter.getByRole('button',{name:'Mark opened in my app'}).click();
  await expect(inCenter).toContainText('Opened in your own app, not confirmed');
  await inCenter.getByRole('button',{name:'Record as sent manually'}).click();
  await expect(inCenter).toContainText('Recorded manually');
- await page.reload();await page.getByRole('button',{name:'Communication center',exact:true}).click();
+ await page.reload();await openModule(page,'Communication center');
  await expect(inCenter).toContainText('Recorded manually');await expect(inCenter).not.toContainText(/delivered/i);
  await inCenter.getByRole('link',{name:/^Trip: /}).click();
  await expect(page.getByRole('tab',{name:'Activity',exact:true})).toHaveAttribute('aria-selected','true');

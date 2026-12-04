@@ -1,3 +1,4 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 import {readStoredWorkspace} from './workspace-db.mjs';
 
@@ -69,7 +70,7 @@ test('a stale workspace leaves the modal open and cannot overwrite a newer save'
  await name.fill('Stale modal draft');
  const second=await context.newPage();
  await second.goto('/legacy.html');
- await second.getByRole('button',{name:'Customers',exact:true}).click();
+ await openModule(second,'Customers');
  await second.locator('#customer input[name=name]').fill('Saved in second tab');
  await second.getByRole('button',{name:'Add customer',exact:true}).click();
  await expect(second.getByRole('cell',{name:'Saved in second tab'})).toBeVisible();

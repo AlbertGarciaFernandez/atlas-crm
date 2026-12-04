@@ -1,3 +1,4 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 test('quick jump opens modules and supports Escape',async({page})=>{
  await page.goto('/');
@@ -32,14 +33,14 @@ test('alerts and calendar open the same exact service without putting its title 
  await page.getByRole('button',{name:'Add service record'}).click();
  const source=page.getByRole('heading',{name:'Practice confirmation for private@example.invalid',exact:true});
  await expect(source).toBeVisible();
- await page.getByRole('button',{name:'Alerts & deadlines',exact:true}).click();
+ await openModule(page,'Alerts & deadlines');
  await page.getByRole('button',{name:'Open source',exact:true}).click();
  await expect(source).toBeFocused();
  const hash=new URL(page.url()).hash;
  expect(hash).toMatch(/^#\/trips\/t1\/reservations\/service\/[\da-f-]{36}$/);
  await page.goBack();
  await expect(page.getByRole('heading',{name:'Alerts & deadlines'})).toBeFocused();
- await page.getByRole('button',{name:'Agency calendar',exact:true}).click();
+ await openModule(page,'Agency calendar');
  await page.getByLabel('Event type',{exact:true}).selectOption('service');
  await page.getByRole('button',{name:'Open travel file',exact:true}).click();
  await expect(source).toBeFocused();
@@ -49,7 +50,7 @@ test('alerts and calendar open the same exact service without putting its title 
 });
 test('supplier pagination, filters and profile dialog',async({page})=>{
  await page.goto('/');
- await page.getByRole('button',{name:'Supplier intelligence',exact:true}).click();
+ await openModule(page,'Supplier intelligence');
  await expect(page.getByText('1–20 of 134', {exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Next',exact:true}).click();
  await expect(page.getByText('21–40 of 134',{exact:true})).toBeVisible();

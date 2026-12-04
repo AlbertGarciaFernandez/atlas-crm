@@ -1,6 +1,7 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 test('customer inquiry reuses dates budget and preferences in trip sourcing',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await page.goto('/');await openModule(page,'Customers');
  await page.getByRole('button',{name:'Morgan Family (demo)',exact:true}).click();
  await page.getByRole('tab',{name:'Inquiries',exact:true}).click();
  await page.getByLabel('Inquiry destination',{exact:true}).fill('Example Mediterranean cruise');
@@ -20,7 +21,7 @@ test('customer inquiry reuses dates budget and preferences in trip sourcing',asy
 test('reopens one converted trip from the customer after the inbox brief changes',async({page})=>{
  await page.goto('/');
  const openCustomerInquiries=async()=>{
-  await page.getByRole('button',{name:'Customers',exact:true}).click();
+  await openModule(page,'Customers');
   await page.getByRole('button',{name:'Morgan Family (demo)',exact:true}).click();
   await page.getByRole('tab',{name:'Inquiries',exact:true}).click();
  };
@@ -35,7 +36,7 @@ test('reopens one converted trip from the customer after the inbox brief changes
  await expect(page.getByRole('heading',{name:'Example fixed trip',exact:true})).toBeVisible();
  const tripHash=new URL(page.url()).hash;
 
- await page.getByRole('button',{name:'Inquiry inbox',exact:true}).click();
+ await openModule(page,'Inquiry inbox');
  const row=page.locator('.reservation-record').filter({has:page.getByRole('heading',{name:'Example fixed trip',exact:true})});
  await row.getByRole('button',{name:'Edit brief',exact:true}).click();
  await row.getByLabel('Inquiry destination',{exact:true}).fill('Example revised request');

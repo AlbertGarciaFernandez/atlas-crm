@@ -1,14 +1,15 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 import {readStoredWorkspace} from './workspace-db.mjs';
 test('trip attachments persist and are scoped to one travel file',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.goto('/');await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Documents',exact:true}).click();
  await page.getByLabel('Document title',{exact:true}).fill('Example voucher');
  await page.getByLabel('Document category').selectOption('voucher');
  await page.getByLabel('Document attachment').setInputFiles({name:'voucher.txt',mimeType:'text/plain',buffer:Buffer.from('Example voucher only')});
  await page.getByRole('button',{name:'Attach document'}).click();
  await expect(page.getByRole('button',{name:'Download Example voucher'})).toBeVisible();
- await page.reload();await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.reload();await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Documents',exact:true}).click();
  await expect(page.getByRole('button',{name:'Download Example voucher'})).toBeVisible();
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download Example voucher'}).click();expect((await download).suggestedFilename()).toBe('voucher.txt');
@@ -18,7 +19,7 @@ test('trip attachments persist and are scoped to one travel file',async({page})=
 });
 
 test('DOC-01 a trip attachment confirms a reserved service only after review of that file and service',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.goto('/');await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Reservations & payments',exact:true}).click();
  const date=await page.getByLabel('Service date',{exact:true}).getAttribute('min');
  await page.getByLabel('Service title',{exact:true}).fill('Example hotel stay');
@@ -60,7 +61,7 @@ test('DOC-01 a trip attachment confirms a reserved service only after review of 
  await confirm.click();
  await expect(page.getByText(/Reviewed confirmation recorded from this attachment/)).toBeVisible();
 
- await page.reload();await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.reload();await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Reservations & payments',exact:true}).click();
  await expect(service.getByText('Persisted status: confirmed',{exact:true})).toBeVisible();
  await service.getByText('Reviewed confirmation evidence').click();

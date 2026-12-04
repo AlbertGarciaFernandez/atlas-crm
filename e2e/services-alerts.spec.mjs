@@ -1,10 +1,11 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test, expect} from '@playwright/test';
 
 const openReservations = async page => {
-  await page.getByRole('button', {name:'Trips & itineraries', exact:true}).click();
+  await openModule(page,'Trips & itineraries');
   await page.getByRole('tab', {name:'Reservations & payments', exact:true}).click();
 };
-const openAlerts = page => page.getByRole('button', {name:'Alerts & deadlines', exact:true}).click();
+const openAlerts = page => openModule(page,'Alerts & deadlines');
 const row = (page, title) => page.locator('.reservation-record').filter({
   has:page.getByRole('heading', {name:title, exact:true}),
 });
@@ -228,7 +229,7 @@ test('OPS-01 hotel details, superseded evidence and a reasoned cancellation surv
   await expect(service.getByText('Reviewed confirmation evidence')).toHaveCount(0);
   await openAlerts(page);
   await expect(page.getByText(`Review confirmation for ${title}`, {exact:true})).toBeVisible();
-  await page.getByRole('button', {name:'Trips & itineraries', exact:true}).click();
+  await openModule(page,'Trips & itineraries');
   await page.getByRole('tab', {name:'Reservations & payments', exact:true}).click();
 
   await status.selectOption('cancelled');

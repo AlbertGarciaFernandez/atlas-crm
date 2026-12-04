@@ -1,6 +1,7 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 test('inbox captures combined products and filters requests',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Inquiry inbox',exact:true}).click();
+ await page.goto('/');await openModule(page,'Inquiry inbox');
  await page.getByRole('button',{name:'New inquiry',exact:true}).click();
  await page.getByLabel('Inquiry customer').selectOption('c1');
  await page.getByLabel('Inquiry destination').fill('Example combined holiday');await page.getByLabel('Budget EUR',{exact:true}).fill('4000');
@@ -12,7 +13,7 @@ test('inbox captures combined products and filters requests',async({page})=>{
 
 test('inbox edits products, date flexibility and next action and keeps them after reloading',async({page})=>{
  await page.goto('/');
- await page.getByRole('button',{name:'Inquiry inbox',exact:true}).click();
+ await openModule(page,'Inquiry inbox');
  await page.getByRole('button',{name:'New inquiry',exact:true}).click();
  await page.getByLabel('Inquiry customer').selectOption('c1');
  await page.getByLabel('Inquiry destination',{exact:true}).fill('Example flexible request');

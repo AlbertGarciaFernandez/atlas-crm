@@ -1,3 +1,4 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 async function openWorkspace(page,testInfo){
  const diagnostics=[];
@@ -21,8 +22,9 @@ async function openWorkspace(page,testInfo){
  }
 }
 test('root is React and synthetic showcase contains four journeys',async({page},testInfo)=>{
- await openWorkspace(page,testInfo);
- await expect(page.getByRole('button',{name:'Atlas Copilot',exact:true})).toBeVisible();
+  await openWorkspace(page,testInfo);
+  await page.getByRole('button',{name:'Intelligence',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Atlas Copilot',exact:true})).toBeVisible();
  await expect(page.getByRole('cell',{name:'Japan · Tokyo & Kyoto',exact:true})).toBeVisible();
  await expect(page.getByRole('cell',{name:'Western Mediterranean cruise',exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:'Legacy interface ↗'})).toHaveAttribute('href',/legacy\.html$/);
@@ -31,7 +33,7 @@ test('mobile root layout keeps page within viewport',async({page},testInfo)=>{
  await page.setViewportSize({width:390,height:844});await openWorkspace(page,testInfo);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
  await page.getByRole('button',{name:'Toggle navigation'}).click();
- await page.getByRole('button',{name:'Supplier intelligence',exact:true}).click();
+ await openModule(page,'Supplier intelligence');
  await expect(page.getByRole('heading',{name:'Supplier intelligence'})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
@@ -62,7 +64,7 @@ test('REL-01 the app runs under the shipped CSP with no violations, serves modul
  const t0=Date.now();const response=await page.goto('/');
  expect(response.headers()['content-security-policy']).toContain("default-src 'self'");
  await expect(page.getByRole('heading',{name:'Travel operations'})).toBeVisible();const startup=Date.now()-t0;
- for(const name of ['Customers','Sales pipeline','Agency automation','Communication center','Trips & itineraries']){await page.getByRole('button',{name,exact:true}).click();}
+  for(const name of ['Customers','Sales pipeline','Agency automation','Communication center','Trips & itineraries'])await openModule(page,name);
  await page.getByRole('tab',{name:'Client pack',exact:true}).click();await page.getByRole('button',{name:'Show publication preview'}).click();
  const t1=Date.now();await page.getByRole('tab',{name:'Destination guide',exact:true}).click();await page.getByLabel('Guide title',{exact:true}).fill('Example timing entry');await page.getByLabel('Travel recommendation',{exact:true}).fill('Timing');await page.getByRole('button',{name:'Add guide entry',exact:true}).click();await expect(page.locator('.guide-grid h3',{hasText:'Example timing entry'}).first()).toBeVisible();const save=Date.now()-t1;
  testInfo.annotations.push({type:'startup-ms',description:String(startup)},{type:'save-ms',description:String(save)});

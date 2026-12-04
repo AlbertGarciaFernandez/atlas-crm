@@ -1,6 +1,7 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 test('approved alternatives compare and one selected option is recorded with installments',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.goto('/');await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Quotes',exact:true}).click();
  await page.getByLabel('Offer title',{exact:true}).fill('Demo cruise alternatives');
  await page.getByLabel('Offer valid through',{exact:true}).fill('2027-04-02');

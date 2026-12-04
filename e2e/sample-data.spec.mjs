@@ -1,3 +1,4 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 import {readStoredWorkspace} from './workspace-db.mjs';
 test('sample customers, quotes and itineraries are added once, next to existing records, and survive reload',async({page})=>{
@@ -16,6 +17,6 @@ test('sample customers, quotes and itineraries are added once, next to existing 
  expect(ws.travel.bookings.some(b=>b.id.startsWith('sample-'))).toBe(false);
  expect(ws.suppliers.some(s=>s.id.startsWith('sample-'))).toBe(false);
  await expect(page.getByLabel('Sample data').getByRole('button')).toHaveCount(0);
- await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await openModule(page,'Customers');
  await expect(page.getByRole('button',{name:'Navarro Family (sample)',exact:true})).toBeVisible();
 });

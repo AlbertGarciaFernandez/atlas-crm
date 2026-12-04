@@ -1,6 +1,6 @@
 # Atlas CRM — Navegación contextual
 
-`react-ui/app/navigation.ts` registra la agrupación de las 25 rutas actuales. Es la clasificación que consume la paleta y el breadcrumb; **no** añade rutas ni reorganiza todavía la barra lateral.
+`react-ui/app/navigation.ts` registra la agrupación de las 25 rutas actuales. Sidebar, paleta y breadcrumb comparten esa clasificación y las etiquetas. No se añaden rutas en este bloque.
 
 | Área | Destinos existentes |
 |---|---|
@@ -15,4 +15,6 @@
 
 - Breadcrumb de expediente: `Workspace / Travel Operations / Trips & itineraries / Orlando / Quotes`. Los destinos anteriores enlazan al Overview, listado o resumen del expediente; ruta activa con `aria-current`. Expedientes ausentes no se sustituyen por otro.
 - Paleta (`Cmd/Ctrl+K`): buscar por nombre o área, flechas para enfocar resultados y Enter para abrir; Escape usa el cierre nativo. No apila un diálogo sobre otro ni modifica rutas o datos.
-- Siguiente incremento: sidebar por áreas, colapso, preferencias y cierre/foco móvil; luego Settings y traslado de exportación/reset. Mantener compatibilidad con los hashes y enlaces contextuales existentes.
+- En escritorio, Overview y los siete grupos principales están siempre disponibles. Solo se abre un grupo; la primera visita abre el de la ruta actual si corresponde. El carril compacto de 66 px conserva los nombres accesibles y las ayudas nativas al pasar el ratón; activar un grupo vuelve a mostrar los destinos con texto. Se guarda el ancho elegido en `localStorage`, de forma independiente de IndexedDB. El grupo abierto es contextual, no persistente.
+- Hasta 650 px el menú se abre bajo la marca, sin heredar el modo compacto. Escape vuelve al disparador; al elegir un destino el foco pasa al contenido (o vuelve al disparador para el destino actual). Los hashes y el enlace de legacy siguen disponibles.
+- Siguiente incremento: Settings y traslado de exportación/reset. El rediseño no cambia las operaciones ni los datos del CRM.

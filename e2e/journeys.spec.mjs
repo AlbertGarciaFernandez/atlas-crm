@@ -1,7 +1,8 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 test('itinerary edit persists and portal remains scoped and read-only',async({page})=>{
  await page.goto('/');
- await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Itinerary',exact:true}).click();
  await page.getByLabel('Trip',{exact:true}).selectOption('t2');
  if(await page.getByRole('tab',{name:'Itinerary',exact:true}).count()) await page.getByRole('tab',{name:'Itinerary',exact:true}).click();
@@ -11,7 +12,7 @@ test('itinerary edit persists and portal remains scoped and read-only',async({pa
  await page.getByRole('button',{name:'Save activity',exact:true}).click();
  await expect(page.getByText('Tokyo museum day',{exact:true})).toBeVisible();
  await page.reload();
- await page.getByRole('button',{name:'Traveler portal',exact:true}).click();
+ await openModule(page,'Traveler portal');
  await page.getByLabel('Trip',{exact:true}).selectOption('t2');
  await expect(page.getByText('Tokyo museum day',{exact:true})).toBeVisible();
  await expect(page.getByText('Disney park day (planned)',{exact:true})).toHaveCount(0);
@@ -21,7 +22,7 @@ test('itinerary edit persists and portal remains scoped and read-only',async({pa
 
 test('TRIP-01 an activity linked to a service shows its status, keeps order and hides internal notes from travelers',async({page})=>{
  await page.goto('/');
- await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Reservations & payments',exact:true}).click();
  const day=await page.getByLabel('Service date',{exact:true}).getAttribute('min');
  await page.getByLabel('Service title',{exact:true}).fill('Demo park tickets');
@@ -63,12 +64,12 @@ test('TRIP-01 an activity linked to a service shows its status, keeps order and 
  await expect(service.getByText('Persisted status: confirmed',{exact:true})).toBeVisible();
 
  await page.reload();
- await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Itinerary',exact:true}).click();
  await expect(activity('Park entry')).toContainText('Confirmed service');
  expect((await order()).filter(t=>before.includes(t))).toEqual(before);
 
- await page.getByRole('button',{name:'Traveler portal',exact:true}).click();
+ await openModule(page,'Traveler portal');
  await expect(activity('Park entry')).toContainText('Confirmed service');
  await expect(activity('Optional lunch idea')).toContainText('Suggestion (not booked)');
  await expect(page.getByText(/DEMO-INTERNAL/)).toHaveCount(0);

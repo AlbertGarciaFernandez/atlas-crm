@@ -1,7 +1,8 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 test('React commercial flow requires review and creates linked draft and itinerary',async({page})=>{
  await page.goto('/react/');
- await page.getByRole('button',{name:'Commercial workflow',exact:true}).click();
+ await openModule(page,'Commercial workflow');
  await page.getByLabel('Trip',{exact:true}).selectOption('t1');
  await page.getByLabel('Supplier 1',{exact:true}).selectOption('public-0');
  await page.getByLabel('Supplier 2',{exact:true}).selectOption('public-3');
@@ -11,15 +12,15 @@ test('React commercial flow requires review and creates linked draft and itinera
  await page.getByLabel('I reviewed the document, quote and supplier warnings.').check();
  await page.getByRole('button',{name:'Create draft and planned activity'}).click();
  await expect(page.getByText('Draft and planned activity saved. Nothing booked or sent.')).toBeVisible();
- await page.getByRole('button',{name:'Proposals',exact:true}).click();
+ await openModule(page,'Proposals');
  await expect(page.getByRole('cell',{name:'Example park visit',exact:true})).toBeVisible();
  await expect(page.getByRole('cell',{name:'draft',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Traveler portal',exact:true}).click();
+ await openModule(page,'Traveler portal');
  await expect(page.getByText('Example park visit',{exact:true})).toBeVisible();
 });
 test('React document evidence rejects conflicting dates and accepts reviewed activity',async({page})=>{
  await page.goto('/react/');
- await page.getByRole('button',{name:'Document intelligence',exact:true}).click();
+ await openModule(page,'Document intelligence');
  const input=page.getByLabel('Document text',{exact:true});
  await input.fill('Activity: Example\nDate: 2027-04-04\nDate: 2027-04-05');
  await page.getByRole('button',{name:'Inspect document'}).click();
@@ -34,7 +35,7 @@ test('React document evidence rejects conflicting dates and accepts reviewed act
 });
 test('React automation rules persist execution and support disable',async({page})=>{
  await page.goto('/react/');
- await page.getByRole('button',{name:'Automation builder',exact:true}).click();
+ await openModule(page,'Automation builder');
  await page.getByRole('button',{name:'Save rule'}).click();
  await page.getByLabel('Rule',{exact:true}).selectOption({label:'Upcoming payment check'});
  await page.getByRole('button',{name:'Run simulation'}).click();
@@ -43,6 +44,6 @@ test('React automation rules persist execution and support disable',async({page}
  await page.getByRole('button',{name:'Disable',exact:true}).click();
  await expect(page.getByRole('cell',{name:'Disabled',exact:true})).toBeVisible();
  await page.reload();
- await page.getByRole('button',{name:'Automation builder',exact:true}).click();
+ await openModule(page,'Automation builder');
  await expect(page.getByRole('cell',{name:'completed',exact:true})).toBeVisible();
 });

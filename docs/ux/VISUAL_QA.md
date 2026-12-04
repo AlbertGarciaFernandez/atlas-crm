@@ -32,3 +32,7 @@ Ocho capturas en `preview-screenshots/ux-customer-modal/`: directorio y modal a 
 ## Después — F2 / contexto
 
 `preview-screenshots/ux-navigation-context/`: expediente Orlando (Quotes) y paleta filtrada por Finance a 1440×900 y 390×844 en ambos temas. Comparar con `ux-baseline/1440x900-light-file-quotes.png` y `ux-baseline/390x844-dark-file-quotes.png`. La captura confirma sección, expediente y panel en el encabezado; la paleta alcanza Commission ledger por teclado. La barra lateral aún es la original y el header puede partirse en dos líneas en móvil. No se detectó desborde de página en las capturas del expediente.
+
+## Después — F2 / sidebar
+
+`preview-screenshots/ux-sidebar/`: Customers a 1440×900 con barra expandida y compacta y a 390×844 con menú abierto, en ambos temas. Comparar contra `ux-baseline/1440x900-light-customers.png`. `e2e/sidebar.spec.mjs` cubre el número de controles iniciales, la ruta activa, persistencia de carril, teclado, Escape y cierre móvil.

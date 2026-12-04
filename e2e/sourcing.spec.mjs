@@ -1,6 +1,7 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 test('trip sourcing creates a reviewed supplier-linked proposal',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.goto('/');await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Suppliers',exact:true}).click();
  await page.getByLabel('Sourcing supplier 1',{exact:true}).selectOption('public-0');await page.getByLabel('Sourcing supplier 2',{exact:true}).selectOption('public-3');
  const panel=page.locator('section.panel').filter({has:page.getByRole('heading',{name:'Supplier sourcing & commissions'})});

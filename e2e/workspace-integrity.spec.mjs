@@ -1,3 +1,4 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 
 test('an unreadable workspace is preserved; a thrown change also leaves it untouched',async({page})=>{
@@ -81,14 +82,14 @@ test('legacy and React preserve optional and unknown data through saves',async({
   }finally{db.close();}
  });
  await page.goto('/legacy.html');
- await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await openModule(page,'Customers');
  await page.locator('#customer input[name=name]').fill('Legacy example');
  await page.getByRole('button',{name:'Add customer',exact:true}).click();
  await expect(page.getByRole('cell',{name:'Legacy example',exact:true})).toBeVisible();
  await page.goto('/');
- await page.getByRole('button',{name:'Customers',exact:true}).click();
+ await openModule(page,'Customers');
  await expect(page.getByRole('button',{name:'Legacy example',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Tasks & follow-up',exact:true}).click();
+ await openModule(page,'Tasks & follow-up');
  await page.getByLabel('Task customer').selectOption({label:'Legacy example'});
  await page.getByLabel('Task description').fill('Review amended itinerary');
  await page.getByRole('button',{name:'Add task',exact:true}).click();
@@ -118,8 +119,8 @@ test('a React save does not silently reseed a missing workspace after startup',a
    tx.objectStore('workspace').delete('current');
   });}finally{db.close();}
  });
- await page.getByRole('button',{name:'Customers',exact:true}).click();
- await page.getByRole('button',{name:'Tasks & follow-up',exact:true}).click();
+ await openModule(page,'Customers');
+ await openModule(page,'Tasks & follow-up');
  await page.getByLabel('Task customer').selectOption({label:'Morgan Family (demo)'});
  await page.getByLabel('Task description').fill('Keep this draft');
  await page.getByRole('button',{name:'Add task',exact:true}).click();

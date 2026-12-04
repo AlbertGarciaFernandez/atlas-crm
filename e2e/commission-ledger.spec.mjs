@@ -1,7 +1,8 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 import {readStoredWorkspace} from './workspace-db.mjs';
 test('commission confirmation and receipt remain separate from customer payment',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.goto('/');await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Quotes',exact:true}).click();
  await page.getByLabel('Quote title',{exact:true}).fill('Commission example');
  await page.getByLabel('Service 1',{exact:true}).fill('Hotel');
@@ -17,7 +18,7 @@ test('commission confirmation and receipt remain separate from customer payment'
  await page.getByLabel('Balance due',{exact:true}).fill('2027-03-01');
  await page.getByLabel('Acceptance source').selectOption('email');await page.getByLabel('I recorded customer acceptance and a simulated supplier confirmation').check();
  await page.getByRole('button',{name:'Record booking from quote'}).click();
- await page.getByRole('button',{name:'Commission ledger',exact:true}).click();
+ await openModule(page,'Commission ledger');
  const row=page.getByRole('row').filter({hasText:'Commission example'});
  await row.getByRole('button',{name:'Review commission'}).click();
  await page.getByLabel('Confirmed net EUR').fill('120');await page.getByLabel('Supplier evidence reference').fill('Example statement');await page.getByRole('button',{name:'Record confirmed commission'}).click();
@@ -45,7 +46,7 @@ test('commission confirmation and receipt remain separate from customer payment'
  await page.getByRole('button',{name:'Mark commission reconciled'}).click();
  await expect(row.getByRole('cell',{name:'Reconciled',exact:true})).toBeVisible();
  await page.reload();
- await page.getByRole('button',{name:'Commission ledger',exact:true}).click();
+ await openModule(page,'Commission ledger');
  await expect(row.getByRole('cell',{name:'Reconciled',exact:true})).toBeVisible();
  await expect(row.getByRole('cell',{name:'€0.00',exact:true})).toBeVisible();
  expect((await customerPaid()).paid).toBe(before);

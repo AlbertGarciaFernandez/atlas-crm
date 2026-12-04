@@ -1,7 +1,8 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 const rec=(id,name)=>({research_id:id,disposition:'review_for_operational_supplier',research:{supplier_id:id,official_name:name,category_ids:['hotels'],brand_ids:[],source_ids:['src'],registration_status:'registered',spain_eligible:null,eu_eligible:null,pending_fields:['commission']},registration:{supplier_id:id,status:'registered',source_id:'src'},recommendation:{supplier_id:id,score:null,priority:null,source_ids:[]},commissions:[],brand_links:[]});
 const catalog=recs=>Buffer.from(JSON.stringify({format_version:'1.0.0',coverage:{full_catalog_verified:false},counts:{catalog:recs.length,ordinary:recs.length,research_only:0,registered:recs.length},categories:[{category_id:'hotels',name:'Hotels'}],brands:[],sources:[{source_id:'src',title:'Synthetic source'}],catalog:recs}));
-const open=async page=>{await page.goto('/');await page.getByRole('button',{name:'Supplier intelligence',exact:true}).click();};
+const open=async page=>{await page.goto('/');await openModule(page,'Supplier intelligence');};
 test('a research import shows its summary first and a conflicting file changes nothing',async({page})=>{
  await open(page);
  const prompts=[];page.on('dialog',d=>{prompts.push(d.message());void d.accept();});

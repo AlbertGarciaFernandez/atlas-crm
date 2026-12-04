@@ -7,7 +7,8 @@
 | F1 · DS-02/03 | Piloto de alta en Customers verificado | Directorio primero, alta con el formulario compartido, foco inicial/de retorno, revisión de descarte, duplicados y escritura obsoleta. 180 unit, 85 E2E, tipos/build/artefacto OK; ocho capturas. [Patrones y límite de Back/Forward](INTERACTION_PATTERNS.md). |
 | F1 · DS-01 | Paleta compartida verificada | Superficies, campos, etiquetas, foco y error en ambos temas; [tokens activos y alcance](DESIGN_SYSTEM.md). |
 | F2 · NAV-02 | Breadcrumb y paleta verificados | Expediente y panel enlazados, Back preservado, búsqueda por área y teclado. [Mapa](NAVIGATION_ARCHITECTURE.md). |
-| F2 · NAV-01/03 | Siguiente | Convertir el registro de áreas en grupos de sidebar colapsables con preferencias; después mover administración a Settings. |
+| F2 · NAV-01 | Sidebar agrupada | Vista inicial reducida, sección activa, preferencia compacta, menú móvil y Escape. Tests de dominio/navegación conservan sus aserciones; el helper abre los grupos reales. [Mapa](NAVIGATION_ARCHITECTURE.md). |
+| F2 · NAV-03 | Siguiente | Mover administración a Settings sin cambiar las semánticas de exportación y persistencia. |
 | F3–F7 | Pendientes | Ver [plan](UX_REFINEMENT_PLAN.md). |
 
 Sin dependencias nuevas. No se tocó `main`, la rama de referencia ni datos locales del usuario. Sin push, merge, despliegue ni publicación.

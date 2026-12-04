@@ -90,3 +90,14 @@ tr[data-route-source]:focus{outline-offset:-2px}
 .candidate-context{list-style:none;padding:0;display:grid;gap:.5rem}
 .candidate-context li{display:grid;gap:.15rem;padding:.5rem .75rem;border:1px solid var(--line,#ddd);border-radius:8px}
 .pre-wrap{white-space:pre-wrap}
+.workspace-nav{display:grid;grid-template-columns:1fr}
+.workspace-nav button{width:100%}
+.nav-group>span,.workspace-nav button[aria-label="Overview"]>span{flex:1}
+.nav-group[data-active]{background:#24465e}
+.nav-group[aria-expanded=true]>svg:last-child{rotate:90deg}
+.nav-children{padding-inline-start:8px}
+.nav-children button{padding-block:6px;min-height:34px}
+.rail-toggle{background:#24465e;padding:6px}
+.legacy-link,.rail-toggle{color:#b5ece5!important}
+@media(min-width:651px){.compact{grid-template-columns:66px minmax(0,1fr)}.compact aside{padding-inline:10px}.compact .brand-row{flex-direction:column;gap:12px;padding:0}.compact .brand>div,.compact .workspace-nav button>span,.compact .nav-group>svg:last-child,.compact .nav-children,.compact .legacy-link,.compact aside footer{display:none}.compact .workspace-nav button{justify-content:center;padding-inline:0}}
+@media(max-width:650px){.rail-toggle{display:none}}

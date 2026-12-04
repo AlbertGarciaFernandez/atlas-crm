@@ -1,3 +1,4 @@
+import {openModule} from './workspace-navigation.mjs';
 import {test,expect} from '@playwright/test';
 
 test('a change in legacy warns the React tab and cannot be overwritten by its stale draft',async({page,context})=>{
@@ -6,7 +7,7 @@ test('a change in legacy warns the React tab and cannot be overwritten by its st
  await page.getByLabel('Task description').fill('Keep this draft');
  const other=await context.newPage();
  await other.goto('/legacy.html');
- await other.getByRole('button',{name:'Customers',exact:true}).click();
+ await openModule(other,'Customers');
  await other.locator('#customer input[name=name]').fill('Saved from legacy');
  await other.getByRole('button',{name:'Add customer',exact:true}).click();
  await expect(other.getByRole('cell',{name:'Saved from legacy',exact:true})).toBeVisible();

@@ -1,7 +1,8 @@
+import {openModule} from './workspace-navigation.mjs';
 import {mkdir,readFile} from 'node:fs/promises';
 import {test,expect} from '@playwright/test';
 test('guide and reviewed snapshot persist and revoke locally',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.goto('/');await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Destination guide',exact:true}).click();
  await page.getByLabel('Guide title',{exact:true}).fill('Example walking tour');
  await page.getByLabel('Travel recommendation',{exact:true}).fill('Fictional recommendation');
@@ -11,18 +12,18 @@ test('guide and reviewed snapshot persist and revoke locally',async({page})=>{
  await page.getByLabel('I reviewed the selected content and attachments for customer-facing use').check();
  await page.getByRole('button',{name:'Publish local snapshot'}).click();
  await expect(page.getByLabel('Published snapshot').getByRole('heading',{name:'Example walking tour',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Traveler portal',exact:true}).click();
+ await openModule(page,'Traveler portal');
  await page.getByRole('button',{name:'Show approved local snapshot'}).click();
  await expect(page.getByRole('heading',{name:'Example walking tour',exact:true})).toBeVisible();
  await mkdir('preview-screenshots',{recursive:true});await page.screenshot({path:'preview-screenshots/08-client-pack.png',fullPage:true,animations:'disabled'});
  const download=page.waitForEvent('download');await page.getByRole('button',{name:/Download branded travel pack/}).click();expect((await download).suggestedFilename()).toBe('atlas-travel-pack-v1.html');
  const pdfDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Download travel pack PDF',exact:true}).click();const pdf=await pdfDownload;expect(pdf.suggestedFilename()).toBe('atlas-travel-pack-v1.pdf');await pdf.saveAs('preview-screenshots/09-atlas-travel-pack.pdf');
- await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();await page.getByRole('tab',{name:'Client pack',exact:true}).click();
+ await openModule(page,'Trips & itineraries');await page.getByRole('tab',{name:'Client pack',exact:true}).click();
  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Revoke local snapshot'}).click();await expect(page.getByText('Local snapshot revoked. Create a new reviewed version to show it again.')).toBeVisible();
 });
 
 test('PACK-01 the preview is what gets published and a change after review needs a new review',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.goto('/');await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Destination guide',exact:true}).click();
  await page.getByLabel('Guide title',{exact:true}).fill('Reviewed harbour walk');
  await page.getByLabel('Travel recommendation',{exact:true}).fill('Fictional recommendation');
@@ -48,16 +49,16 @@ test('PACK-01 the preview is what gets published and a change after review needs
  await page.getByRole('button',{name:'Publish local snapshot'}).click();
  const published=page.getByLabel('Published snapshot');
  await expect(published.getByRole('heading',{name:'Late unreviewed entry',exact:true})).toBeVisible();
- await page.reload();await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();await page.getByRole('tab',{name:'Client pack',exact:true}).click();
+ await page.reload();await openModule(page,'Trips & itineraries');await page.getByRole('tab',{name:'Client pack',exact:true}).click();
  await expect(published.getByRole('heading',{name:'Reviewed harbour walk',exact:true})).toBeVisible();
  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Revoke local snapshot'}).click();
  await expect(page.getByText('Local snapshot revoked. Create a new reviewed version to show it again.')).toBeVisible();
- await page.reload();await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();await page.getByRole('tab',{name:'Client pack',exact:true}).click();
+ await page.reload();await openModule(page,'Trips & itineraries');await page.getByRole('tab',{name:'Client pack',exact:true}).click();
  await expect(page.getByText('Local snapshot revoked. Create a new reviewed version to show it again.')).toBeVisible();
 });
 
 test('PACK-02 a copied template is marked unverified and editing it later never changes the reviewed pack',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();
+ await page.goto('/');await openModule(page,'Trips & itineraries');
  await page.getByRole('tab',{name:'Destination guide',exact:true}).click();
  await page.getByText(/^Guide templates \(/).click();
  const tpl=page.getByLabel('Template Airport transfer');
@@ -82,7 +83,7 @@ test('PACK-02 a copied template is marked unverified and editing it later never 
  await form.locator('input[name=verified]').check();
  await page.getByRole('button',{name:'Save guide edit'}).click();
  await expect(page.locator('.guide-grid article').filter({hasText:'Copied from template “Airport transfer”'})).toContainText('Verified for this trip');
- await page.reload();await page.getByRole('button',{name:'Trips & itineraries',exact:true}).click();await page.getByRole('tab',{name:'Client pack',exact:true}).click();
+ await page.reload();await openModule(page,'Trips & itineraries');await page.getByRole('tab',{name:'Client pack',exact:true}).click();
  await expect(published.getByText('Edited after the pack was reviewed')).toHaveCount(0);
  await expect(published.getByText('General advice, not verified for this trip. Confirm locally before travel.')).toBeVisible();
  await page.setViewportSize({width:375,height:812});
