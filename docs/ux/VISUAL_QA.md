@@ -36,3 +36,7 @@ Ocho capturas en `preview-screenshots/ux-customer-modal/`: directorio y modal a 
 ## Después — F2 / sidebar
 
 `preview-screenshots/ux-sidebar/`: Customers a 1440×900 con barra expandida y compacta y a 390×844 con menú abierto, en ambos temas. Comparar contra `ux-baseline/1440x900-light-customers.png`. `e2e/sidebar.spec.mjs` cubre el número de controles iniciales, la ruta activa, persistencia de carril, teclado, Escape y cierre móvil.
+
+## Después — F2 / Settings
+
+`e2e/settings.spec.mjs` genera `preview-screenshots/ux-settings/` a 1440×900 y 390×844, claro y oscuro, y comprueba que la página no desborda horizontalmente. Settings no existía en el baseline; comparar la retirada de acciones del encabezado con las capturas originales de Overview. Las capturas son de un workspace sintético y no contienen ningún archivo importado.

@@ -38,7 +38,7 @@ The workspace is saved in this browser. If Atlas reports unreadable local data, 
 3. **Trips & itineraries**: pick a trip, then use the tabs for itinerary, quotes, sourcing, reservations, client pack and Copilot (*Explain why, with evidence*).
 4. **Customers → Activity** or **Communication center**: prepare a message, mark it opened in your own mail app and record it manually.
 5. **Agency automation**: simulate, review, apply or reject local tasks; the history shows every decision.
-6. **Overview → Restore a local archive**: an exported archive is restored only into a separate copy.
+6. **Settings → Local data**: export a private copy before resetting the demo. **Restore a local archive** verifies and stores the archive as a separate copy, never over the current workspace.
 
 ## What is real locally and what is simulated
 

@@ -52,8 +52,8 @@ export function useWorkspaceNavigation({
   }
   const previousRoute = useRef<Route | null>(null);
   useLayoutEffect(() => {
-    if (!ready || !main.current) return;
     const route = parseRoute(hash);
+    if ((!ready && route?.module !== 'settings') || !main.current) return;
     const region = main.current,
       previous = previousRoute.current;
     previousRoute.current = route;

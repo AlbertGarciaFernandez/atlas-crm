@@ -103,6 +103,8 @@ export function WorkspacePage({
       );
     case 'bookings':
       return <Bookings state={state} change={change} openTrip={openTrip} />;
+    case 'settings':
+      return null; // App renders Settings even when the workspace cannot be read.
     default:
       return (
         <CommercialPages key={page} page={page} state={state} change={change} notice={notice} />

@@ -10,8 +10,8 @@ test('an unreadable workspace is preserved; a thrown change also leaves it untou
   const db=await openWorkspace();
   try{await changeWorkspace(db,()=>snapshot);}finally{db.close();}
  },broken);
- await page.goto('/');
- await expect(page.getByRole('status')).toContainText('No data was changed');
+ await page.goto('/#/settings');
+ await expect(page.getByRole('status',{name:'Workspace notice'})).toContainText('No data was changed');
  await expect(page.getByRole('button',{name:'Reset demo'})).toBeDisabled();
  const result=await page.evaluate(async()=>{
   const {openWorkspace,readWorkspace,changeWorkspace}=await import('/store.mjs');
@@ -57,9 +57,10 @@ test(`a React save preserves an unreadable workspace after startup (${label})`,a
   const db=await openWorkspace();
   try{await changeWorkspace(db,()=>snapshot);}finally{db.close();}
  },broken);
+ await openModule(page,'Settings');
  page.once('dialog',dialog=>dialog.accept());
  await page.getByRole('button',{name:'Reset demo'}).click();
- await expect(page.getByRole('status')).toContainText('No data was changed');
+ await expect(page.getByRole('status',{name:'Workspace notice'})).toContainText('No data was changed');
  expect(await page.evaluate(async()=>{
   const {openWorkspace}=await import('/store.mjs');
   const db=await openWorkspace();
@@ -95,6 +96,7 @@ test('legacy and React preserve optional and unknown data through saves',async({
  await page.getByRole('button',{name:'Add task',exact:true}).click();
  await expect(page.getByText('Review amended itinerary',{exact:true})).toBeVisible();
  await page.reload();
+ await openModule(page,'Settings');
  await expect(page.getByRole('button',{name:'Reset demo'})).toBeEnabled();
  expect(await page.evaluate(async()=>{
   const {openWorkspace,readWorkspace}=await import('/store.mjs');

@@ -24,6 +24,7 @@ export const modules = [
   'rules',
   'automation',
   'reminders',
+  'settings',
 ] as const;
 export type Page = (typeof modules)[number];
 const panels = [

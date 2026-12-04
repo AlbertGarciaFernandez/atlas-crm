@@ -1,6 +1,5 @@
 import type {ReactNode} from 'react';
 import {Icon} from '../../icons.tsx';
-import {ArchiveRestore} from '../../archive-restore.tsx';
 import {SampleDataLoader} from '../../sample-data.tsx';
 import {Panel, Heading as SharedHeading} from '../../ui/layout.tsx';
 import {Table} from '../../ui/table.tsx';
@@ -136,7 +135,6 @@ export function Overview({
         <button onClick={() => navigate('commercial')}>Open commercial workflow</button>
       </Panel>
       <SampleDataLoader state={state} change={change} />
-      <ArchiveRestore />
     </>
   );
 }

@@ -10,7 +10,8 @@
 | F2 · NAV-01 | Sidebar agrupada | Vista inicial reducida, sección activa, preferencia compacta, menú móvil y Escape. Tests de dominio/navegación conservan sus aserciones; el helper abre los grupos reales. [Mapa](NAVIGATION_ARCHITECTURE.md). |
 | Antes de NAV-03 | Refactor del shell y controles de código | `main.tsx` solo monta React. App, despacho de vistas, navegación, sesión IndexedDB y header quedan separados. ESLint y Prettier en CI, sin reformatear módulos no relacionados. |
 | Antes de NAV-03 | Estándar común en UI y dominio | Prettier cubre `react-ui/` y `src/`; ESLint exige el mismo control de código no usado en ambos. El formato no sustituye la separación de responsabilidades: dividir vistas complejas en su bloque funcional, con pruebas de regresión. |
-| F2 · NAV-03 | Siguiente | Mover administración a Settings sin cambiar las semánticas de exportación y persistencia. |
-| F3–F7 | Pendientes | Ver [plan](UX_REFINEMENT_PLAN.md). |
+| F2 · NAV-03 | Settings operativo | Apariencia, exportación, reinicio confirmado y restauración separada fuera de Overview. Tests de Settings, cancelación, datos ilegibles y concurrencia. Carga de escenarios nuevos permanece en F4. |
+| F3 | Siguiente | Sacar el alta inline de Pipeline y separar el tablero, las acciones y la analítica antes de introducir drag & drop. |
+| F4–F7 | Pendientes | Ver [plan](UX_REFINEMENT_PLAN.md). |
 
 Sin dependencias nuevas de ejecución. ESLint, TypeScript ESLint, React Hooks y Prettier son dependencias de desarrollo. No se tocó `main`, la rama de referencia ni datos locales del usuario. Sin push, merge, despliegue ni publicación.

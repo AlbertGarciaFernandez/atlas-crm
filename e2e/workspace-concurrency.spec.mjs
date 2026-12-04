@@ -31,10 +31,10 @@ test('a later workspace format is not migrated or replaced by either interface',
    tx.objectStore('workspace').put({version:1,suppliers:[],workspaceMeta:{format:999,revision:7},future:'keep'},'current');
   });}finally{db.close();}
  });
- for(const path of ['/','/legacy.html']){
+ for(const path of ['/#/settings','/legacy.html']){
   await page.goto(path);
   await expect(page.getByRole('button',{name:'Reset demo'})).toBeDisabled();
-  await expect(page.locator(path==='/'?'.notice':'#notice')).toContainText('No data was changed');
+  await expect(page.locator(path==='/legacy.html'?'#notice':'.notice')).toContainText('No data was changed');
  }
  expect(await page.evaluate(async()=>{
   const {openWorkspace}=await import('/store.mjs');

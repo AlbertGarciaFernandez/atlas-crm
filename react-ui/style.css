@@ -2205,7 +2205,7 @@ tr[data-route-source]:focus {
   width: 100%;
 }
 .nav-group > span,
-.workspace-nav button[aria-label='Overview'] > span {
+.nav-direct > span {
   flex: 1;
 }
 .nav-group[data-active] {

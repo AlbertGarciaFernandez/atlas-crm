@@ -109,20 +109,24 @@ export function Sidebar({
           {Object.entries(areas).map(([area, pages], index) => {
             const id = `nav-area-${index}`,
               expanded = opened === area;
-            if (area === 'Home')
+            if (area === 'Home' || area === 'Settings') {
+              const target = pages[0];
+              const label = moduleLabels[target];
               return (
                 <button
                   key={area}
-                  onClick={() => select('overview')}
-                  aria-label="Overview"
-                  title="Overview"
-                  aria-current={page === 'overview' ? 'page' : undefined}
-                  disabled={!ready}
+                  className="nav-direct"
+                  onClick={() => select(target)}
+                  aria-label={label}
+                  title={label}
+                  aria-current={page === target ? 'page' : undefined}
+                  disabled={!ready && target !== 'settings'}
                 >
-                  <Icon name="overview" />
-                  <span>Overview</span>
+                  <Icon name={target === 'settings' ? 'rules' : 'overview'} />
+                  <span>{label}</span>
                 </button>
               );
+            }
             return (
               <div key={area}>
                 <button

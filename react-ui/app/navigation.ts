@@ -10,6 +10,7 @@ export const areas = {
   'Communication & Marketing': ['communications', 'campaigns'],
   Automation: ['tasks', 'alerts', 'agency-automation', 'rules', 'automation', 'reminders'],
   Intelligence: ['copilot', 'analytics', 'documents'],
+  Settings: ['settings'],
 } as const satisfies Record<string, readonly Page[]>;
 
 export const moduleArea = new Map<Page, string>(
@@ -41,6 +42,7 @@ export const moduleLabels: Record<Page, string> = {
   rules: 'Automation builder',
   automation: 'Workflow engine',
   reminders: 'Payment reminders',
+  settings: 'Settings',
 };
 export const tripPanelLabel: Record<TripPanel, string> = {
   overview: 'Overview',

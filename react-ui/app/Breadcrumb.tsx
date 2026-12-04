@@ -24,7 +24,7 @@ export function Breadcrumb({
           Workspace
         </RouteLink>
       )}
-      {section && section !== 'Home' && (
+      {section && section !== 'Home' && section !== label && (
         <>
           <span aria-hidden="true">/</span>
           <span>{section}</span>

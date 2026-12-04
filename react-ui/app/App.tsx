@@ -4,6 +4,7 @@ import {WorkspaceHeader} from './WorkspaceHeader.tsx';
 import {WorkspacePage} from './WorkspacePage.tsx';
 import {useWorkspaceNavigation} from './useWorkspaceNavigation.ts';
 import {useWorkspaceSession} from './useWorkspaceSession.ts';
+import {Settings} from '../features/settings/Settings.tsx';
 
 function readDarkTheme() {
   try {
@@ -25,6 +26,11 @@ export function App() {
       ready: !!state,
       clearIdleMessage,
     });
+  const isSettings = route?.module === 'settings';
+
+  function toggleTheme() {
+    setDark((value) => !value);
+  }
 
   useEffect(() => {
     const theme = dark ? 'dark' : 'light';
@@ -63,17 +69,15 @@ export function App() {
           route={route}
           state={state}
           dark={dark}
-          toggleTheme={() => setDark((value) => !value)}
+          toggleTheme={toggleTheme}
           go={go}
           navigate={navigate}
-          change={change}
-          notice={setMessage}
         />
         <div className="banner">
           <span className="local-dot" /> <strong>Demo workspace</strong>
           <span>Research-derived supplier names · Synthetic travel data</span>
         </div>
-        <div role="status" aria-live="polite" className="notice">
+        <div role="status" aria-label="Workspace notice" aria-live="polite" className="notice">
           {message}
         </div>
         {externalChange && (
@@ -82,7 +86,18 @@ export function App() {
             not overwrite the newer copy.
           </p>
         )}
-        {state ? (
+        {isSettings ? (
+          <Settings
+            state={state}
+            failed={failed}
+            dark={dark}
+            toggleTheme={toggleTheme}
+            compact={compact}
+            setCompact={setCompact}
+            change={change}
+            notice={setMessage}
+          />
+        ) : state ? (
           <WorkspacePage
             state={state}
             route={route}

@@ -12,7 +12,7 @@ export async function openModule(page,label){
  if(await mobile.isVisible()&&await mobile.getAttribute('aria-expanded')==='false')await mobile.click();
  const area=areaByLabel.get(label);
  if(!area)throw Error(`Unknown workspace module: ${label}`);
- if(area!=='Home'){
+ if(area!=='Home'&&area!=='Settings'){
   const group=side.getByRole('button',{name:area,exact:true});
   if(await group.getAttribute('aria-expanded')==='false')await group.click();
  }
