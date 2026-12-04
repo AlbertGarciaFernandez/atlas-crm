@@ -23,8 +23,8 @@ For browser tests, run `npx playwright install chromium`, `npm run build`, and `
 
 ## Code quality
 
-- `npm run lint` checks the TypeScript domain and React UI, including the Rules of Hooks and effect dependencies.
-- `npm run format` formats the app shell and the first set of migrated views; `npm run format:check` checks the same files without changing them. For another file, use `npm exec -- prettier --write path/to/file.tsx`. Expand CI formatting coverage as each module is migrated, rather than reformatting unrelated files in feature changes.
+- `npm run lint` checks the TypeScript domain and React UI, including unused code, the Rules of Hooks and effect dependencies.
+- `npm run format` formats all of `react-ui/` and `src/`, including the React styles and markup. `npm run format:check` checks the same files without changing them. For a smaller diff, use `npm exec -- prettier --write path/to/file.tsx`.
 - Both checks run in the verification workflow before typecheck, unit tests, build and E2E. Keep behavior changes separate from mechanical formatting and use named handlers when JSX would otherwise contain a multi-step operation.
 
 Keep private datasets and credentials outside the public repository. The public demo will use approved real supplier research and synthetic travelers and bookings. No real messaging, bookings, payments or production connection will be enabled.

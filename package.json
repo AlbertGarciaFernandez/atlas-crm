@@ -8,8 +8,8 @@
   },
   "scripts": {
     "lint": "eslint --max-warnings=0 react-ui src",
-    "format": "prettier --write 'react-ui/app/*.{ts,tsx}' react-ui/main.tsx react-ui/Bookings.tsx react-ui/Suppliers.tsx react-ui/features/demo/Overview.tsx react-ui/ui/SubmitForm.tsx eslint.config.mjs .prettierrc.json",
-    "format:check": "prettier --check 'react-ui/app/*.{ts,tsx}' react-ui/main.tsx react-ui/Bookings.tsx react-ui/Suppliers.tsx react-ui/features/demo/Overview.tsx react-ui/ui/SubmitForm.tsx eslint.config.mjs .prettierrc.json",
+    "format": "prettier --write react-ui src eslint.config.mjs .prettierrc.json",
+    "format:check": "prettier --check react-ui src eslint.config.mjs .prettierrc.json",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.react.json",
     "audit:catalog": "node --experimental-strip-types scripts/audit-catalog.mjs",

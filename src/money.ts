@@ -14,11 +14,14 @@ const longFraction = /^\d+[.,]\d{3,}$/;
  * Accepts one decimal separator (dot or comma) and up to two decimals; rejects thousands
  * separators instead of guessing which convention was used.
  */
-export function parseEurCents(input: string, options: { positive?: boolean } = {}): number {
+export function parseEurCents(input: string, options: {positive?: boolean} = {}): number {
   const s = input.trim();
   const m = plain.exec(s);
   if (!m) {
-    if (grouped.test(s) || longFraction.test(s)) throw Error(`Ambiguous EUR amount "${s}": write it without thousands separators, e.g. 3500 or 3500,50.`);
+    if (grouped.test(s) || longFraction.test(s))
+      throw Error(
+        `Ambiguous EUR amount "${s}": write it without thousands separators, e.g. 3500 or 3500,50.`,
+      );
     if (/^\d{8,}(?:[.,]\d{1,2})?$/.test(s)) throw Error('Amounts are limited to 9,999,999.99 EUR.');
     throw Error('Enter a EUR amount such as 3500 or 3500,50 (up to two decimals).');
   }
@@ -32,7 +35,10 @@ export function parsePercentBasisPoints(input: string): number {
   const s = input.trim();
   const m = /^(\d{1,3})(?:[.,](\d{1,2}))?$/.exec(s);
   if (!m) {
-    if (/^\d{1,3}[.,]\d{3,}$/.test(s)) throw Error(`Percentages accept up to two decimals; ${s}% cannot be applied without rounding.`);
+    if (/^\d{1,3}[.,]\d{3,}$/.test(s))
+      throw Error(
+        `Percentages accept up to two decimals; ${s}% cannot be applied without rounding.`,
+      );
     throw Error('Enter a percentage between 0 and 100 with up to two decimals.');
   }
   const bp = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
